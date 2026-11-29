@@ -592,7 +592,7 @@ ol.exits li { margin: 5px 0; }
 .tm-tbl tr.tm-row { cursor: pointer; }
 .tm-tbl tr.tm-sel td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .tm-tbl .up { color: var(--good); } .tm-tbl .dn { color: var(--bad); }
-@media (max-width: 519px) { .tm-tbl .x { display: none; } }
+@media (max-width: 519px) { .tm-tbl .x { display: none; } .tm-tbl th, .tm-tbl td { padding: 7px 3px; } .tm-tbl { font-size: 13px; } }
 .tm-pane dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 10px; margin: 8px 0; }
 .tm-pane dt { color: var(--ink-3); } .tm-pane dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; overflow-wrap: anywhere; }
 .tv-box { height: 520px; margin-top: 12px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); }
@@ -9870,7 +9870,7 @@ table td, table th { padding-block: 11px; }
       ['r3m', '3 mo', (r) => r.r3m, (r) => pctS(r.r3m, 0), 'chg'],
       ['pe', 'P/E', (r) => r.pe, (r) => (isNum(r.pe) && r.pe > 0 ? r.pe.toFixed(1) : 'n/a'), 'x'],
       ['quality', 'Quality', (r) => r.quality, (r) => (isNum(r.quality) ? String(r.quality) : 'n/a'), 'x'],
-      ['verdict', 'Verdict', (r) => ({ Buy: 2, Hold: 1, Avoid: 0 }[VERDICT3[r.verdict]] ?? -1), (r) => VERDICT3[r.verdict] || 'No verdict', 'x'],
+      ['verdict', 'Verdict', (r) => ({ Buy: 2, Hold: 1, Avoid: 0 }[VERDICT3[r.verdict]] ?? -1), (r) => VERDICT3[r.verdict] || 'No verdict', ''],
       ['vsfair', 'vs fair', (r) => (isNum(r.fair) && r.fair > 0 && isNum(r.price) ? r.price / r.fair - 1 : null), (r) => (isNum(r.fair) && r.fair > 0 && isNum(r.price) ? pctS(r.price / r.fair - 1, 0) : 'n/a'), 'x'],
       ['shariah', 'Halal', (r) => (r.shariah === 'pass' ? 1 : 0), (r) => ({ pass: 'Pass', fail: 'Fail', review: 'Review' }[r.shariah] || 'n/a'), 'x'],
     ];
