@@ -3655,18 +3655,16 @@ table td, table th { padding-block: 11px; }
   }
   function tvWidget(sym, url) {
     const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
-    // The TradingView script runs inside a sandboxed frame with no access to this site's storage (your holdings, backup key and
-    // settings live there). Without allow-same-origin the frame is a separate, empty origin.
-    const cfg = JSON.stringify({
-      autosize: true, symbol: sym, interval: 'D', timezone: 'America/New_York', theme: dark ? 'dark' : 'light', style: '1',
-      locale: 'en', allow_symbol_change: false, withdateranges: true, studies: ['STD;RSI', 'STD;MACD'], support_host: 'https://www.tradingview.com',
-    }).replace(/</g, '\\u003c');
-    const doc = '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:' + (dark ? '#0b1220' : '#fff') + '}.tradingview-widget-container,.tradingview-widget-container__widget{height:100%;width:100%}</style></head><body>' +
-      '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>' +
-      '<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>' + cfg + '<\/script></div></body></html>';
+    // The chart is TradingView's own hosted frame (their iframe widget). It runs on TradingView's origin, so it cannot read this
+    // site's storage (your holdings, backup key and settings). "allow-same-origin" below means TradingView's own origin, not
+    // this site's. A frame made from this page (srcdoc) would be an empty origin and TradingView's chart refuses to draw there.
+    const q = new URLSearchParams({
+      frameElementId: 'tv_chart', symbol: sym, interval: 'D', hidesidetoolbar: '1', symboledit: '0', saveimage: '0',
+      studies: '[]', theme: dark ? 'dark' : 'light', style: '1', timezone: 'America/New_York', withdateranges: '1', locale: 'en',
+    });
     const fr = h('iframe', { class: 'tv-box', title: 'TradingView chart', style: 'width:100%', loading: 'lazy', referrerpolicy: 'no-referrer' });
-    fr.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
-    fr.srcdoc = doc;
+    fr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    fr.src = 'https://s.tradingview.com/widgetembed/?' + q.toString();
     return h('div', null, fr, h('p', { class: 'sub', style: 'margin-top:6px' }, 'Chart not showing? ', h('a', { href: url, target: '_blank', rel: 'noopener' }, 'Open it on TradingView'), '.'));
   }
 
