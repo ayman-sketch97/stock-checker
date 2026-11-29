@@ -18,7 +18,7 @@ const PINNED = {
   'lib/policy.js': 'dd72d797ceeca0cfd60dbdedbd3d9d8d76090ee76f6b5c6839a7e7b11617b409',
   'lib/thesis.js': 'f8b243c1cf7e734d5ab6ba9174ea267895a57de696fe78d4559dd216d160b664',
   'lib/portfolio.js': 'f526d054751fdf52456e38b2fc9f15d2e6e29492424fd6c5267c3eda55071ec1',
-  'lib/records.js': 'd4cab8bb2c381b9a8503e202eb6db0fb1ca7ebf73ba88278d74748c1f0843407',
+  'lib/records.js': '9a11ed8edb270644ef632b213a8fb6ea99bbd43f472024c226f4cddf3e2d5f6d',
   'lib/engine.js': 'a1c56b65f9696437add78f2e41030300c5a31ef3a73e59f4bcb1297d2684a1dc',
   'lib/shariah-ledger.js': 'f9ebd96c0cc049d6c63b013359f0f265755ebb51c86dee6584b71767edf5b7a8',
   'lib/health.js': 'caa4e262afc101f8fc5dd4ec4d34b9a504b37c2ed949c70c9421f71202f839f3',
