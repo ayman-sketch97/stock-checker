@@ -2489,6 +2489,7 @@ table td, table th { padding-block: 11px; }
       d.links.latestAnnualReport ? h('a', { href: d.links.latestAnnualReport, target: '_blank', rel: 'noopener' }, 'Latest annual report') : null,
       h('a', { href: d.links.secFilings, target: '_blank', rel: 'noopener' }, 'All SEC filings'));
     { const tc = trailCard(d); if (tc) fund.append(tc); }
+    { const vc = valuationCard(d, d.price); if (vc) fund.append(vc); }
     fund.append(h('section', { class: 'card' }, h('h2', { text: 'Check it yourself' }),
       h('p', { class: 'sub', text: niceDates(`Annual figures through ${d.asOf.fiscalYearEnd}; latest data covers the ${d.asOf.ttm}; balance sheet ${d.asOf.balanceSheet}. Price ${d.priceSource ? 'from ' + d.priceSource : ''}${d.priceTime ? ' (' + d.priceTime + ')' : ''}.`) }),
       sourcesTable(d),
@@ -2647,6 +2648,104 @@ table td, table th { padding-block: 11px; }
     else card.append(h('p', { class: 'sub', text: 'No data gaps were flagged for this company.' }));
     card.append(h('p', { class: 'sub', text: est.length ? `Estimated rather than measured: ${est.join(', ')}. The scores count these as unknown, not as good or bad.` : 'Every scored measure had data behind it. Nothing in the scores is estimated.' }));
     card.append(h('p', { class: 'note', text: 'This card only shows where the numbers came from and how old they are. It changes no score or limit.' }));
+    return card;
+  }
+  // Valuation detail: a closer look at the fair value the engine already worked out. A copy of the engine's two-stage cash-flow
+  // model (lib/engine.js dcf, checked by test/valuation-copy.test.mjs) is used only to see how the estimate moves when one
+  // assumption changes. Every variant is scaled so the centre equals the engine's stored fair value exactly. It changes no
+  // number, score or limit, and it is not a forecast.
+  // ---- dcf copy (start)
+  function dcfCopy({ revenue0, margin, g1, r, gT = 0.025, netCash, shares }) {
+    if (!(r > gT)) throw new Error('discount rate must exceed terminal growth');
+    let rev = revenue0;
+    let pv = 0;
+    let fcf = 0;
+    for (let y = 1; y <= 10; y++) {
+      const g = y <= 5 ? g1 : g1 + (gT - g1) * ((y - 5) / 5);
+      rev *= 1 + g;
+      fcf = rev * margin;
+      pv += fcf / (1 + r) ** y;
+    }
+    const tv = (fcf * (1 + gT)) / (r - gT);
+    const pvTv = tv / (1 + r) ** 10;
+    const ev = pv + pvTv;
+    const equity = ev + netCash;
+    return { ev, equity, perShare: equity / shares, pvTerminal: pvTv, terminalShare: ev > 0 ? pvTv / ev : null };
+  }
+  // ---- dcf copy (end)
+  const MOS_CHOICES = [0, 0.1, 0.15, 0.25, 0.35];
+  function valuationCard(d, px) {
+    const f = d && d.fairValue;
+    const I = f && f.inputs;
+    if (!f || !I || !isNum(f.base) || !(f.base > 0) || !isNum(f.discountRate) || !isNum(f.terminalGrowth) || !isNum(f.assumedGrowth) || !isNum(f.ownerMargin)
+      || !isNum(I.revenue) || !isNum(I.netCash) || !(I.shares > 0)) return null;
+    if (d.verdict && d.verdict.code === 'UNRELIABLE') return null;
+    const p0 = { revenue0: I.revenue, netCash: I.netCash - (isNum(I.nci) ? I.nci : 0), shares: I.shares, gT: f.terminalGrowth };
+    let ref;
+    try { ref = dcfCopy({ ...p0, r: f.discountRate, margin: f.ownerMargin, g1: f.assumedGrowth }).perShare; } catch { return null; }
+    // the rounded inputs must reproduce the stored value closely; if not, the table is withheld instead of shown wrong
+    if (!(ref > 0) || Math.abs(ref / f.base - 1) > 0.02) return null;
+    const scale = f.base / ref;
+    const val = (r, g, m = f.ownerMargin) => { try { return Math.max(dcfCopy({ ...p0, r, margin: m, g1: g }).perShare * scale, 0); } catch { return null; } };
+    const card = h('section', { class: 'card', 'aria-label': 'Valuation detail' }, h('h2', { text: 'Valuation detail' }),
+      h('p', { class: 'sub', text: 'A closer look at the fair value above: how it moves if the assumptions are a little different. The fair value itself is unchanged. These are estimates from the tool’s own model, not a forecast.' }));
+    // 1. margin-of-safety selector
+    const saved = store.get('mos', f.requiredMarginOfSafety);
+    let mos = MOS_CHOICES.includes(saved) ? saved : 0.15;
+    const out = h('p', { class: 'sub' });
+    const btns = h('div', { class: 'row-actions', role: 'group', 'aria-label': 'Margin of safety' });
+    const draw = () => {
+      const lo = f.base * (1 - mos);
+      let where = 'unknown';
+      if (isNum(px) && px > 0) where = px < lo - 1e-9 ? 'below' : px <= f.base + 1e-9 ? 'inside' : 'above';
+      out.textContent = `With a ${pct(mos, 0)} margin of safety, your range is ${price(lo)} to ${price(f.base)}. ` + (where === 'unknown' ? 'No current price, so no comparison.' : `The price (${price(px)}) is ${where} your range.`);
+      [...btns.children].forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.m) === mos)));
+    };
+    for (const m of MOS_CHOICES) {
+      const b = h('button', { class: 'btn btn-outline btn-sm', type: 'button', text: pct(m, 0) });
+      b.dataset.m = String(m);
+      b.addEventListener('click', () => { mos = m; store.set('mos', m); draw(); });
+      btns.append(b);
+    }
+    card.append(h('h3', { text: 'How much room you want' }), h('p', { class: 'note', text: 'The margin of safety is how far below the fair value you want the price to be. The default is the 15% the tool already uses. Your choice here is only a view; it changes no limit or score.' }), btns, out);
+    draw();
+    // 2. sensitivity table
+    const rs = [f.discountRate - 0.01, f.discountRate, f.discountRate + 0.01];
+    const gs = [f.assumedGrowth - 0.02, f.assumedGrowth, f.assumedGrowth + 0.02];
+    card.append(h('h3', { text: 'If the assumptions change' }),
+      h('p', { class: 'note', text: `Fair value per share. Rows: yearly growth for the next 5 years (the tool assumes ${pct(f.assumedGrowth, 1)}). Columns: the yearly return the cash flows must beat (the tool uses ${pct(f.discountRate, 0)}).` }),
+      h('div', { class: 'tscroll' }, h('table', { class: 'data' },
+        h('tr', null, h('th', { text: 'Growth' }), rs.map((r) => h('th', { text: pct(r, 0) }))),
+        gs.map((g, i) => h('tr', null, h('td', { text: pct(g, 1) }), rs.map((r, j) => {
+          const v = i === 1 && j === 1 ? f.base : val(r, g);
+          return h('td', null, h(i === 1 && j === 1 ? 'b' : 'span', { text: isNum(v) ? price(v) : 'n/a' }));
+        }))))));
+    // 3. five-year scenarios
+    const sc = f.scenarios;
+    if (sc && sc.bear && sc.base && sc.bull) {
+      const rows = [['Low', 'bear'], ['Base', 'base'], ['High', 'bull']].map(([lab, k]) => {
+        const g = sc[k].growth, m = sc[k].margin;
+        const rev5 = I.revenue * (1 + g) ** 5;
+        return h('tr', null, h('td', { text: lab }), h('td', { text: pct(g, 1) }), h('td', { text: pct(m, 1) }), h('td', { text: bigMoney(rev5) }), h('td', { text: bigMoney(rev5 * m) }), h('td', { text: isNum(f[k]) ? price(f[k]) : 'n/a' }));
+      });
+      card.append(h('h3', { text: 'Three five-year pictures' }),
+        h('p', { class: 'note', text: `Where the business would be in 5 years under each set of assumptions, starting from ${bigMoney(I.revenue)} of sales. “Cash flow” is what the owners could take out each year, after stock pay.` }),
+        h('div', { class: 'tscroll' }, h('table', { class: 'data' },
+          h('tr', null, ['Case', 'Growth a year', 'Cash margin', 'Sales in 5 yrs', 'Cash flow in 5 yrs', 'Fair value'].map((x) => h('th', { text: x }))), rows)));
+    }
+    // 4. stock pay and dilution
+    const lines = [];
+    if (isNum(I.sbc)) lines.push(`Stock-based pay was ${bigMoney(I.sbc)}${isNum(I.sbcShareOfFcf) ? `, about ${pct(I.sbcShareOfFcf, 0)} of free cash flow` : ''}. The model already takes it out of the cash flow as a real cost.`);
+    const hs = (Array.isArray(d.history) ? d.history : []).filter((x) => x && isNum(x.shares) && x.shares > 0 && x.year);
+    if (hs.length >= 4) {
+      const a = hs[Math.max(0, hs.length - 6)], z = hs[hs.length - 1];
+      const yrs = z.year - a.year;
+      if (yrs >= 3) {
+        const ch = (z.shares / a.shares) ** (1 / yrs) - 1;
+        lines.push(`Shares outstanding went from ${(a.shares / 1e6).toLocaleString('en-US', { maximumFractionDigits: 0 })}M in ${a.year} to ${(z.shares / 1e6).toLocaleString('en-US', { maximumFractionDigits: 0 })}M in ${z.year}, ${ch < -0.0005 ? `${pct(-ch, 1)} fewer` : ch > 0.0005 ? `${pct(ch, 1)} more` : 'about the same'} a year. ${ch > 0.0005 ? 'More shares each year means each share owns a smaller slice.' : ch < -0.0005 ? 'Fewer shares means each share owns a bigger slice.' : ''}`.trim());
+      }
+    }
+    if (lines.length) card.append(h('h3', { text: 'Stock pay and dilution' }), h('ul', { class: 'clean' }, lines.map((t) => h('li', null, h('span', { text: t })))));
     return card;
   }
   const kv = (k, val) => h('div', null, h('div', { class: 'k', text: k }), h('div', { class: 'val', text: val }));
