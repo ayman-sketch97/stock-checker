@@ -1,0 +1,5 @@
+{"v":2,"date":"2026-11-25","built":"2026-11-29T11:31:54.029Z","prev":"94ba1a24b4ea71b5e14339040ddfb8e9cf466b5923bc8b1e41a3f5a031e5de52","n":4,"baseline":false}
+{"k":"verdict","t":"APP","px":175.67,"v":"PASS","s":"pass","fair":null,"bb":null,"tr":null,"from":"LOOK"}
+{"k":"trim_in","t":"ACI","px":47.73,"v":"AVOID_SHARIAH","s":"fail","fair":6.1,"bb":5.18,"tr":15.53}
+{"k":"verdict","t":"PBI","px":47.73,"v":"AVOID_WEAK","s":"review","fair":null,"bb":null,"tr":null,"from":"AVOID_SHARIAH"}
+{"k":"halal","t":"PBI","px":47.73,"v":"AVOID_WEAK","s":"review","fair":null,"bb":null,"tr":null,"from":"fail"}
