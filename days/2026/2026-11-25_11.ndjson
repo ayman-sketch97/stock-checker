@@ -1,0 +1,4 @@
+{"v":2,"date":"2026-11-25","built":"2026-11-29T08:47:23.529Z","prev":"94ba1a24b4ea71b5e14339040ddfb8e9cf466b5923bc8b1e41a3f5a031e5de52","n":3,"baseline":false}
+{"k":"verdict","t":"XPO","px":17.04,"v":"AVOID_SHARIAH","s":"fail","fair":32.8,"bb":27.88,"tr":53.53,"from":"AVOID_WEAK"}
+{"k":"halal","t":"XPO","px":17.04,"v":"AVOID_SHARIAH","s":"fail","fair":32.8,"bb":27.88,"tr":53.53,"from":"pass"}
+{"k":"trim_out","t":"XPO","px":17.04,"v":"AVOID_SHARIAH","s":"fail","fair":32.8,"bb":27.88,"tr":53.53}
