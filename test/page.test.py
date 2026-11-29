@@ -116,7 +116,7 @@ async def main():
     base = f'http://127.0.0.1:{httpd.server_address[1]}/'
     fresh = weekday_back(1)
     async with async_playwright() as p:
-        b = await p.chromium.launch()
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(accept_downloads=True)
 
         # ---- journal arithmetic
@@ -407,6 +407,13 @@ async def main():
         check('With a 35% margin of safety' in vd2 and '$51.90' in vd2, f'valuation card: the selector changes the range only: {vd2[:300]!r}')
         check(not any(w in vd2 for w in ['BUY', 'SELL', 'WAIT', 'Buy', 'Sell']), 'valuation card: no verdict words')
         await pg.click('section[aria-label="Valuation detail"] button[data-m="0.15"]')
+        await pg.set_viewport_size({'width': 390, 'height': 844})
+        await pg.wait_for_timeout(300)
+        for vw in (320, 390, 430):
+            await pg.set_viewport_size({'width': vw, 'height': 844})
+            await pg.wait_for_timeout(300)
+            clipped = await pg.evaluate("""() => { const c = document.querySelector('section[aria-label="Valuation detail"]'); const r = c.getBoundingClientRect(); const bad = []; c.querySelectorAll('*').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width && b.right > r.right + 1) bad.push(e.tagName + ' ' + (e.textContent || '').slice(0, 20)); }); return bad.slice(0, 5); }""")
+            check(not clipped, f'valuation card: nothing is cut off at the right edge at {vw}px: {clipped}')
         await pg.set_viewport_size({'width': 390, 'height': 844})
         await pg.wait_for_timeout(300)
         check(await pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'summary card: no sideways scroll at 390px')

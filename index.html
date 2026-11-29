@@ -1375,6 +1375,14 @@ table td, table th { padding-block: 11px; }
 :root[data-theme="dark"] .rv-label.rv-good { background: #12331f; color: #7be0a4; }
 :root[data-theme="dark"] .rv-label.rv-bad { background: #3a1613; color: #ff9d94; }
 @media (prefers-color-scheme: dark) { .rv-label.rv-good { background: #12331f; color: #7be0a4; } .rv-label.rv-bad { background: #3a1613; color: #ff9d94; } }
+.vd-sens th, .vd-sens td { padding: 6px 3px; font-size: 0.76rem; }
+.vcases { display: grid; gap: 8px; }
+.vcase { border: 1px solid var(--line, #d8dee9); border-radius: 12px; padding: 8px 10px; }
+.vc-t { font-weight: 700; margin-bottom: 4px; }
+.vc-g { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.vc-kv { display: flex; flex-direction: column; min-width: 0; }
+.vc-k { font-size: 0.78rem; opacity: 0.75; }
+.vc-v { font-weight: 600; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -2773,7 +2781,7 @@ table td, table th { padding-block: 11px; }
     const gs = [f.assumedGrowth - 0.02, f.assumedGrowth, f.assumedGrowth + 0.02];
     card.append(h('h3', { text: 'If the assumptions change' }),
       h('p', { class: 'note', text: `Fair value per share. Rows: yearly growth for the next 5 years (the tool assumes ${pct(f.assumedGrowth, 1)}). Columns: the yearly return the cash flows must beat (the tool uses ${pct(f.discountRate, 0)}).` }),
-      h('div', { class: 'tscroll' }, h('table', { class: 'data' },
+      h('div', { class: 'tscroll' }, h('table', { class: 'data vd-sens' },
         h('tr', null, h('th', { text: 'Growth' }), rs.map((r) => h('th', { text: pct(r, 0) }))),
         gs.map((g, i) => h('tr', null, h('td', { text: pct(g, 1) }), rs.map((r, j) => {
           const v = i === 1 && j === 1 ? f.base : val(r, g);
@@ -2782,15 +2790,17 @@ table td, table th { padding-block: 11px; }
     // 3. five-year scenarios
     const sc = f.scenarios;
     if (sc && sc.bear && sc.base && sc.bull) {
+      // one small block per case (a table of six columns does not fit a phone): every figure stays on screen at any width
       const rows = [['Low', 'bear'], ['Base', 'base'], ['High', 'bull']].map(([lab, k]) => {
         const g = sc[k].growth, m = sc[k].margin;
         const rev5 = I.revenue * (1 + g) ** 5;
-        return h('tr', null, h('td', { text: lab }), h('td', { text: pct(g, 1) }), h('td', { text: pct(m, 1) }), h('td', { text: bigMoney(rev5) }), h('td', { text: bigMoney(rev5 * m) }), h('td', { text: isNum(f[k]) ? price(f[k]) : 'n/a' }));
+        const kv2 = (name, val) => h('div', { class: 'vc-kv' }, h('span', { class: 'vc-k', text: name }), h('span', { class: 'vc-v', text: val }));
+        return h('div', { class: 'vcase' }, h('div', { class: 'vc-t', text: lab + ' case' }),
+          h('div', { class: 'vc-g' }, kv2('Growth a year', pct(g, 1)), kv2('Cash margin', pct(m, 1)), kv2('Sales in 5 yrs', bigMoney(rev5)), kv2('Cash flow in 5 yrs', bigMoney(rev5 * m)), kv2('Fair value', isNum(f[k]) ? price(f[k]) : 'n/a')));
       });
       card.append(h('h3', { text: 'Three five-year pictures' }),
-        h('p', { class: 'note', text: `Where the business would be in 5 years under each set of assumptions, starting from ${bigMoney(I.revenue)} of sales. “Cash flow” is what the owners could take out each year, after stock pay.` }),
-        h('div', { class: 'tscroll' }, h('table', { class: 'data' },
-          h('tr', null, ['Case', 'Growth a year', 'Cash margin', 'Sales in 5 yrs', 'Cash flow in 5 yrs', 'Fair value'].map((x) => h('th', { text: x }))), rows)));
+        h('p', { class: 'note', text: `Where the business would be in 5 years under each set of assumptions, starting from ${bigMoney(I.revenue)} of sales. \u201cCash flow\u201d is what the owners could take out each year, after stock pay.` }),
+        h('div', { class: 'vcases' }, rows));
     }
     // 4. stock pay and dilution
     const lines = [];
