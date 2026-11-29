@@ -2253,7 +2253,7 @@ async def main():
         cases = [
             ('an owner below the buy price', 10, KO_OK, None, 'Add'),
             ('an owner over the trim price', 10, dict(KO_OK, price=120.0), lambda d: d.update({'price': 120.0}), 'Trim'),
-            ('an owner whose Shariah screen fails (a warning, not a sale)', 10, dict(KO_OK, shariah='fail'), lambda d: d['labels']['shariah'].update({'status': 'fail'}), 'Add*'),
+            ('an owner whose Shariah screen fails (a tag, not a sale)', 10, dict(KO_OK, shariah='fail'), lambda d: d['labels']['shariah'].update({'status': 'fail'}), 'Add'),
             ('an owner of a weak business', 10, dict(KO_OK, verdict='AVOID_WEAK'), lambda d: d['verdict'].update({'code': 'AVOID_WEAK'}), 'Sell'),
             ('an owner who should wait', 10, dict(KO_OK, price=80.0), lambda d: d.update({'price': 80.0}), 'Hold'),
         ]
@@ -2263,8 +2263,6 @@ async def main():
             pg, errs = await iv_open('Long-term investing', shares=shares, files=iv_files(dmod), row=row)
             rep = await pg.inner_text(IVC)
             calls = [l for l in rep.split('\n') if l in ('Add', 'Hold', 'Trim', 'Sell')]
-            # 'Add*': the Portfolio advice no longer sells for a failed halal screen (29 Nov 2026); the Investment report still says Sell: a separate step
-            if want == 'Add*': check(got == 'Add' and bool(calls) and calls[0] == 'Sell', f'report: {name}: advice {got!r}, report {calls[:1]!r} (known difference until the report is aligned)'); continue
             check(got == want and bool(calls) and calls[0] == want, f'report: {name}: the Portfolio advice says {got!r}, the report says {calls[:1]!r}, both should say {want!r}')
             check('Treated as a holding of yours' in rep, f'report: {name} is treated as held')
             check(not errs, f'no page errors for {name} {errs}')

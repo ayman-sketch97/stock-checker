@@ -5892,11 +5892,6 @@ table td, table th { padding-block: 11px; }
     return stops;
   }
   function ivSharedExit(ev, owned) {
-    if (ev.shariah === 'fail') {
-      return owned
-        ? ivCall('sell', 'Sell', 'It fails the Shariah screen now.', ['It fails the tool’s Shariah screen. Confirm on Zoya (the final word); if it still fails, your rule is to sell within 90 days and purify any gain as your scholar advises.'])
-        : ivCall('hold', 'Do not buy', 'It fails the Shariah screen.', ['It fails the tool’s Shariah screen, so it is not a candidate. Zoya has the final word.']);
-    }
     if (INTEL_WEAK.includes(ev.verdict)) {
       const why = `The business is rated “${INTEL_VERDICT_WORD[ev.verdict]}”${ev.quality !== null ? ` (quality ${ev.quality} of 100)` : ''}, whatever the price.`;
       return owned ? ivCall('sell', 'Sell', 'The business itself got worse.', [why]) : ivCall('hold', 'Do not buy', 'Not a buy at any price.', [why]);
@@ -5915,7 +5910,7 @@ table td, table th { padding-block: 11px; }
   function intelCall(ev, strategy) {
     const owned = strategy === 'swing' ? !!ev.swingTrade : ev.owned;
     const px = ev.price;
-    const exit = strategy === 'swing' ? (ev.shariah === 'fail' ? ivSharedExit(ev, owned) : null) : ivSharedExit(ev, owned);
+    const exit = strategy === 'swing' ? null : ivSharedExit(ev, owned);
     if (exit) return exit;
     const stops = ivBuyStops(ev);
     const p = ev.plan;
@@ -5927,7 +5922,6 @@ table td, table th { padding-block: 11px; }
     }
     if (owned && p && px >= p.trimAbove) return ivCall('trim', 'Trim', 'Above its trim price.', [`${ivMoney(px)} is at or above the trim price (${ivMoney(p.trimAbove)}): sell part and stop adding.`]);
     if (size) return size;
-    if (ev.shariah === 'review') return ivCall('hold', owned ? 'Hold' : 'Wait', 'The Shariah screen is unresolved.', ['The tool’s Shariah screen is unresolved (close to a limit, or unclear). Check it on Zoya before adding anything; if it fails, your 90-day exit rule starts.']);
     const goodVerdict = INTEL_GOOD.includes(ev.verdict);
     const cheap = px <= p.buyBelow;
     const word = INTEL_STRATEGY[strategy].short;
@@ -6084,7 +6078,7 @@ table td, table th { padding-block: 11px; }
     const filings = ev.filings.map((f) => ({ text: `${f.form} filed ${f.filed}${f.items && f.items.length ? `, items ${f.items.join(', ')}` : ''}`, kind: 'sourced', source: 'SEC filing list' }));
     const risks = [];
     for (const r of ev.risks) risks.push({ text: r, kind: 'calculated', source: 'Calculated by this tool from the filings' });
-    if (ev.shariah === 'review') risks.push({ text: 'The Shariah screen needs confirming before any buy.', kind: 'calculated', source: 'Calculated by this tool from the filings' });
+    if (ev.shariah === 'review') risks.push({ text: 'Halal tag: the tool’s screen needs checking. It blocks nothing.', kind: 'calculated', source: 'Calculated by this tool from the filings' });
     if (ev.fair && ivNum(ev.fair.bear) && ivNum(ev.fair.bull)) risks.push({ text: `Fair value is an estimate: the bear to bull range is ${ivMoney(ev.fair.bear)} to ${ivMoney(ev.fair.bull)}.`, kind: 'calculated', source: 'Calculated by this tool: discounted cash flow' });
     if (ev.dq && ev.dq.level === 'limited') for (const x of ev.dq.reasons.slice(0, 4)) risks.push({ text: `Data limit: ${x}.`, kind: 'calculated', source: 'Calculated by this tool: data-quality checks' });
     if (strategy !== 'long' && ev.tech && ev.tech.earningsSoon) risks.push({ text: 'Results are due soon: the price can gap in either direction.', kind: 'sourced', source: 'Nasdaq earnings calendar' });

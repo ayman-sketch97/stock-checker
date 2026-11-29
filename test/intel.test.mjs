@@ -171,7 +171,8 @@ test('a filing link is only kept when it points at the SEC, and policy stops sho
   const hold = report('long', { ctx: { buy: { ok: false, why: stop, room: 0 } } });
   eq([hold.call.action, hold.policyStops], ['hold', stop]);
   const sell = report('long', { d: { labels: { ...inputs().d.labels, shariah: { status: 'fail' } } }, ctx: { owned: true, buy: { ok: false, why: stop, room: 0 } } });
-  eq([sell.call.action, sell.policyStops], ['sell', []]);
+  const same = report('long', { ctx: { owned: true, buy: { ok: false, why: stop, room: 0 } } });
+  eq([sell.call.action, sell.policyStops], [same.call.action, same.policyStops], 'a failed halal screen no longer changes the call');
 });
 
 test('the live price is only a caution; the report uses the close', () => {
@@ -199,9 +200,10 @@ test('long term: buy, wait, do not buy', () => {
   const watch = callOf('long', (x) => { x.d.verdict.code = 'WATCH'; });
   eq(watch.action, 'hold', 'a verdict that is not a buy rating never gives a buy');
   const fail = callOf('long', (x) => { x.d.labels.shariah.status = 'fail'; });
-  eq([fail.action, fail.label], ['hold', 'Do not buy']);
+  const base = callOf('long', () => {});
+  eq([fail.action, fail.label], [base.action, base.label], 'not halal gets the same call as a pass: a tag only');
   const rev = callOf('long', (x) => { x.d.labels.shariah.status = 'review'; });
-  eq([rev.action, rev.label], ['hold', 'Wait']);
+  eq([rev.action, rev.label], [base.action, base.label]);
 });
 test('long term: a buy that breaks your limits or the Shariah ledger becomes a wait with the reasons', () => {
   const c = callOf('long', (x) => { x.ctx.buy = { ok: false, why: ['it is already 12% of your portfolio, and no buy may take a stock above 10%'], room: 0 }; });
@@ -219,9 +221,9 @@ test('long term: owners hold, add, trim and sell by the Portfolio page rules', (
   const size = callOf('long', (x) => { x.ctx.sizeSale = 1200; x.ctx.weight = 0.2; }, true);
   eq(size.action, 'trim');
   assert.match(size.reasons[0], /Sell about \$1,200\.00/);
-  eq(callOf('long', (x) => { x.d.labels.shariah.status = 'fail'; }, true).action, 'sell');
+  eq(callOf('long', (x) => { x.d.labels.shariah.status = 'fail'; }, true).action, callOf('long', () => {}, true).action, 'not halal never forces a sell');
   eq(callOf('long', (x) => { x.d.verdict.code = 'SPECULATIVE'; }, true).action, 'sell');
-  eq(callOf('long', (x) => { x.d.labels.shariah.status = 'review'; }, true).action, 'hold');
+  eq(callOf('long', (x) => { x.d.labels.shariah.status = 'review'; }, true).action, callOf('long', () => {}, true).action);
   const nobuy = callOf('long', (x) => { x.ctx.buy = { ok: false, why: ['Technology is already 45% of your stocks'], room: 0 }; }, true);
   eq(nobuy.action, 'hold');
 });
@@ -235,7 +237,7 @@ test('position investing reuses the short-hold rules and needs the uptrend', () 
   eq(callOf('position', (x) => { x.T.trend = 'weakening'; }, true).action, 'sell');
   eq(callOf('position', (x) => { x.d.price = 80; }).action, 'hold');
   eq(callOf('position', (x) => { x.d.price = 115; }, true).action, 'trim');
-  eq(callOf('position', (x) => { x.d.labels.shariah.status = 'fail'; }, true).action, 'sell');
+  eq(callOf('position', (x) => { x.d.labels.shariah.status = 'fail'; }, true).action, callOf('position', () => {}, true).action);
   eq(callOf('position', (x) => { x.ctx.buy = { ok: false, why: ['it fails the halal screen'], room: null }; }).action, 'hold');
   // the long-term report is not affected by the chart
   eq(callOf('long', (x) => { x.T.trend = 'down'; }).action, 'buy');
@@ -268,7 +270,7 @@ test('swing trading: paper only until the live record passes, and only for an ac
   eq(I.intelReport(I.intelGather(blocked), 'swing').call.action, 'hold');
   const fail = withSetup(activeSwing);
   fail.d.labels.shariah.status = 'fail';
-  eq(I.intelReport(I.intelGather(fail), 'swing').call.label, 'Do not buy');
+  eq(I.intelReport(I.intelGather(fail), 'swing').call.label, I.intelReport(I.intelGather(withSetup(activeSwing)), 'swing').call.label, 'not halal does not change the swing call');
 });
 test('swing trading: an open Journal trade is measured against its own stop and target', () => {
   const run = (px, trade) => { const x = inputs({ ctx: { swingTrade: trade } }); x.d.price = px; return I.intelReport(I.intelGather(x), 'swing').call; };

@@ -29,7 +29,7 @@ const PINNED = {
   'lib/longterm.js': '37768115b9b7c280890997db764f763a0db0ca83c1485a72229d1f43bc01a916',
   'lib/ltstats.js': '9264e5ff366f977810c725abef1414ab46d8b3f767c1aa0852f0f87e69cbab58',
 };
-const INTEL_BASE = '3fc811ac00b693974ba17d3822390a4835cd24be52cbbd68e22a9363aa7dff05';
+const INTEL_BASE = 'cdf5f264fa7de05324a4a2ce81bb9534ade316a7da972a295c1af42507092947';
 
 for (const [file, want] of Object.entries(PINNED)) {
   test(`${file} is exactly as it was when stage 8 started`, () => {
@@ -37,7 +37,7 @@ for (const [file, want] of Object.entries(PINNED)) {
   });
 }
 
-test('lib/intel.js differs from the starting commit only by the two "live" wording changes', () => {
+test('lib/intel.js differs from the starting commit only by the two "live" wording changes and the owner-approved removal of the halal sell / do-not-buy call (29 Nov)', () => {
   let s = fs.readFileSync(new URL('../lib/intel.js', import.meta.url), 'utf8');
   const swaps = [
     ['limits, live (a delayed last-sale quote), swingTrade', 'limits, live (a delayed live quote), swingTrade'],
