@@ -2488,6 +2488,7 @@ table td, table th { padding-block: 11px; }
       h('a', { href: d.links.stockanalysis, target: '_blank', rel: 'noopener' }, 'stockanalysis.com'),
       d.links.latestAnnualReport ? h('a', { href: d.links.latestAnnualReport, target: '_blank', rel: 'noopener' }, 'Latest annual report') : null,
       h('a', { href: d.links.secFilings, target: '_blank', rel: 'noopener' }, 'All SEC filings'));
+    { const tc = trailCard(d); if (tc) fund.append(tc); }
     fund.append(h('section', { class: 'card' }, h('h2', { text: 'Check it yourself' }),
       h('p', { class: 'sub', text: niceDates(`Annual figures through ${d.asOf.fiscalYearEnd}; latest data covers the ${d.asOf.ttm}; balance sheet ${d.asOf.balanceSheet}. Price ${d.priceSource ? 'from ' + d.priceSource : ''}${d.priceTime ? ' (' + d.priceTime + ')' : ''}.`) }),
       sourcesTable(d),
@@ -2615,6 +2616,38 @@ table td, table th { padding-block: 11px; }
         h('td', null, h('b', { text: r.item }), h('span', { class: 'sm', text: niceDates([r.period, r.tag, r.form ? `${r.form}${r.filed ? ' filed ' + r.filed : ''}` : ''].filter(Boolean).join(' · ')) }),
           r.url ? h('a', { class: 'sm', href: r.url, target: '_blank', rel: 'noopener', text: 'Open the filing' }) : null),
         h('td', { text: val(r) })))));
+  }
+  // Data trail: how old each input is and what limits the confidence. Reads fields the nightly build already wrote
+  // (freshness, dataQuality, dataGaps, sources); it changes no number, score, verdict or limit.
+  function trailCard(d) {
+    if (!d || !d.freshness) return null;
+    const F = d.freshness;
+    const age = (n) => (isNum(n) ? (n === 0 ? 'today' : n === 1 ? '1 day old' : `${n} days old`) : 'age unknown');
+    const rows = [];
+    const row = (k, v, note) => rows.push(h('div', { class: 'pf-row' }, h('span', { class: 'sm', text: k }), h('span', { text: v }), note ? h('span', { class: 'sm', text: note }) : null));
+    row('Price', F.priceDate ? niceDates(`${F.priceDate}, ${age(F.daysSincePrice)}`) : 'date not known', d.priceSource ? `from ${d.priceSource}; end-of-day, not live` : 'end-of-day, not live');
+    row('Financial statements', F.balanceSheetDate ? niceDates(`balance sheet ${F.balanceSheetDate}, ${age(F.daysSinceBalanceSheet)}`) : 'date not known', d.links && d.links.latestAnnualReportDate ? `annual report filed ${niceDates(d.links.latestAnnualReportDate)}` : '');
+    if (d.sharesSource) row('Share count', niceDates(d.sharesSource));
+    if (d.fetchedAt) row('Built', niceDates(String(d.fetchedAt).slice(0, 10)), 'the nightly update that produced these figures');
+    const src = Array.isArray(d.sources) ? d.sources : [];
+    const linked = src.filter((r) => r && r.url).length;
+    if (src.length) row('Traceable figures', `${linked} of ${src.length} link to the SEC filing they came from`, 'listed under Check it yourself');
+    const card = h('section', { class: 'card', 'aria-label': 'Data trail' }, h('h2', { text: 'Data trail and confidence' }),
+      h('div', { class: 'pf-list' }, rows));
+    const clean = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && x) : []);
+    const stale = clean(F.stale);
+    if (stale.length) card.append(h('ul', { class: 'warnbox' }, stale.map((t) => h('li', { text: t }))));
+    const est = [];
+    const L = d.sections || {};
+    for (const k of ['quality', 'health', 'growth']) for (const m of (L[k] || [])) if (m && m.rating === 'na' && isNum(m.points) && m.points > 0) est.push(`${String(m.label || '').replace(/ \(.*\)$/, '')} (${m.points} points)`);
+    const dq = d.dataQuality && d.dataQuality.label ? d.dataQuality : null;
+    const gaps = [...clean(dq && dq.reasons), ...clean(dq && dq.limits), ...clean(d.dataGaps), ...clean(d.fairValue && d.fairValue.flags)];
+    card.append(h('h3', { text: dq ? dq.label : 'Confidence in the data' }));
+    if (gaps.length) card.append(h('ul', { class: 'clean' }, gaps.map((t) => h('li', null, h('span', { text: t.charAt(0).toUpperCase() + t.slice(1) })))));
+    else card.append(h('p', { class: 'sub', text: 'No data gaps were flagged for this company.' }));
+    card.append(h('p', { class: 'sub', text: est.length ? `Estimated rather than measured: ${est.join(', ')}. The scores count these as unknown, not as good or bad.` : 'Every scored measure had data behind it. Nothing in the scores is estimated.' }));
+    card.append(h('p', { class: 'note', text: 'This card only shows where the numbers came from and how old they are. It changes no score or limit.' }));
+    return card;
   }
   const kv = (k, val) => h('div', null, h('div', { class: 'k', text: k }), h('div', { class: 'val', text: val }));
 
