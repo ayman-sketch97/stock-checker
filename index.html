@@ -6,8 +6,8 @@
 <title>Stock Checker</title>
 <meta name="description" content="Fundamental analysis and a halal screen for US stocks, explained in plain words.">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#060b16" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16140f" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Stock Checker">
@@ -1383,6 +1383,81 @@ table td, table th { padding-block: 11px; }
 .vc-kv { display: flex; flex-direction: column; min-width: 0; }
 .vc-k { font-size: 0.78rem; opacity: 0.75; }
 .vc-v { font-weight: 600; overflow-wrap: anywhere; }
+
+/* Warm theme (owner approved the reference style, 29 Nov 2026): warm off-white, serif headings,
+   thin-bordered cards, small-caps labels, one restrained green. Colours and type only: no logic, no numbers. */
+:root {
+  --bg: #f7f4ee; --glow-1: transparent; --glow-2: transparent;
+  --surface: #fffefb; --surface-2: #f3efe6; --surface-3: #ebe5d8;
+  --ink: #221f1a; --ink-2: #4a453c; --muted: #6b6558;
+  --line: #e2dccf; --axis: #cfc7b6; --border: #e2dccf; --hairline: #e2dccf;
+  --accent: #2b5a4a; --accent-ink: #2b5a4a; --accent-wash: #e6efe9;
+  --brand-1: #2b5a4a; --brand-2: #234a3d; --brand-glow: rgba(43, 90, 74, 0.25);
+  --btn-1: #2b5a4a; --btn-2: #2b5a4a; --btn-ink: #ffffff;
+  --good: #2b5a4a; --good-ink: #1f4a3a; --good-bg: #e3efe8; --good-bg-2: #eef5f0;
+  --warn: #b7791f; --warn-ink: #7a4e0a; --warn-bg: #fbecd2; --warn-bg-2: #fdf5e4;
+  --bad: #b4392f; --bad-ink: #8a2a22; --bad-bg: #fbe5e3; --bad-bg-2: #fdf0ee;
+  --neutral-bg: #f0ebe0; --nav-bg: rgba(255, 254, 251, 0.92);
+  --shadow-sm: none; --shadow: none; --shadow-lg: 0 10px 30px -18px rgba(34, 31, 26, 0.35);
+  --radius: 8px; --radius-sm: 6px; --radius-xs: 4px;
+  --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16140f; --surface: #1e1b15; --surface-2: #26231b; --surface-3: #2f2b21;
+    --ink: #efe9dc; --ink-2: #cfc7b6; --muted: #a39b8a;
+    --line: #342f24; --axis: #4a4436; --border: #3a352a; --hairline: #3a352a;
+    --accent: #7cc4a4; --accent-ink: #9bd6bb; --accent-wash: rgba(124, 196, 164, 0.14);
+    --brand-1: #7cc4a4; --brand-2: #5aa688; --btn-1: #7cc4a4; --btn-2: #7cc4a4; --btn-ink: #10241c;
+    --good: #7cc4a4; --good-ink: #9bd6bb; --good-bg: rgba(124, 196, 164, 0.14); --good-bg-2: rgba(124, 196, 164, 0.06);
+    --warn: #e0b04f; --warn-ink: #ecc877; --warn-bg: rgba(224, 176, 79, 0.14); --warn-bg-2: rgba(224, 176, 79, 0.06);
+    --bad: #e2877d; --bad-ink: #efa79f; --bad-bg: rgba(226, 135, 125, 0.15); --bad-bg-2: rgba(226, 135, 125, 0.06);
+    --neutral-bg: #26231b; --nav-bg: rgba(30, 27, 21, 0.92);
+    --shadow: none; --shadow-lg: 0 14px 34px -16px rgba(0, 0, 0, 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #16140f; --surface: #1e1b15; --surface-2: #26231b; --surface-3: #2f2b21;
+  --ink: #efe9dc; --ink-2: #cfc7b6; --muted: #a39b8a;
+  --line: #342f24; --axis: #4a4436; --border: #3a352a; --hairline: #3a352a;
+  --accent: #7cc4a4; --accent-ink: #9bd6bb; --accent-wash: rgba(124, 196, 164, 0.14);
+  --brand-1: #7cc4a4; --brand-2: #5aa688; --btn-1: #7cc4a4; --btn-2: #7cc4a4; --btn-ink: #10241c;
+  --good: #7cc4a4; --good-ink: #9bd6bb; --good-bg: rgba(124, 196, 164, 0.14); --good-bg-2: rgba(124, 196, 164, 0.06);
+  --warn: #e0b04f; --warn-ink: #ecc877; --warn-bg: rgba(224, 176, 79, 0.14); --warn-bg-2: rgba(224, 176, 79, 0.06);
+  --bad: #e2877d; --bad-ink: #efa79f; --bad-bg: rgba(226, 135, 125, 0.15); --bad-bg-2: rgba(226, 135, 125, 0.06);
+  --neutral-bg: #26231b; --nav-bg: rgba(30, 27, 21, 0.92);
+  --shadow: none; --shadow-lg: 0 14px 34px -16px rgba(0, 0, 0, 0.7);
+}
+body { background: var(--bg); background-image: none; }
+body::before, body::after { display: none; }
+h1, h2, .card h2, .hero h1, .co h1, .brand, .logo { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; }
+.hero h1 { font-weight: 600; letter-spacing: -0.02em; }
+.card:not(.verdict):not(.err) { border-radius: var(--radius); padding: var(--sp-5); box-shadow: none; border: 1px solid var(--border); }
+.card h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+.co { background: var(--surface); border-radius: var(--radius); box-shadow: none; }
+.kicker, .eyebrow, .lab { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.btn { border-radius: 4px; background: var(--btn-1); box-shadow: none; font-weight: 650; letter-spacing: 0; }
+.btn:hover { filter: none; background: var(--brand-2); box-shadow: none; }
+.chip { border-radius: 999px; background: var(--surface); }
+.tabs { border-radius: 6px; background: var(--surface-2); }
+
+.aurora { display: none; }
+.brand-mark, .logo, .brand svg { filter: none; }
+.brand-mark, .brand svg { border-radius: 8px; }
+.chip, .pill { border-radius: 999px; }
+.health-banner h2 { font-family: var(--serif); }
+
+html .btn, html .btn:hover { color: var(--btn-ink); background-image: none; box-shadow: none; border-radius: 4px; }
+html .btn.btn-alt, html .btn.ghost, html .btn.btn-ghost { background: transparent; color: var(--accent-ink); border: 1px solid var(--accent); }
+html .card:not(.verdict):not(.err), html .dash > .card, html .dash-card, html .co { border-radius: 8px !important; box-shadow: none !important; background-image: none; }
+html .card:not(.verdict):not(.err)::before, html .card:not(.verdict):not(.err)::after { background-image: none; box-shadow: none; }
+html .hero h1, html h1, html .card h2 { letter-spacing: -0.01em; font-weight: 600; }
+html .search input { border-radius: 4px; }
+html .search .btn { border-radius: 4px; }
+html .dash-card .kicker, html .dash-card .eyebrow { background: transparent; padding: 0; color: var(--muted); }
+html .chip, html .pill, html .tabs a, html .tab { box-shadow: none; }
+html .card:not(.verdict):not(.err):not([class*="tone-"]), html .dash > .card, html .dash-card, html .co { background: var(--surface) !important; }
+html .dash-card .kicker, html .dash-card .eyebrow, html .dash-card [class*="kick"] { background: transparent !important; padding: 0 !important; color: var(--muted) !important; }
 </style>
 </head>
 <body>
