@@ -409,6 +409,13 @@ async def main():
         await pg.click('section[aria-label="Valuation detail"] button[data-m="0.15"]')
         await pg.set_viewport_size({'width': 390, 'height': 844})
         await pg.wait_for_timeout(300)
+        for vw in (320, 390, 430):
+            await pg.set_viewport_size({'width': vw, 'height': 844})
+            await pg.wait_for_timeout(300)
+            clipped = await pg.evaluate("""() => { const c = document.querySelector('section[aria-label="Valuation detail"]'); const r = c.getBoundingClientRect(); const bad = []; c.querySelectorAll('*').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width && b.right > r.right + 1) bad.push(e.tagName + ' ' + (e.textContent || '').slice(0, 20)); }); return bad.slice(0, 5); }""")
+            check(not clipped, f'valuation card: nothing is cut off at the right edge at {vw}px: {clipped}')
+        await pg.set_viewport_size({'width': 390, 'height': 844})
+        await pg.wait_for_timeout(300)
         check(await pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'summary card: no sideways scroll at 390px')
         cs = await pg.inner_text('section[aria-label="Case for and against"]')
         check('Quality score 88/100' in cs and 'Financial health 88/100' in cs and 'under the fair value estimate' in cs and 'Cash profit is 20% of sales' in cs and 'Growth 10% a year' in cs and 'Passes the tool’s halal screen' in cs, f'case for: each point shows its figure: {cs[:300]!r}')
