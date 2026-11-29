@@ -1928,6 +1928,10 @@ async def main():
         check('Trim about' in positions and 'Your limits: one stock up to 10%' in positions, f'ledger page: positions above the size line show the trim the rule gives: {positions[:700]!r}')
         sec = await pg.inner_text('#page-pfledger section[aria-label="Sector exposure"]')
         check('Technology' in sec and 'no new money' in sec and 'Consumer Staples' in sec, f'ledger page: the sector over its limit says no new money: {sec!r}')
+        rk = await pg.inner_text('#page-pfledger section[aria-label="Portfolio risk"]')
+        check('Largest holding' in rk and 'MSFT' in rk and 'Over your limit' in rk and 'Largest sector' in rk and 'Technology' in rk and 'not a forecast' in rk, f'ledger page: the risk card names the largest holding and sector against the limits: {rk!r}')
+        check(not any(w in rk for w in ['BUY', 'SELL', 'WAIT']), 'ledger page: the risk card has no verdict words')
+        check(await pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'ledger page: no sideways scroll with the risk card')
         # the advice on the Portfolio page is not touched by any of this
         await pg.goto(base + '?selftest=1&p=advisor'); await pg.wait_for_timeout(1800)
         check(await th_rows(pg) == rows0, 'a ledger full of entries changes no advice on what you hold')

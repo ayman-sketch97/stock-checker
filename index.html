@@ -9058,6 +9058,7 @@ table td, table th { padding-block: 11px; }
       parts.push(rc);
     }
 
+    { const rk = pfRiskCard(pic); if (rk) parts.push(rk); }
     // 7. record something
     const form = h('section', { class: 'card', 'aria-label': 'Record an entry' }, h('h2', { text: 'Record something' }));
     form.append(pic.ok ? pfRecordForm(pic, rerender) : h('p', { class: 'sub', text: 'Recording is switched off while the record fails its check.' }));
@@ -9108,6 +9109,40 @@ table td, table th { padding-block: 11px; }
     vh.append(h('p', { class: 'note', text: `${hist && hist.ok && hist.note !== 'already saved' ? 'Today’s line was just saved. ' : ''}A line is saved when you open this page or the Portfolio page, for the date of the latest prices, never for a date in the past, and never from a partial valuation. It is part of the backup file. Past prices cannot be rebuilt, so the history only starts from the first day you used the ledger.` }));
     parts.push(vh);
     el.replaceChildren(...parts);
+  }
+  // Portfolio risk: how concentrated the ledger is, from the numbers already on this page. Plain arithmetic, no forecast,
+  // no limit changed. The "if it fell" lines are an illustration of size, not a prediction.
+  function pfRiskFacts(valued, exposure) {
+    const total = valued.total;
+    if (!(total > 0) || !valued.rows.length) return null;
+    const rows = [...valued.rows].sort((a, b) => b.value - a.value);
+    const top = rows[0];
+    const top3 = rows.slice(0, 3).reduce((s, r) => s + r.value, 0) / total;
+    const hhi = rows.reduce((s, r) => s + r.weight * r.weight, 0) + (valued.cashWeight * valued.cashWeight);
+    const sec = (exposure.sectors || []).filter((x) => x.known).sort((a, b) => b.share - a.share)[0] || null;
+    const unknownSector = (exposure.sectors || []).find((x) => !x.known) || null;
+    return { top, top3, spread: hhi > 0 ? 1 / hhi : null, sec, unknownSector, cash: valued.cashWeight, n: rows.length, unpriced: valued.unpriced, rules: exposure.rules };
+  }
+  function pfRiskCard(pic) {
+    const f = pfRiskFacts(pic.valued, pic.exposure);
+    if (!f || !pic.ok) return null;
+    const L = f.rules;
+    const card = h('section', { class: 'card', 'aria-label': 'Portfolio risk' }, h('h2', { text: 'Portfolio risk' }));
+    const rows = [];
+    const row = (k, v, tone) => rows.push(h('div', { class: 'pf-row' }, h('span', { class: 'sm', text: k }), h('span', { text: v }), tone ? h('span', { class: 'tag ' + tone, text: tone === 't-bad' ? 'Over your limit' : 'Close to your limit' }) : null));
+    const topTone = f.top.kind === 'stock' ? (f.top.weight > L.trimAt ? 't-bad' : f.top.weight >= L.buyCap ? 't-warn' : null) : null;
+    row('Largest holding', `${f.top.t}, ${pfPct(f.top.weight, 1)} of the ledger (your limit for one stock: ${pfPct(L.buyCap)}, trim line ${pfPct(L.trimAt)})`, topTone);
+    if (f.n >= 3) row('Top three together', pfPct(f.top3, 1) + ' of the ledger');
+    if (f.sec) row('Largest sector', `${f.sec.sector}, ${pfPct(f.sec.share, 0)} of your long-term stocks (your limit: ${pfPct(L.sectorMax)})`, f.sec.share > L.sectorMax ? 't-bad' : f.sec.share >= L.sectorMax * 0.9 ? 't-warn' : null);
+    if (f.unknownSector) row('Sector not known', `${pfPct(f.unknownSector.share, 0)} of your long-term stocks have no sector on the site, so the sector limit cannot be checked for them.`);
+    row('Cash', pfPct(f.cash, 1) + ' of the ledger');
+    if (f.spread) row('Spread', `About ${f.spread.toFixed(1)} equal-sized holdings' worth of spread (cash counted as one). Higher means less reliance on any one line.`);
+    card.append(h('div', { class: 'pf-list' }, rows));
+    const drops = [0.2, 0.4].map((d) => `${pfPct(d)} fall in ${f.top.t} would change the ledger by about ${pfPct(-d * f.top.weight, 1)}`);
+    card.append(h('p', { class: 'note', text: `For scale only, not a forecast: a ${drops[0]}; a ${drops[1]}.` }));
+    if (f.unpriced.length) card.append(h('p', { class: 'note', text: `No price yet for ${f.unpriced.join(', ')}: valued at cost, so these shares are approximate.` }));
+    card.append(h('p', { class: 'note', text: 'Uses the same weights and limits as the section above. It measures size and spread only; it does not tell you to buy or sell, and it changes no limit.' }));
+    return card;
   }
   // the Portfolio page's card: a few numbers and a link, never a recommendation
   function pfSummaryCard(scr) {
