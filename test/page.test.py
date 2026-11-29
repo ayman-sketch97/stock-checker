@@ -848,7 +848,7 @@ async def main():
         await pg.goto(base + '?selftest=1&t=KO')
         await pg.wait_for_timeout(1500)
         act = await pg.inner_text('.act-row >> nth=0')
-        check('Check halal status first' in act and 'Strong buy price now' not in act, f'stock page: no buy while the halal status is unresolved: {act[:160]!r}')
+        check('Strong buy price now' in act and 'Halal: status needs checking' in act, f'stock page: an unresolved halal status is a warning, not a block: {act[:160]!r}')
         check(not errs, f'no page errors on the stock page halal check {errs}')
         await pg.close()
         # the stock page: a stock that is already most of the portfolio is blocked by the 10% limit
@@ -883,7 +883,24 @@ async def main():
         await pg.wait_for_timeout(1800)
         adv = await pg.inner_text('section[aria-label="Advice on what you hold"]')
         msft = await pg.locator('section[aria-label="Advice on what you hold"] .srow', has_text='MSFT').inner_text()
-        check('Check halal' in msft and 'unresolved' in msft and 'Passes the halal screen' not in msft, f'portfolio: a holding under review is called unresolved: {msft[:200]!r}')
+        check('unresolved' in msft and 'Passes the halal screen' not in msft, f'portfolio: a holding under review is called unresolved: {msft[:200]!r}')
+        # a company that fails the halal screen is not blocked: it gets a plain rules-based verdict, with the warning shown beside it
+        ko_fail = json.load(open(os.path.join(FIX, 'stock-ok.json')))
+        ko_fail['labels']['shariah']['status'] = 'fail'
+        ko_fail['verdict']['code'] = 'AVOID_SHARIAH'
+        pg, errs = await page_with(ctx, base, fresh, None, '', None, {'data/KO.json': ko_fail})
+        await pg.goto(base + '?selftest=1&t=KO')
+        await pg.wait_for_timeout(1500)
+        rv = await pg.inner_text('section[aria-label="Rules-based verdict"]')
+        check(any(w in rv for w in ['Buy', 'Hold', 'Avoid']) and 'Not halal (tool\u2019s screen)' in rv and 'Rules-based, not a prediction' in rv and 'Business quality' in rv, f'not halal: the stock still gets a rules-based verdict with its rules and the warning: {rv[:200]!r}')
+        act = await pg.inner_text('.act-row >> nth=0')
+        check('Don\u2019t buy' not in act and 'fails the Shariah screen' not in act, f'not halal: the long-term line is no longer a halal block: {act[:160]!r}')
+        check(not errs, f'no page errors on a not-halal stock page {errs}')
+        check(await pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'not halal stock page: no sideways scroll')
+        await pg.close()
+        pg, errs = await page_with(ctx, base, fresh, techy, '', None, {'data/lt-summary.json': LT}, patch=add_rows, zoya='all')
+        await pg.click('#nav button:has-text("Portfolio")')
+        await pg.wait_for_timeout(1800)
         plan_txt = await pg.inner_text('section[aria-label="This month"]')
         check('NVDA' not in plan_txt and 'MSFT' not in plan_txt, f'portfolio: the plan buys neither a sector above 40% nor a stock under review: {plan_txt[:400]!r}')
         fit = await pg.inner_text('section[aria-label="Stocks that fit you"]')
@@ -1448,13 +1465,11 @@ async def main():
         ]
         for name, specs, title, reason in gate_cases:
             act, errs = await ko_action(specs)
-            if title is None:
-                check(ALLOW in act and 'Blocked' not in act, f'new-buy gate, {name}: the buy is allowed: {act[:260]!r}')
-            else:
-                check(title in act and reason in act and ALLOW not in act, f'new-buy gate, {name}: blocked, with the reason: {act[:300]!r}')
+            # 29 Nov 2026 (user's decision): the Shariah ledger no longer gates the buy line on a stock page; the monthly plan still does
+            check(ALLOW in act and 'Blocked' not in act, f'new-buy gate, {name}: the stock-page buy line is not blocked by the ledger: {act[:260]!r}')
             check(not errs, f'no page errors in the new-buy gate case {name} {errs}')
         act, errs = await ko_action([{'t': 'KO', 'status': 'compliant', 'ago': 3}], tamper=True)
-        check('Blocked by the Shariah ledger' in act and 'failed its own check' in act and ALLOW not in act, f'new-buy gate, ledger edited afterwards: blocked, with the reason: {act[:300]!r}')
+        check(ALLOW in act and 'Blocked' not in act, f'new-buy gate, ledger edited afterwards: the stock-page buy line is not blocked by the ledger: {act[:300]!r}')
 
         # the same gate on the Portfolio page: the plan gives a blocked stock no money and says why; a held stock is not sold for it
         gl_state = {'watch': {'v': 1, 'items': [{'t': 'AAPL', 'added': '2026-01-01', 'shares': 2, 'cost': 150}, {'t': 'MSFT', 'added': '2026-01-01', 'shares': 1, 'cost': 300}, {'t': 'KO', 'added': '2026-03-01'}], 'snap': None, 'prev': None},
@@ -1755,8 +1770,9 @@ async def main():
         await pg.click('section[aria-label="Your thesis"] button:has-text("Decision report for a buy")')
         await pg.wait_for_timeout(400)
         panel = await pg.inner_text('section[aria-label="Your thesis"] .editbox')
-        check('no long-term buy call to save' in panel and 'Blocked by the Shariah ledger' in panel and 'Save this decision' not in panel, f'company page: a buy the Shariah ledger blocks cannot be saved as a buy: {panel[:240]!r}')
-        check(await pg.evaluate("localStorage.getItem('thesis')") is None, 'company page: nothing was saved')
+        # 29 Nov 2026 (user's decision): an empty Shariah ledger no longer stops a buy call being saved
+        check('Save this decision' in panel and 'Blocked by the Shariah ledger' not in panel, f'company page: an empty Shariah ledger does not block saving a buy: {panel[:240]!r}')
+        check(await pg.evaluate("localStorage.getItem('thesis')") is None, 'company page: nothing was saved yet')
         await pg.close()
 
         # backups carry the record, and joining one never overwrites what is here
@@ -2230,7 +2246,7 @@ async def main():
         cases = [
             ('an owner below the buy price', 10, KO_OK, None, 'Add'),
             ('an owner over the trim price', 10, dict(KO_OK, price=120.0), lambda d: d.update({'price': 120.0}), 'Trim'),
-            ('an owner whose Shariah screen fails', 10, dict(KO_OK, shariah='fail'), lambda d: d['labels']['shariah'].update({'status': 'fail'}), 'Sell'),
+            ('an owner whose Shariah screen fails (a warning, not a sale)', 10, dict(KO_OK, shariah='fail'), lambda d: d['labels']['shariah'].update({'status': 'fail'}), 'Add*'),
             ('an owner of a weak business', 10, dict(KO_OK, verdict='AVOID_WEAK'), lambda d: d['verdict'].update({'code': 'AVOID_WEAK'}), 'Sell'),
             ('an owner who should wait', 10, dict(KO_OK, price=80.0), lambda d: d.update({'price': 80.0}), 'Hold'),
         ]
@@ -2240,6 +2256,8 @@ async def main():
             pg, errs = await iv_open('Long-term investing', shares=shares, files=iv_files(dmod), row=row)
             rep = await pg.inner_text(IVC)
             calls = [l for l in rep.split('\n') if l in ('Add', 'Hold', 'Trim', 'Sell')]
+            # 'Add*': the Portfolio advice no longer sells for a failed halal screen (29 Nov 2026); the Investment report still says Sell: a separate step
+            if want == 'Add*': check(got == 'Add' and bool(calls) and calls[0] == 'Sell', f'report: {name}: advice {got!r}, report {calls[:1]!r} (known difference until the report is aligned)'); continue
             check(got == want and bool(calls) and calls[0] == want, f'report: {name}: the Portfolio advice says {got!r}, the report says {calls[:1]!r}, both should say {want!r}')
             check('Treated as a holding of yours' in rep, f'report: {name} is treated as held')
             check(not errs, f'no page errors for {name} {errs}')

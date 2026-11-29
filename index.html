@@ -1366,6 +1366,15 @@ table td, table th { padding-block: 11px; }
 .pfg-total { font-size: 32px; font-weight: 800; letter-spacing: -.5px; margin: 2px 0 4px; }
 .reb-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line, #e3e8f0); }
 .reb-set { display: inline-flex; gap: 6px; align-items: center; }
+
+.rv-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
+.rv-label { font-size: 1.6rem; font-weight: 800; padding: 2px 14px; border-radius: 12px; background: var(--card2, #eef1f6); }
+.rv-label.rv-good { background: #dff3e6; color: #0b6b34; }
+.rv-label.rv-bad { background: #fde3e1; color: #a11d14; }
+.rv-rules { overflow-wrap: anywhere; }
+:root[data-theme="dark"] .rv-label.rv-good { background: #12331f; color: #7be0a4; }
+:root[data-theme="dark"] .rv-label.rv-bad { background: #3a1613; color: #ff9d94; }
+@media (prefers-color-scheme: dark) { .rv-label.rv-good { background: #12331f; color: #7be0a4; } .rv-label.rv-bad { background: #3a1613; color: #ff9d94; } }
 </style>
 </head>
 <body>
@@ -1743,7 +1752,7 @@ table td, table th { padding-block: 11px; }
           : notCovered();
       }
       if (!r.ok) return { ok: false, kind: 'server', retry: true, error: 'The site answered with an error, so this company could not be loaded right now. Try again in a few minutes.' };
-      try { return await r.json(); } catch { return { ok: false, kind: 'damaged', retry: true, error: 'This company’s file arrived but could not be read: it looks damaged or incomplete. Try again; if it stays like this, the nightly update needs looking at.' }; }
+      try { return unblockHalal(await r.json()); } catch { return { ok: false, kind: 'damaged', retry: true, error: 'This company’s file arrived but could not be read: it looks damaged or incomplete. Try again; if it stays like this, the nightly update needs looking at.' }; }
     }
     if (!/^[A-Z0-9.\-]{1,12}$/.test(t)) return { ok: false, error: 'Please enter a ticker symbol, for example AAPL.' };
     const cmd = `test -s ${REMOTE.file} && node ${REMOTE.file} analyze ${t} || echo __MISSING__`;
@@ -2015,6 +2024,42 @@ table td, table th { padding-block: 11px; }
   };
   // data the tool itself does not trust: nothing derived from it is shown as a rating
   const isUnreliable = (d) => Boolean(d && d.verdict && (d.verdict.code === 'UNRELIABLE' || (d.dataQuality && d.dataQuality.level === 'insufficient')));
+  // RULESV:BEGIN (the plain Buy / Hold / Avoid label: the engine's own rule chain, shown with its reasons; see test/rules-verdict.test.mjs)
+  const VERDICT3 = { BUY_STRONG: 'Buy', BUY: 'Buy', CONTRARIAN: 'Buy', LOOK: 'Hold', WATCH: 'Hold', PASS: 'Hold', AVOID_WEAK: 'Avoid', SPECULATIVE: 'Avoid' };
+  // The engine replaces the verdict of a stock that fails the halal screen (AVOID_SHARIAH). Here that replacement is
+  // undone: the same chain is run on the stored scores and valuation, without the halal step. Returns an engine-style code.
+  function codeWithoutHalal(q, hl, val, dq, sector) {
+    const n = (x) => typeof x === 'number' && Number.isFinite(x);
+    if (!n(q) || !n(hl)) return 'NODATA';
+    if (sector === 'Finance' || /financial firm/i.test(String(val || ''))) return 'FINANCIAL';
+    if (dq === 'insufficient') return 'UNRELIABLE';
+    if (/losing money/i.test(String(val || ''))) return 'SPECULATIVE';
+    if (q < 50 || hl < 40) return 'AVOID_WEAK';
+    if (q >= 70) return val === 'Undervalued' || val === 'Fairly valued' ? 'BUY' : val === 'Overvalued' ? 'WATCH' : 'LOOK';
+    return val === 'Undervalued' ? 'LOOK' : 'PASS';
+  }
+  // the plain label and the rules behind it. v = { code, quality, health, valuation, price, fair, buyBelow, dq, derived }
+  function rulesVerdict(v) {
+    const n = (x) => typeof x === 'number' && Number.isFinite(x);
+    const label = VERDICT3[v.code] || 'No verdict';
+    const rules = [];
+    const money = (x) => '$' + x.toFixed(2);
+    if (label === 'No verdict') {
+      rules.push({ state: 'warn', text: v.code === 'FINANCIAL' ? 'Banks, insurers and similar companies are not rated: the cash-flow valuation does not fit them.' : v.code === 'NODATA' ? 'Fewer than 3 years of reported history, so the rules cannot judge it.' : 'The financial data did not pass the tool\u2019s own checks, so the rules reach no conclusion.' });
+      return { label, rules, note: 'Rules-based, not a prediction.' };
+    }
+    const q = v.quality, hl = v.health;
+    rules.push({ state: n(q) ? (q < 50 ? 'bad' : q >= 70 ? 'good' : 'ok') : 'warn', text: `Business quality ${n(q) ? q + '/100' : 'n/a'}. Under 50 is Avoid; 70 or more can be Buy.` });
+    rules.push({ state: n(hl) ? (hl < 40 ? 'bad' : 'good') : 'warn', text: `Balance sheet ${n(hl) ? hl + '/100' : 'n/a'}. Under 40 is Avoid.` });
+    if (v.code === 'SPECULATIVE') rules.push({ state: 'bad', text: 'The company is losing money, so no fair value is worked out. That is Avoid.' });
+    else if (n(v.fair) && n(v.price)) {
+      const gap = v.price <= v.fair ? 1 - v.price / v.fair : v.price / v.fair - 1;
+      rules.push({ state: v.price <= v.fair ? 'good' : 'ok', text: `Price ${money(v.price)} is ${Math.round(gap * 100)}% ${v.price <= v.fair ? 'below' : 'above'} the fair value estimate ${money(v.fair)}. Buy needs quality 70 or more and a price at or below fair value.` + (n(v.buyBelow) ? ` Your margin-of-safety buy price is ${money(v.buyBelow)}.` : '') });
+    } else rules.push({ state: 'ok', text: 'No reliable fair value estimate, so price cannot support a Buy.' });
+    if (v.derived) rules.push({ state: 'ok', text: 'This company is not halal by the tool\u2019s screen. The verdict is worked out from the same rules with the halal step left out (it can differ slightly when warning signs of a slowdown apply). The halal status is shown separately.' });
+    return { label, rules, note: 'Rules-based, not a prediction.' };
+  }
+  // RULESV:END
   // the halal screen is a screen on the same filings, never a ruling: say so in the words themselves
   function shariahWords(d) {
     const st = d && d.labels && d.labels.shariah && d.labels.shariah.status;
@@ -2045,11 +2090,10 @@ table td, table th { padding-block: 11px; }
     if (!c) return { ok: false, pending: true, title: 'Checking your rules', text: 'Your limits are checked once the nightly screen has loaded.', needs: [] };
     const needs = [];
     if (stale) needs.push('Wait for the nightly update; advice is paused until it arrives.');
-    if (halalFail) needs.push('It fails the halal screen. Only a current Zoya check that says compliant, recorded in your Shariah ledger, changes this.');
-    else if (c.ledger && !c.ledger.ok) needs.push('Check it on Zoya and record the result in your Shariah ledger. Until then do not treat it as halal.');
+    // halal status no longer blocks a purchase: it is shown as its own warning (see halalChip), not as a reason here
     if (!c.limitsOk) needs.push('Your own limits (position size or sector) must leave room for a new buy.');
     if (unrel) needs.push('The tool needs reliable financial data for it (it re-checks every night).');
-    if (c.ok && !unrel) return { ok: true, pending: false, title: 'Eligible under your rules', text: 'Your limits and the Shariah ledger allow a new purchase. This is not a buy signal: see the plan below for price.', needs: [] };
+    if (c.limitsOk && !unrel && !stale) return { ok: true, pending: false, title: 'Eligible under your rules', text: 'Your limits allow a new purchase. This is not a buy signal: see the plan below for price. Halal status is shown separately and does not block it.', needs: [] };
     const why = (c.why || []).length ? ' ' + c.why.map((w) => w.charAt(0).toUpperCase() + w.slice(1) + '.').join(' ') : '';
     return { ok: false, pending: false, title: 'Not eligible for a new purchase now', text: 'Review the analysis, but this stock is not currently eligible for a new purchase.' + why, needs };
   }
@@ -2070,7 +2114,7 @@ table td, table th { padding-block: 11px; }
       text = a.text ? firstSentence(a.text) : '';
       ic = tone === 'good' ? 'good' : tone === 'bad' ? 'bad' : tone === 'warn' ? 'ok' : 'na';
     }
-    const halal = sh === 'fail' ? ['bad', 'Fails the halal screen'] : unrel ? ['warn', 'Halal status unverified: confirm on Zoya or Musaffa'] : sh === 'pass' ? ['good', 'Likely halal, not confirmed: check Zoya or Musaffa'] : ['warn', 'Halal status needs checking'];
+    const halal = sh === 'fail' ? ['bad', 'Not halal (tool\u2019s screen)'] : unrel ? ['warn', 'Halal status unverified: confirm on Zoya or Musaffa'] : sh === 'pass' ? ['good', 'Likely halal, not confirmed: check Zoya or Musaffa'] : ['warn', 'Halal status needs checking'];
     return h('section', { class: 'dbanner db-' + tone, 'aria-label': 'Bottom line' },
       h('div', { class: 'db-ic' }, icon(ic)),
       h('div', { class: 'db-body' },
@@ -2082,10 +2126,23 @@ table td, table th { padding-block: 11px; }
           h('span', { class: 'db-chip dbc-' + halal[0], text: halal[1] }),
           unrel ? h('span', { class: 'db-chip dbc-warn', text: 'Data check failed' }) : (d.dataQuality && d.dataQuality.level === 'limited' ? h('span', { class: 'db-chip dbc-warn', text: 'Data limited' }) : null))));
   }
+  function rulesCard(d) {
+    const L = d.labels || {};
+    const f = d.fairValue || {};
+    const RV = rulesVerdict({ code: d.verdict && d.verdict.code, quality: L.quality && L.quality.score, health: L.health && L.health.score, valuation: L.valuation && L.valuation.label, price: d.price, fair: f.base, buyBelow: d.pricePlan && d.pricePlan.buyBelow, derived: d.verdictDerived });
+    const sh = L.shariah && L.shariah.status;
+    const halal = sh === 'fail' ? ['bad', 'Not halal (tool\u2019s screen)'] : sh === 'pass' ? ['good', 'Passes the tool\u2019s halal screen'] : ['warn', 'Halal: not checked'];
+    const tone = RV.label === 'Buy' ? 'good' : RV.label === 'Avoid' ? 'bad' : '';
+    return h('section', { class: 'card rv', 'aria-label': 'Rules-based verdict' },
+      h('div', { class: 'ac-k', text: 'Rules-based verdict' }),
+      h('div', { class: 'rv-top' }, h('span', { class: 'rv-label rv-' + (tone || 'neutral'), text: RV.label }), h('span', { class: 'db-chip dbc-' + halal[0], text: halal[1] })),
+      h('ul', { class: 'clean rv-rules' }, RV.rules.map((x) => h('li', { class: 'rv-' + x.state, text: x.text }))),
+      h('p', { class: 'note', text: RV.note + ' It does not use the ranking score, and it is not advice to trade. Your own limits are checked separately.' }));
+  }
   function assessmentCard(d, px, stale) {
     const unrel = isUnreliable(d);
     const code = d.verdict && d.verdict.code;
-    const halalFail = Boolean(d.labels && d.labels.shariah && d.labels.shariah.status === 'fail');
+    const halalFail = false;
     const A = assessmentOf(code, unrel, d.dataQuality && d.dataQuality.level, d.labels && d.labels.valuation && d.labels.valuation.label, d.labels && d.labels.quality && isNum(d.labels.quality.score) ? d.labels.quality.score : null);
     const B = eligibilityOf(SCR_NOW ? buyCheck(d.ticker, SCR_NOW) : null, unrel, halalFail, stale);
     const aTone = { positive: 'good', opportunity: 'warn', neutral: '', negative: 'bad', none: 'warn' }[A.kind];
@@ -2406,6 +2463,8 @@ table td, table th { padding-block: 11px; }
     result.append(fund, techPanel);
     new MutationObserver(() => { clearTimeout(buildJumps.t); buildJumps.t = setTimeout(buildJumps, 120); }).observe(result, { childList: true, subtree: true });
 
+    // the plain Buy / Hold / Avoid label with the rules behind it
+    fund.append(rulesCard(d));
     // verdict
     const toneIcon = v.tone === 'good' ? 'good' : v.tone === 'bad' ? 'bad' : v.tone === 'warn' ? 'ok' : 'na';
     fund.append(h('section', { class: `card verdict tone-${v.tone}`, 'aria-label': 'Verdict' },
@@ -2969,10 +3028,6 @@ table td, table th { padding-block: 11px; }
     const card = h('section', { class: 'card', 'aria-label': 'Long-term entry and exit' },
       h('h2', { text: 'Long-term plan: when to buy, when to sell' }),
       h('p', { class: 'sub', text: 'Price levels from the fair-value estimate, for owning the business for years.' }));
-    if (code === 'AVOID_SHARIAH') {
-      card.append(h('div', { class: 'callout', text: 'It fails the Shariah screen, so there is no entry plan: this one is not for your portfolio.' }));
-      return card;
-    }
     if (code === 'UNRELIABLE') {
       card.append(h('div', { class: 'callout', text: 'No price levels: the data for this company is not reliable enough to set a buy or sell price (see Data quality in the verdict). Check the latest annual report yourself first.' }));
       if (d.sellIf && d.sellIf.length) card.append(sellIfList(d));
@@ -3156,7 +3211,7 @@ table td, table th { padding-block: 11px; }
     return h('section', { class: 'card', 'aria-label': 'Trend in plain words' }, ...kids);
   }
   function renderTech(panel, d, T) {
-    const halalFail = d.labels && d.labels.shariah && d.labels.shariah.status === 'fail';
+    const halalFail = false; // a company that fails the halal screen still gets its plan and chart; the warning is shown separately
     const tone = T.score >= 70 ? 'good' : T.score >= 45 ? 'neutral' : T.score >= 31 ? 'warn' : 'bad';
     const tIcon = tone === 'good' ? 'good' : tone === 'bad' ? 'bad' : tone === 'warn' ? 'ok' : 'na';
     panel.append(h('section', { class: `card verdict tone-${tone}`, 'aria-label': 'Technical picture' },
@@ -3964,6 +4019,17 @@ table td, table th { padding-block: 11px; }
   }
   let screenPromise = null;
   let SCR_NOW = null; // the loaded screen, for code that cannot wait (the stock page's risk check)
+  // company file: undo the engine's halal replacement of the verdict (display only; the stored scores are untouched)
+  function unblockHalal(d) {
+    if (!d || !d.verdict || d.verdict.code !== 'AVOID_SHARIAH') return d;
+    const L = d.labels || {};
+    const code = codeWithoutHalal(L.quality && L.quality.score, L.health && L.health.score, L.valuation && L.valuation.label, d.dataQuality && d.dataQuality.level, d.sector);
+    const tone = VERDICT_TONE[code] || 'neutral';
+    const RV = rulesVerdict({ code });
+    d.verdictDerived = true;
+    d.verdict = { ...d.verdict, code, tone, title: RV.label === 'No verdict' ? 'No verdict' : RV.label + ' (rules-based)', summary: 'Not halal by the tool\u2019s screen: shown separately. This label comes from the same business and price rules, with the halal step left out. Rules-based, not a prediction.' };
+    return d;
+  }
   function loadScreen() {
     if (!HAS_SITE) return Promise.resolve(null);
     if (!screenPromise) {
@@ -3971,6 +4037,8 @@ table td, table th { padding-block: 11px; }
         if (!j || !Array.isArray(j.rows) || !Array.isArray(j.fields)) { if (j) loadFail.set('data/screen.json', 'damaged'); screenPromise = null; return null; }
         if (typeof j.priceDate === 'string') seenThisVisit = j.priceDate;
         const list = j.rows.map((r) => { const o = {}; j.fields.forEach((k, i) => { o[k] = r[i]; }); return o; });
+        // a stock that fails the halal screen no longer has its verdict replaced: the rule chain runs without that step
+        for (const o of list) if (o.verdict === 'AVOID_SHARIAH') { o.verdict = codeWithoutHalal(o.quality, o.health, o.valuation, o.dq, o.sector); o.verdictDerived = true; }
         const scr = { ...j, list, by: new Map(list.map((o) => [o.ticker, o])) };
         overlayQuotes(scr);
         SCR_NOW = scr;
@@ -6275,13 +6343,14 @@ table td, table th { padding-block: 11px; }
   // may a new buy of ticker t be suggested? why = what blocks it, in plain words (empty = allowed); room = the most that
   // may go into it in dollars (null when no holdings are recorded, so the size limit cannot be worked out). add = money
   // about to be invested (the monthly plan's), which is part of the portfolio when the buy is made
-  function buyCheck(t, scr, snap, add = 0) {
+  function buyCheck(t, scr, snap, add = 0, strict = false) {
     const r = scr && scr.by.get(t);
     const L = limits();
     const why = [];
     const st = staleOf(scr);
     if (st) why.push(`the nightly update is ${st.missed} trading days late, so advice is paused`);
-    if (!r || r.shariah !== 'pass') why.push(r && r.shariah === 'fail' ? 'it fails the halal screen' : 'its halal status is unresolved: confirm it passes on Zoya first');
+    // halal status is a warning, not a gate, except for the monthly plan (strict), which stays halal-only and ledger-gated
+    if (strict && (!r || r.shariah !== 'pass')) why.push(r && r.shariah === 'fail' ? 'it fails the halal screen' : 'its halal status is unresolved: confirm it passes on Zoya first');
     const s = snap || holdingsSnapshot(scr);
     const total = s.total + (add > 0 ? add : 0);
     let room = null;
@@ -6296,7 +6365,7 @@ table td, table th { padding-block: 11px; }
     // the Shariah ledger gate comes last, so the reasons above (data, halal screen, size, sector) keep their place and wording
     const limitsOk = !why.length;
     const ledger = ledgerGate(t);
-    if (!ledger.ok) why.push(ledger.reason);
+    if (strict && !ledger.ok) why.push(ledger.reason);
     return { ok: !why.length, why, room, limitsOk, ledger };
   }
   // how much of a holding the size rule sells (0: none, or under the $100 an order needs)
@@ -6320,11 +6389,11 @@ table td, table th { padding-block: 11px; }
   function guardBuy(a, d, scr) {
     if (!a || a.tone !== 'good') return a;
     const sh = d.labels && d.labels.shariah && d.labels.shariah.status;
-    if (sh !== 'pass') return { tone: 'warn', title: 'Check halal status first', text: `${firstSentence(a.text)} But its halal status is unresolved (close to a limit, or unclear): don’t buy until Zoya confirms it passes.` };
+    if (sh && sh !== 'pass') a = { ...a, text: `${a.text} Halal: ${sh === 'fail' ? 'not halal by the tool\u2019s screen' : 'status needs checking'}.` };
     if (!scr) return a;
     const c = buyCheck(d.ticker, scr);
     if (c.ok) return isNum(c.room) ? { ...a, text: `${a.text} Your ${pct(limits().buyCap, 0)} limit for one stock allows up to ${money0(c.room)} more in it now.` } : a;
-    const title = staleOf(scr) ? 'Advice paused' : c.ledger && !c.ledger.ok ? (c.limitsOk ? 'Blocked by the Shariah ledger' : 'Blocked by your limits and the Shariah ledger') : 'Blocked by your limits';
+    const title = staleOf(scr) ? 'Advice paused' : 'Blocked by your limits';
     return { tone: 'warn', title, text: `${firstSentence(a.text)} But not for you now: ${c.why.join('; ')}.` };
   }
 
@@ -6333,7 +6402,6 @@ table td, table th { padding-block: 11px; }
   function longTermNow(d, px) {
     const P = d.pricePlan;
     const code = d.verdict && d.verdict.code;
-    if (code === 'AVOID_SHARIAH' || (d.labels && d.labels.shariah && d.labels.shariah.status === 'fail')) return { tone: 'bad', title: 'Don’t buy', text: 'It fails the Shariah screen.' };
     if (['AVOID_WEAK', 'SPECULATIVE'].includes(code)) return { tone: 'bad', title: 'Not a long-term buy', text: `The business is rated “${VERDICT_SHORT[code]}”, whatever the price.` };
     if (code === 'UNRELIABLE') return { tone: 'warn', title: 'No verdict', text: 'The data for this company is not reliable enough to judge it or set a buy price. Check the filings yourself first.' };
     if (!P || !isNum(P.buyBelow) || !isNum(px)) return { tone: '', title: 'No buy price', text: 'There is no reliable fair-value estimate, so there is no long-term buy price. Judge the business itself, or use the chart for timing.' };
@@ -6514,7 +6582,7 @@ table td, table th { padding-block: 11px; }
     const L = liveQuote(d.ticker, b.date, b.close);
     t.liveQ = L;
     const px = L ? L.p : d.price;
-    const halalFail = d.labels && d.labels.shariah && d.labels.shariah.status === 'fail';
+    const halalFail = false;
     if (HAS_SITE && !swingProofDone) loadSwingProof().then(() => paintAction());
     if (HAS_SITE && !SCR_NOW) loadScreen().then((s) => { if (s) paintAction(); });
     if (t.banner && t.banner.isConnected) { const nb = decisionBanner(d, px, staleOf(SCR_NOW)); t.banner.replaceWith(nb); t.banner = nb; }
@@ -7197,22 +7265,21 @@ table td, table th { padding-block: 11px; }
         why.push(`Your own ticker: not analysed here, so ${act === 'Trim' ? 'only the size rule' : 'none of the tool’s rules'} can be applied to it. Check its results and halal status yourself (Zoya); the weekly review checks its news.`);
         why.push(isNum(x.px) ? `Counted at the price you entered (${price(x.px)}${x.pxDate ? ` on ${niceDates(x.pxDate)}` : ''}): update it on the Watchlist now and then.` : 'Enter its price on the Watchlist (“Edit position”) so it counts at today’s value.');
       } else if (!r) { act = 'Review'; tone = 'warn'; why.push('Not in today’s data. Check it yourself.'); }
-      else if (r.shariah === 'fail') { act = 'Sell'; tone = 'bad'; why.push('Fails the Shariah screen now. Confirm on Zoya or Musaffa; if it still fails, your rule is to sell within 90 days and purify any gain as your scholar advises.'); }
       else if (x.hp === 'short' && ['down', 'weakening'].includes(r.trend)) { act = 'Sell'; tone = 'bad'; why.push('Short-term hold and the uptrend has broken: your rule says sell.'); }
       else if (['AVOID_WEAK', 'SPECULATIVE'].includes(r.verdict)) { act = 'Sell'; tone = 'bad'; why.push(`The business itself got worse: now rated “${VERDICT_SHORT[r.verdict]}” (${r.verdict === 'SPECULATIVE' ? 'it is losing money' : 'its returns or its balance sheet fell below the line'}). Your rule: sell when the business weakens, not when the price falls.`); }
       else if (x.hp === 'mid' && isNum(r.fair) && r.price >= r.fair) { act = 'Take profit'; tone = 'good'; why.push(`Reached its fair value (${price0(r.fair)}): your medium-term rule says sell, unless you move it to long term because the business is excellent.`); }
       else if (isNum(r.trimAbove) && r.price >= r.trimAbove) { act = 'Trim'; tone = 'warn'; why.push(`Above its trim price (${price(r.trimAbove)}): sell part and stop adding.`); }
       else if (sizeTrim(val(x), total)) { act = 'Trim'; tone = 'warn'; why.push(sizeWhy(x, sizeTrim(val(x), total))); }
-      else if (r.shariah !== 'pass') { act = 'Check halal'; tone = 'warn'; why.push('Its halal status is unresolved (close to a limit, or unclear). Check it on Zoya now and add nothing until it passes; if it fails, your 90-day exit rule starts.'); }
       else if (['UNRELIABLE', 'NODATA'].includes(r.verdict)) { act = 'Review'; tone = 'warn'; why.push('The data for this company is not reliable enough to judge the business right now. Check its latest report yourself before adding.'); }
       else if (r.verdict === 'FINANCIAL') { act = 'Review'; tone = 'warn'; why.push('Banks, insurers and brokers are not rated by this tool. Check it yourself.'); }
       else if (['BUY_STRONG', 'BUY'].includes(r.verdict) && isNum(r.buyBelow) && r.price <= r.buyBelow && wgt < L.buyCap * 0.8 && bc.ok && !(x.hp === 'short' && r.trend !== 'up')) { act = 'Add'; tone = 'good'; why.push(`Below its buy price (${price(r.buyBelow)}) and rated “${VERDICT_SHORT[r.verdict]}”: a good place for new stock money${isNum(bc.room) ? `, up to ${money0(bc.room)} (your ${pct(L.buyCap, 0)} limit)` : ''}.`); }
       else {
-        why.push('Passes the halal screen and its holding rule.');
+        why.push(r.shariah === 'pass' ? 'Passes the halal screen and its holding rule.' : 'Passes its holding rule.');
         if (isNum(x.cost) && x.cost > 0 && r.price <= x.cost * 0.9) why.push(`It is ${pctS(r.price / x.cost - 1, 0)} from what you paid, but the business is still healthy: your rule says hold and wait. You will be told if the business weakens.`);
         if (isNum(r.buyBelow) && r.buyBelow > 0) why.push(r.price <= r.buyBelow ? (bc.ok ? 'Below its buy price, but already a full position.' : `Below its buy price, but not adding: ${bc.why.join('; ')}.`) : `Add only below ${price(r.buyBelow)} (now ${price(r.price)}).`);
       }
-      if (r && r.shariah === 'review' && !['Sell', 'Check halal'].includes(act)) why.push('Its halal status is unresolved: check it on Zoya.');
+      if (r && r.shariah === 'fail') why.unshift('Not halal by the tool\u2019s screen. This is shown as a warning and does not change the rules-based call below.');
+      else if (r && r.shariah === 'review') why.push('Its halal status is unresolved: check it on Zoya.');
       if (x.hp === 'short' && x.since && daysApart(x.since, localISO()) > 365) why.push('Held over 12 months as a short-term position: review it.');
       if (stale) {
         act = 'Paused'; tone = 'neutral';
@@ -7335,7 +7402,7 @@ table td, table th { padding-block: 11px; }
         const inHp = lt.filter((x) => x.hp === hpPick);
         const each = (T.split[hpPick] * stockTarget) / Math.max(nInHp, inHp.length || 1);
         // the 10-year test follows the same rule (lib/ltstats.js simulatePlan), including the halal "pass" and your limits
-        const check = (t) => buyCheck(t, scr, snap, monthlyUsd);
+        const check = (t) => buyCheck(t, scr, snap, monthlyUsd, true);
         // The plan is worked out twice: with the Shariah ledger gate, and as if every ledger record were current and compliant.
         // The ungated run is only a measuring stick (it is never shown): the stock money the gate keeps out of stocks is the
         // difference. That money is held as cash and never moved to a fund; whatever your size and sector limits leave over is
@@ -8147,7 +8214,7 @@ table td, table th { padding-block: 11px; }
   // the tags for a buy check that said no: your limits and the Shariah ledger are told apart
   const blockTags = (c) => [c.limitsOk ? null : tagEl('Blocked by your limits', 'warn'), c.ledger && !c.ledger.ok ? ledgerTagEl(c.ledger) : null];
   const shariahTag = (st) => { const x = SHARIAH_TAG[st]; return x ? tagEl(x[0], x[1]) : null; };
-  const verdictTag = (code) => (code ? tagEl(VERDICT_SHORT[code] || code, VERDICT_TONE[code] || 'neutral') : null);
+  const verdictTag = (code) => (code ? tagEl(VERDICT3[code] || 'No verdict', VERDICT3[code] === 'Buy' ? 'good' : VERDICT3[code] === 'Avoid' ? 'bad' : 'neutral') : null);
   function setupTag(setup, status) {
     if (!setup) return null;
     const name = SETUP_NAME[setup] || setup;
@@ -9646,7 +9713,7 @@ table td, table th { padding-block: 11px; }
   };
   // which of the Stage 7 strategies each list belongs to: long-term (fundamentals), position (weeks to months), swing (days to weeks)
   const STRAT_OF = { value: 'long', zone: 'long', dividends: 'long', leaders: 'position', signals: 'swing' };
-  const SL_DEFAULT = { preset: 'value', shariah: 'pass', sector: '', cap: 0, hideEarn: true, strong: true, solid: true, sort: '', q: '' };
+  const SL_DEFAULT = { preset: 'value', shariah: 'all', sector: '', cap: 0, hideEarn: true, strong: true, solid: true, sort: '', q: '' };
   const WEAK = new Set(['AVOID_WEAK', 'SPECULATIVE', 'UNRELIABLE']);
   function openShortlist(preset) {
     const st = { ...SL_DEFAULT, ...store.get('sl', {}) };
@@ -9775,7 +9842,7 @@ table td, table th { padding-block: 11px; }
     const w = store.get('watch', null);
     const mine = w && Array.isArray(w.items) ? w.items.map((i) => scr.by.get(i && i.t)).filter(Boolean) : [];
     const own = mine.length > 0;
-    const rows0 = own ? mine : [...scr.list].filter((r) => r.shariah === 'pass').sort((a, b) => (b.capM || 0) - (a.capM || 0)).slice(0, 25);
+    const rows0 = own ? mine : [...scr.list].sort((a, b) => (b.capM || 0) - (a.capM || 0)).slice(0, 25);
     const M = scr.market || {};
     const sp = M.spy || {};
     const regimeTxt = { up: 'Rising', down: 'Falling', mixed: 'Mixed' }[M.regime] || 'Unknown';
@@ -9793,6 +9860,8 @@ table td, table th { padding-block: 11px; }
       ['r3m', '3 mo', (r) => r.r3m, (r) => pctS(r.r3m, 0), 'chg'],
       ['pe', 'P/E', (r) => r.pe, (r) => (isNum(r.pe) && r.pe > 0 ? r.pe.toFixed(1) : 'n/a'), 'x'],
       ['quality', 'Quality', (r) => r.quality, (r) => (isNum(r.quality) ? String(r.quality) : 'n/a'), 'x'],
+      ['verdict', 'Verdict', (r) => ({ Buy: 2, Hold: 1, Avoid: 0 }[VERDICT3[r.verdict]] ?? -1), (r) => VERDICT3[r.verdict] || 'No verdict', 'x'],
+      ['vsfair', 'vs fair', (r) => (isNum(r.fair) && r.fair > 0 && isNum(r.price) ? r.price / r.fair - 1 : null), (r) => (isNum(r.fair) && r.fair > 0 && isNum(r.price) ? pctS(r.price / r.fair - 1, 0) : 'n/a'), 'x'],
       ['shariah', 'Halal', (r) => (r.shariah === 'pass' ? 1 : 0), (r) => ({ pass: 'Pass', fail: 'Fail', review: 'Review' }[r.shariah] || 'n/a'), 'x'],
     ];
     const st = { k: 'ticker', dir: 1, sel: rows0[0] ? rows0[0].ticker : '' };

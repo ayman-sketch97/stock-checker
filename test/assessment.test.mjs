@@ -26,11 +26,12 @@ test('limited data adds a caution to a conclusion but not to "no conclusion"', (
   assert.doesNotMatch(assessmentOf('UNRELIABLE', true, 'limited', 'x', 50).text, /confirm the key figures/);
 });
 test('a good assessment never makes a blocked stock eligible', () => {
-  const e = eligibilityOf(noLedger, false, false, null);
+  // halal status no longer blocks (the user's decision of 29 Nov 2026): only limits, data and a late update do
+  const e = eligibilityOf({ ok: false, why: ['too big'], limitsOk: false, ledger: { ok: true } }, false, false, null);
   assert.equal(e.ok, false);
   assert.match(e.text, /not currently eligible for a new purchase/);
-  assert.ok(e.needs.some((n) => /Zoya/.test(n)));
-  assert.ok(e.needs.some((n) => /do not treat it as halal/.test(n)));
+  assert.ok(e.needs.some((n) => /limits/.test(n)));
+  assert.equal(eligibilityOf(noLedger, false, true, null).ok, true, 'a failed halal screen or an unrecorded ledger check does not block');
 });
 test('unreliable data blocks eligibility even when limits and the ledger pass', () => {
   const e = eligibilityOf(ok, true, false, null);
@@ -42,10 +43,10 @@ test('eligible means limits, ledger and data all pass; it is still not a buy sig
   assert.equal(e.ok, true);
   assert.match(e.text, /not a buy signal/);
 });
-test('a failed halal screen and a stale update each say what has to change', () => {
-  const e = eligibilityOf({ ok: false, why: ['it fails the halal screen'], limitsOk: true, ledger: { ok: false } }, false, true, { missed: 3 });
+test('a stale update says what has to change, and a failed halal screen is not a need', () => {
+  const e = eligibilityOf({ ok: false, why: [], limitsOk: true, ledger: { ok: false } }, false, true, { missed: 3 });
   assert.equal(e.ok, false);
-  assert.ok(e.needs.some((n) => /fails the halal screen/.test(n)));
+  assert.ok(!e.needs.some((n) => /halal/.test(n)));
   assert.ok(e.needs.some((n) => /nightly update/.test(n)));
 });
 test('before the screen loads the card is pending and never eligible', () => {
