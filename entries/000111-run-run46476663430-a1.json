@@ -1,0 +1,75 @@
+{
+ "v": 1,
+ "kind": "run",
+ "run": {
+  "id": 46476663430,
+  "attempt": 1,
+  "event": "push",
+  "ref": "refs/heads/main",
+  "url": "https://github.com/ayman-sketch97/stock-checker/actions/runs/46476663430"
+ },
+ "analysisCommit": "7dfaebe1f6fddfe68a63eca590236f85699f8a09",
+ "build": {
+  "builtAt": "2026-11-30T18:04:10.399Z",
+  "priceDate": "2026-11-25",
+  "siteDigest": "8e9a517be8ffe5d9ea94c24e6fabab5c07c2cf980ae642390dd381b482d623d1"
+ },
+ "record": {
+  "state": "saved",
+  "headBefore": "37cbbdab704f0a2f28a8d01b82a920522d8cdd00",
+  "headAfter": "5435007bc6704a6e1fc9c90a666c5580a3d31dab",
+  "files": [
+   {
+    "path": "days/2026/2026-11-25_17.ndjson",
+    "sha256": "8da7f60528c770a8631452bbf4a7f4f6d9fe71af3c832b830c7927debc875143"
+   },
+   {
+    "path": "prices/2026/2026-11-25_5.json",
+    "sha256": "c770ed982928e2e4d6a885d99a9034667b1f4181b301c3a34301bd670df794de"
+   },
+   {
+    "path": "state/2026-11-25_17.json",
+    "sha256": "9ccda96d79b927b7e8fd92c222add3471265a4049292d20f54b1ca2bb8e38780"
+   }
+  ]
+ },
+ "gates": {
+  "formulas": "success",
+  "page-tests": "success",
+  "security": "success",
+  "build": "success",
+  "verify-site": "success",
+  "restore-point": "success",
+  "gate": "success"
+ },
+ "deploy": {
+  "result": "success"
+ },
+ "live": {
+  "result": "success",
+  "commit": "7dfaebe1f6fddfe68a63eca590236f85699f8a09"
+ },
+ "rollback": {
+  "result": "skipped"
+ },
+ "restorePoint": {
+  "used": {
+   "commit": "d5ccb18464e715b274e6cec9943ba098454b6254",
+   "digest": "2e0ac9cb91d66742f53370cfa68f3a78e3499a0281d95c89045c37e176f76ded",
+   "runId": 46428968176
+  },
+  "created": {
+   "commit": "7dfaebe1f6fddfe68a63eca590236f85699f8a09",
+   "digest": "8e9a517be8ffe5d9ea94c24e6fabab5c07c2cf980ae642390dd381b482d623d1",
+   "runId": 46476663430,
+   "artifact": "restore-point",
+   "manifestFiles": 7507
+  }
+ },
+ "status": "recorded_and_deployed",
+ "rolledBack": false,
+ "seq": 111,
+ "prev": "82a8991cace912da314d1a655b247b34a34ccb5cfec79ad30be993d76140d482",
+ "recordedAt": "2026-11-30T18:14:34.998Z",
+ "hash": "17e8e083b52eeb3772ed0823d4fe09f69749797c199daa0ed11b834ed1da6e9d"
+}
