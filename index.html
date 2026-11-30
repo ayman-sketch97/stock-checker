@@ -1475,6 +1475,16 @@ html .tm-pane h2 { font-family: var(--serif); font-weight: 600; }
 html button.btn, html a.btn, html .btn.btn-sm { box-shadow: none !important; background-image: none !important; }
 html button[aria-pressed="true"], html .chip.on, html .ghost.on { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--btn-ink) !important; }
 @media (max-width: 359px) { html .brand span { font-size: 13px; letter-spacing: -0.02em; } html header.top .btn, html header.top a { padding-inline: 10px; font-size: 13px; } html header.top { gap: 4px; } }
+/* portfolio builder (visual only) */
+ul.clean.bld-picks > li { display: block; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.bld-picks > li:last-child { border-bottom: none; }
+.bld-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
+.bld-nm { color: var(--muted); font-size: 14px; }
+.bld-row .tags { margin-left: auto; }
+.field.check { display: flex; flex-direction: row; align-items: center; gap: 10px; }
+.field.check input[type="checkbox"] { width: 20px; min-width: 20px; height: 20px; padding: 0; margin: 0; accent-color: var(--accent); }
+@media (max-width: 359px) { .bld-row .tags { margin-left: 0; } }
 </style>
 </head>
 <body>
@@ -1536,6 +1546,7 @@ html button[aria-pressed="true"], html .chip.on, html .ghost.on { background: va
   <section id="page-shariah" role="main" tabindex="-1" aria-label="Shariah ledger" hidden></section>
   <section id="page-thesis" role="main" tabindex="-1" aria-label="Thesis and decisions" hidden></section>
   <section id="page-pfledger" role="main" tabindex="-1" aria-label="Portfolio ledger" hidden></section>
+  <section id="page-builder" role="main" tabindex="-1" aria-label="Portfolio builder" hidden></section>
 
   <section id="how" class="card how" aria-label="How Stock Checker works" hidden>
     <h2>How Stock Checker works</h2>
@@ -4297,6 +4308,136 @@ html button[aria-pressed="true"], html .chip.on, html .ghost.on { background: va
     return amount >= min - POLICY_EPS;
   }
   // ---- policy.js (end)
+  // ---- builder.js (start): a copy of lib/builder.js, checked by test/builder.test.mjs
+  // Portfolio Builder: turns four plain answers into a rules-based starting list of halal-screened funds and stocks.
+  //
+  // What it is: an educational starting point. The same fixed rules run every time on the same end-of-day data, and every
+  // rule that fired is listed next to the result, so nothing is hand-picked and nothing is hidden. It never places an
+  // order, never predicts, and its output is a list of ideas to research, not advice. The rules:
+  //   - The mix (fund core, stocks, safe part) comes from the answers alone. Money needed within 3 years stays out of
+  //     single stocks, and saying "I would sell after a 30% fall" halves the stock part: a share sold at the bottom is a
+  //     loss locked in. The cautious answer always wins over the ambitious one.
+  //   - Stocks are today's buy candidates on the fundamentals (the same verdicts as the "Quality on sale" shortlist:
+  //     BUY_STRONG, BUY, CONTRARIAN) with business quality of at least 50. "Halal only" keeps only stocks that pass the
+  //     tool's screen; off, the others are allowed in and the page tags them. The tool's screen never blocks a view.
+  //   - Order: strongest verdict first, then the cheapest against the tool's own estimate of fair value, then business
+  //     quality. No analyst targets or consensus anywhere: the site has no free, legal source for them.
+  //   - Diversification is a rule, not a hope: one sector may not take more than the sector limit share of the picks
+  //     (the same 40% default as the owner's approved limits), and no stock may take more of the list than the one-stock
+  //     limit (the same 10% default). What is left out for a rule is named, with the reason.
+  //   - Funds come from the site's halal fund list, ranked as on the Portfolio page (low fees, wide spread, size).
+  // index.html carries the same text between the builder.js markers (without the export line), and
+  // test/builder.test.mjs fails if the two copies differ in any way.
+  const BUILDER_VERSION = 1;
+  const BUILDER_BUY = Object.freeze(['BUY_STRONG', 'BUY', 'CONTRARIAN']);
+  const BUILDER_MIN_QUALITY = 50;
+
+  const bdNum = (x) => typeof x === 'number' && Number.isFinite(x);
+  const bdRound = (x) => Math.round(x * 100) / 100;
+
+  // the mix from the answers: fund core, stocks, safe part. Every rule that moved a share says so in why.
+  function builderMix(a) {
+    const why = [];
+    let fund = 0.5, stocks = 0.4, safe = 0.1;
+    if (a.focus === 'fund') { fund = 0.7; stocks = 0.2; safe = 0.1; why.push('Mostly funds: the core is a halal index fund, with a small stock part around it.'); }
+    else if (a.focus === 'stocks') { fund = 0.3; stocks = 0.6; safe = 0.1; why.push('Mostly stocks: a halal index fund stays as the base, most of the money goes to single stocks.'); }
+    else why.push('About half funds, half stocks, with a small safe part.');
+    if (a.horizon === 'short') {
+      if (stocks > 0) why.push('Money needed within 3 years stays out of single stocks: they can be down just when you need it. Their share moves to the safe part.');
+      safe += stocks; stocks = 0;
+    }
+    if (a.drop === 'sell' && stocks > 0) {
+      const cut = bdRound(stocks / 2);
+      stocks = bdRound(stocks - cut); fund = bdRound(fund + cut);
+      why.push('Saying you would sell after a 30% fall halves the stock part: a share sold at the bottom is a loss locked in. That share moves to the fund core.');
+    }
+    if (a.horizon === 'long' && a.drop === 'buy' && a.focus === 'stocks') why.push('Your answers (10 years or more, buying after a fall, mostly stocks) support the higher stock part.');
+    return { fund: bdRound(fund), stocks: bdRound(stocks), safe: bdRound(1 - bdRound(fund) - bdRound(stocks)), why };
+  }
+
+  // how many stocks the list holds: the time you have caps it, and equal weight must stay under the one-stock limit.
+  function builderStockCount(a, stocksShare, buyCap) {
+    let n = a.time === 'low' ? 4 : a.time === 'high' ? 8 : 6;
+    if (bdNum(stocksShare) && stocksShare > 0 && bdNum(buyCap) && buyCap > 0) n = Math.max(n, Math.ceil(stocksShare / buyCap - 1e-9));
+    return n;
+  }
+
+  // today's candidates, best first: strongest verdict, then cheapest against the tool's own fair value, then quality.
+  function builderCandidates(rows, halalOnly) {
+    const rank = (v) => BUILDER_BUY.indexOf(v);
+    return (rows || [])
+      .filter((r) => r && BUILDER_BUY.includes(r.verdict) && bdNum(r.quality) && r.quality >= BUILDER_MIN_QUALITY && bdNum(r.price) && r.price > 0)
+      .filter((r) => (halalOnly ? r.shariah === 'pass' : true))
+      .sort((x, y) => rank(x.verdict) - rank(y.verdict)
+        || (bdNum(y.upside) ? y.upside : -9) - (bdNum(x.upside) ? x.upside : -9)
+        || y.quality - x.quality
+        || String(x.ticker).localeCompare(String(y.ticker)));
+  }
+
+  // walk the candidates and fill the list, holding one sector to at most the sector limit's share of the picks.
+  function builderPick(rows, o) {
+    const n = o && o.n, halalOnly = !o || o.halalOnly !== false;
+    const sectorMax = o && bdNum(o.sectorMax) ? o.sectorMax : 0.4;
+    const cand = builderCandidates(rows, halalOnly);
+    const picks = [], skipped = [];
+    const perSector = new Map();
+    const cap = Math.max(1, Math.floor(n * sectorMax + 1e-9));
+    for (const r of cand) {
+      if (picks.length >= n) break;
+      const s = r.sector || 'Other';
+      const c = perSector.get(s) || 0;
+      if (c >= cap) { skipped.push({ ticker: r.ticker, sector: s, reason: 'sector' }); continue; }
+      perSector.set(s, c + 1);
+      picks.push(r);
+    }
+    return { picks, skipped, considered: cand.length };
+  }
+
+  // one plain sentence about a pick, from fixed word scales on the tool's own numbers. No figures, no prediction.
+  function builderBrief(r) {
+    const size = !bdNum(r.capM) ? 'A' : r.capM >= 200000 ? 'A very large' : r.capM >= 10000 ? 'A large' : 'A mid-sized';
+    const quality = r.quality >= 80 ? 'very strong business quality' : r.quality >= 65 ? 'strong business quality' : 'good business quality';
+    const verdict = r.verdict === 'BUY_STRONG' ? 'one of the tool’s strongest buy candidates'
+      : r.verdict === 'CONTRARIAN' ? 'a possible bargain: a solid business the market has marked down'
+      : 'a buy candidate on the fundamentals';
+    const value = r.valuation === 'Undervalued' ? 'the shares look cheap against the tool’s estimate of fair value'
+      : r.valuation === 'Fairly valued' ? 'the shares look fairly priced against the tool’s estimate of fair value'
+      : r.valuation === 'Overvalued' ? 'the shares look expensive against the tool’s estimate of fair value'
+      : 'the tool has no fair-value estimate for it';
+    return `${size} ${r.sector || 'US'} business${r.industry ? ` (${r.industry})` : ''} with ${quality}: ${verdict}, and ${value}.`;
+  }
+
+  // the whole starting list from the answers and today's rows. Shares are shares of the money this list is for.
+  function builderPlan(o) {
+    const a = o.answers;
+    const buyCap = bdNum(o.buyCap) ? o.buyCap : 0.1;
+    const sectorMax = bdNum(o.sectorMax) ? o.sectorMax : 0.4;
+    const halalOnly = o.halalOnly !== false;
+    const mix = builderMix(a);
+    const why = [...mix.why];
+    let picks = [], skipped = [], considered = 0, perStock = 0;
+    if (mix.stocks > 0) {
+      const n = builderStockCount(a, mix.stocks, buyCap);
+      const r = builderPick(o.rows, { n, halalOnly, sectorMax });
+      picks = r.picks; skipped = r.skipped; considered = r.considered;
+      if (picks.length) {
+        perStock = Math.min(buyCap, bdRound(mix.stocks / picks.length));
+        const leftover = bdRound(mix.stocks - perStock * picks.length);
+        if (leftover > 0) {
+          mix.fund = bdRound(mix.fund + leftover);
+          why.push(picks.length < n
+            ? `Only ${picks.length} compan${picks.length === 1 ? 'y' : 'ies'} pass${picks.length === 1 ? 'es' : ''} every rule today, so the spare share goes to the fund core, not to weaker picks.`
+            : 'Each stock stays under the one-stock limit; the spare share goes to the fund core.');
+        }
+      } else {
+        mix.fund = bdRound(mix.fund + mix.stocks);
+        why.push('No company passes every rule today, so the stock share goes to the fund core for now. The list re-checks every day.');
+      }
+      mix.stocks = bdRound(perStock * picks.length);
+    }
+    return { mix: { fund: mix.fund, stocks: mix.stocks, safe: mix.safe }, why, picks, skipped, considered, perStock, halalOnly };
+  }
+  // ---- builder.js (end)
   // ---- shariah-ledger.js (start): a copy of lib/shariah-ledger.js, checked by test/formulas.test.mjs
   // The Shariah compliance ledger (stage 4 of the robo-advisor plan, November 2026).
   //
@@ -7730,6 +7871,120 @@ html button[aria-pressed="true"], html .chip.on, html .ghost.on { background: va
   };
   let journalPrefill = null;
   const localISO = () => { const n = new Date(); return new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+  // ------------------------------------------------------------------ portfolio builder (this device only; not in the backup)
+  // A short questionnaire that ends in a rules-based starting list of halal funds and stocks (lib/builder.js).
+  // Educational only: no orders, no predictions, no analyst targets, no crypto. Answers stay in this browser.
+  const BUILDER_Q = [
+    ['horizon', 'When will you need this money?', [['short', 'Within 3 years'], ['mid', 'In 3 to 10 years'], ['long', 'In 10 years or more']]],
+    ['drop', 'If your portfolio fell 30% in a year, you would…', [['sell', 'Sell to stop the losses'], ['hold', 'Hold and wait'], ['buy', 'Buy more at lower prices']]],
+    ['focus', 'Funds (ETFs) or individual stocks?', [['fund', 'Mostly funds, a few stocks'], ['half', 'About half funds, half stocks'], ['stocks', 'Mostly stocks, a fund as the base']]],
+    ['time', 'How much time can you give to following stocks each week?', [['low', 'Under 1 hour'], ['mid', '1 to 3 hours'], ['high', 'More than 3 hours']]],
+  ];
+  const BLD = {
+    load() { const b = store.get('builder', null); return b && b.v === 1 ? b : { v: 1, a: null, halalOnly: true }; },
+    save(b) { store.set('builder', b); },
+  };
+  async function renderBuilder() {
+    const el = $('#page-builder');
+    const head = pageHead('Portfolio builder', 'Answer four questions and the tool builds a rules-based starting list of funds and stocks, spread across sectors. End-of-day data. Educational tool, not personal advice: ideas to research, not orders.');
+    el.replaceChildren(head, loadingBox('Loading today’s data…'));
+    const scr = await loadScreen();
+    if (page !== 'builder') return;
+    if (!scr) { el.replaceChildren(head, loadErrCard('Could not load today’s data.', ['data/screen.json'])); return; }
+    const b = BLD.load();
+    const rerender = () => renderBuilder();
+    const parts = [head];
+
+    // 1. the questions
+    const qCard = h('section', { class: 'card', 'aria-label': 'About you', id: 'builder-q' });
+    const halalRow = (val) => h('label', { class: 'field left check' },
+      h('input', { type: 'checkbox', checked: val ? true : null, id: 'builder-halal' }),
+      h('span', { text: 'Halal only (tool’s screen)' }));
+    const showForm = () => {
+      const a = b.a || {};
+      const form = h('form', { class: 'editbox', autocomplete: 'off' });
+      const sel = {};
+      for (const [key, q, opts] of BUILDER_Q) {
+        const s = h('select', { 'aria-label': q });
+        s.append(h('option', { value: '' }, 'Choose…'));
+        opts.forEach(([v, t]) => s.append(h('option', { value: v, selected: a[key] === v ? true : null }, t)));
+        sel[key] = s;
+        form.append(h('label', { class: 'field left' }, h('span', { text: q }), s));
+      }
+      const hal = halalRow(b.halalOnly !== false);
+      const msg = h('p', { class: 'note', 'aria-live': 'polite' });
+      form.append(hal, h('div', { class: 'row-actions' }, h('button', { class: 'btn btn-sm', type: 'submit' }, 'Build my portfolio'),
+        b.a ? h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: rerender }, 'Cancel') : null), msg);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const na = {};
+        for (const [key] of BUILDER_Q) { if (!sel[key].value) { msg.textContent = 'Please answer every question.'; return; } na[key] = sel[key].value; }
+        BLD.save({ v: 1, a: na, halalOnly: hal.querySelector('input').checked });
+        rerender();
+      });
+      qCard.replaceChildren(h('h2', { text: 'About you' }),
+        h('p', { class: 'sub', text: 'Four answers decide the mix and the list. They stay on this device and are not in the cloud backup.' }), form);
+    };
+    if (!b.a || BUILDER_Q.some(([k]) => !b.a[k])) {
+      showForm();
+      parts.push(qCard, h('p', { class: 'note', text: 'Stocks and US-listed funds only. No crypto: there is no free data source with clear terms yet.' }));
+      el.replaceChildren(...parts);
+      return;
+    }
+    const a = b.a;
+    const answer = (key) => { const q = BUILDER_Q.find((x) => x[0] === key); const o = q[2].find((x) => x[0] === a[key]); return o ? o[1] : ''; };
+    qCard.append(h('p', { class: 'sub', text: `${answer('horizon')} · after a 30% fall: ${answer('drop').toLowerCase()} · ${answer('focus').toLowerCase()} · ${answer('time').toLowerCase()} a week · ${b.halalOnly !== false ? 'halal only' : 'not-halal allowed'}` }),
+      h('div', { class: 'row-actions' }, h('button', { class: 'linkbtn', type: 'button', onclick: showForm }, 'Change answers')));
+    parts.push(qCard);
+
+    // 2. the starting list from the fixed rules (lib/builder.js)
+    const LM = limits();
+    const plan = builderPlan({ answers: a, halalOnly: b.halalOnly !== false, rows: scr.list, buyCap: LM.buyCap, sectorMax: LM.sectorMax });
+    const mixParts = ['fund', 'stocks', 'safe'].map((k) => ({ key: k === 'fund' ? 'core' : k, label: k === 'fund' ? 'Halal index fund' : k === 'stocks' ? 'Stocks' : 'Safe part (sukuk or cash)', w: plan.mix[k] }));
+    parts.push(h('section', { class: 'card', 'aria-label': 'Your starting mix' }, h('h2', { text: 'Your rules-based starting list' }),
+      mixBar(mixParts),
+      h('ul', { class: 'mixkey' }, mixParts.filter((p) => p.w > 0).map((p) => h('li', null, h('i', { class: 'sw mx-' + p.key, 'aria-hidden': 'true' }), h('span', { text: p.label }), h('b', { text: pct(p.w, 0) })))),
+      h('ul', { class: 'clean' }, plan.why.map((t) => h('li', null, h('span', { text: t })))),
+      h('p', { class: 'note', text: 'Shares are of the money this list is for, not a record of what you own. No stock goes above your one-stock limit, and one sector stays under your sector limit, the same approved limits the rest of the site uses.' })));
+
+    // 3. the funds
+    const EQ = rankFunds('equity')[0];
+    const SK = rankFunds('sukuk')[0];
+    if (plan.mix.fund > 0 && EQ) parts.push(h('section', { class: 'card', 'aria-label': 'The fund core' }, h('h2', { text: `The fund core (${pct(plan.mix.fund, 0)})` }),
+      h('p', { class: 'sub', text: `${EQ.t} · ${EQ.name}. The halal index fund the tool ranks first for low fees and a wide spread; one buy holds hundreds of screened companies.` })));
+    if (plan.mix.safe > 0) parts.push(h('section', { class: 'card', 'aria-label': 'The safe part' }, h('h2', { text: `The safe part (${pct(plan.mix.safe, 0)})` }),
+      h('p', { class: 'sub', text: SK ? `${SK.t} · ${SK.name}, or cash. For money that cannot wait for stocks to recover.` : 'Cash. For money that cannot wait for stocks to recover.' })));
+
+    // 4. the stocks
+    if (plan.picks.length) {
+      const stCard = h('section', { class: 'card', 'aria-label': 'The stocks' }, h('h2', { text: `The stocks (${pct(plan.mix.stocks, 0)})` }),
+        h('p', { class: 'sub', text: `Today’s buy candidates, strongest verdict first, spread across sectors. Each starts at ${pct(plan.perStock, 0)}.` }));
+      const ul = h('ul', { class: 'clean bld-picks' });
+      for (const r of plan.picks) {
+        const tags = [verdictTag(r.verdict), shariahTag(r.shariah)].filter(Boolean);
+        ul.append(h('li', null,
+          h('div', { class: 'bld-row' }, h('button', { class: 'linkbtn bld-tk', type: 'button', onclick: () => openStock(r.ticker) }, r.ticker),
+            h('span', { class: 'bld-nm', text: r.name || '' }), h('span', { class: 'tags' }, tags)),
+          h('p', { class: 'note', text: builderBrief(r) })));
+      }
+      stCard.append(ul);
+      if (plan.skipped.length) {
+        const bySector = {};
+        for (const s of plan.skipped) bySector[s.sector] = (bySector[s.sector] || 0) + 1;
+        stCard.append(h('p', { class: 'note', text: `Left out to keep sectors balanced: ${Object.entries(bySector).map(([s, c]) => `${c} more ${s}`).join(', ')} (the sector is full).` }));
+      }
+      parts.push(stCard);
+    } else if (plan.mix.stocks === 0 && a.horizon !== 'short') {
+      parts.push(h('section', { class: 'card', 'aria-label': 'The stocks' }, h('h2', { text: 'The stocks' }),
+        h('p', { class: 'sub', text: plan.halalOnly ? 'No halal buy candidate passes every rule today. The list re-checks every weekday; the fund core holds the share meanwhile.' : 'No buy candidate passes every rule today. The list re-checks every weekday.' })));
+    }
+
+    // 5. the honest footer
+    parts.push(h('p', { class: 'note', text: 'End-of-day data from the nightly screen. Educational tool, not personal advice: ideas to research, not orders. Stocks and US-listed funds only; no crypto, because there is no free data source with clear terms yet. Confirm the halal status on Zoya or Musaffa before buying.' }));
+    el.replaceChildren(...parts);
+  }
+
   const daysApart = (a, b) => (a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 86400000) : null);
   // Holdings for the Portfolio page. Long-term: the Watchlist (shares and average cost you entered) wins; stocks
   // that are only in the Journal are built from its open long-term buys, added together per stock, with the average
@@ -9460,15 +9715,15 @@ html button[aria-pressed="true"], html .chip.on, html .ghost.on { background: va
       h('div', { class: 'row-actions' }, h('button', { class: 'btn btn-sm', type: 'button', onclick: () => navigate('pfledger') }, pic.cur.entries.length ? 'Open the ledger' : 'Start the ledger')));
   }
 
-  const PAGES = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger'];
+  const PAGES = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder'];
   // Secondary pages are reached through a parent section: the parent's tab stays highlighted and a sub-navigation strip
   // above the page links the pages of the group. Page ids and ?p= addresses are unchanged.
-  const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor' };
+  const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor', builder: 'advisor' };
   const SUBNAV = {
     dashboard: [['dashboard', 'Overview'], ['alerts', 'Alert Centre']],
     stock: [['stock', 'Search'], ['terminal', 'Terminal'], ['shortlist', 'Shortlist'], ['scanner', 'Swing scanner']],
     journal: [['journal', 'Paper trades'], ['record', 'Our track record']],
-    advisor: [['advisor', 'Portfolio'], ['pfledger', 'Portfolio ledger'], ['thesis', 'Thesis and decisions'], ['shariah', 'Shariah ledger']],
+    advisor: [['advisor', 'Portfolio'], ['builder', 'Builder'], ['pfledger', 'Portfolio ledger'], ['thesis', 'Thesis and decisions'], ['shariah', 'Shariah ledger']],
   };
   function renderSubnav(p) {
     const sn = document.getElementById('subnav');
@@ -9502,6 +9757,7 @@ html button[aria-pressed="true"], html .chip.on, html .ghost.on { background: va
     else if (p === 'shariah') renderShariah();
     else if (p === 'thesis') renderThesis();
     else if (p === 'pfledger') renderPfLedger();
+    else if (p === 'builder') renderBuilder();
     window.scrollTo(0, 0);
     riseIn(document.getElementById('page-' + p));
     setTitle(p);
@@ -9509,7 +9765,7 @@ html button[aria-pressed="true"], html .chip.on, html .ghost.on { background: va
   }
   // Stage 11 (accessibility): each page has its own browser title, and moving to a page with the tabs or a button moves the keyboard and
   // screen-reader position to that page (the page container, which stays in place while its content loads).
-  const PAGE_TITLE = { dashboard: 'Dashboard', alerts: 'Alert Centre', stock: 'Search', shortlist: 'Shortlist', terminal: 'Terminal', scanner: 'Swing scanner', watchlist: 'Watchlist', record: 'Track record', journal: 'Journal', advisor: 'Portfolio', shariah: 'Shariah ledger', thesis: 'Thesis and decisions', pfledger: 'Portfolio ledger' };
+  const PAGE_TITLE = { dashboard: 'Dashboard', alerts: 'Alert Centre', stock: 'Search', shortlist: 'Shortlist', terminal: 'Terminal', scanner: 'Swing scanner', watchlist: 'Watchlist', record: 'Track record', journal: 'Journal', advisor: 'Portfolio', shariah: 'Shariah ledger', thesis: 'Thesis and decisions', pfledger: 'Portfolio ledger', builder: 'Portfolio builder' };
   function setTitle(p) {
     const co = p === 'stock' && current && !result.hidden ? `${current.ticker} ${current.name || ''}`.trim() : '';
     document.title = `${co || PAGE_TITLE[p] || 'Stock Checker'} · Stock Checker`;
@@ -9541,7 +9797,7 @@ html button[aria-pressed="true"], html .chip.on, html .ghost.on { background: va
   // One stamp for where the numbers come from and how old they are, in the same words on every page, and one notice when advice is
   // paused. It reads what the pages already use (the nightly screen's price date, the delayed quotes, the nightly health report) and
   // decides nothing: advice is paused only as staleOf() says, as before.
-  const NARROW_PAGES = new Set(['stock', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger']);
+  const NARROW_PAGES = new Set(['stock', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder']);
   const stampEl = (tone, k, v, extra, onclick) => h(onclick ? 'button' : 'span', { class: 'stamp' + (tone === 'late' ? ' s-late' : tone === 'warn' ? ' s-warn' : ''), type: onclick ? 'button' : null, onclick: onclick || null },
     h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: k + ': ' }), v, extra ? ` · ${extra}` : ''));
   const pausedText = (s) => `The nightly update is ${s.missed} trading days late (last full update ${niceDates(s.priceDate)}). Buy, sell and trim suggestions are hidden on every page until the next update. The numbers are shown for reference only.`;

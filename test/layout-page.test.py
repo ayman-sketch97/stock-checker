@@ -18,14 +18,14 @@ def check(cond, msg):
         failures.append(msg)
 
 
-ALL = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger']
+ALL = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder']
 TABS = [('dashboard', 'Home'), ('watchlist', 'Watchlist'), ('stock', 'Discover'), ('advisor', 'Portfolio'), ('journal', 'Journal')]
-PARENT = {'alerts': 'dashboard', 'terminal': 'stock', 'shortlist': 'stock', 'scanner': 'stock', 'record': 'journal', 'shariah': 'advisor', 'thesis': 'advisor', 'pfledger': 'advisor'}
+PARENT = {'alerts': 'dashboard', 'terminal': 'stock', 'shortlist': 'stock', 'scanner': 'stock', 'record': 'journal', 'shariah': 'advisor', 'thesis': 'advisor', 'pfledger': 'advisor', 'builder': 'advisor'}
 GROUPS = {
     'dashboard': ['dashboard', 'alerts'],
     'stock': ['stock', 'terminal', 'shortlist', 'scanner'],
     'journal': ['journal', 'record'],
-    'advisor': ['advisor', 'pfledger', 'thesis', 'shariah'],
+    'advisor': ['advisor', 'builder', 'pfledger', 'thesis', 'shariah'],
 }
 HELD = {'watch': {'v': 1, 'items': [{'t': 'AAPL', 'added': '2026-01-01', 'shares': 10, 'cost': 200}, {'t': 'KO', 'added': '2026-01-01', 'shares': 3, 'cost': 50}, {'t': 'MSFT', 'added': '2026-01-01'}], 'snap': None, 'prev': None}}
 HELD_AL = {**HELD, 'alerts': {'v': 1, 'rules': [{'id': 'r1', 't': 'AAPL', 'dir': 'above', 'level': 100, 'on': True, 'created': '2026-11-01'}, {'id': 'r2', 't': 'KO', 'dir': 'below', 'level': 20, 'on': True, 'created': '2026-11-01'}], 'hist': [], 'set': {'types': {}, 'notify': False}}}
