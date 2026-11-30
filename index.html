@@ -4359,6 +4359,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
   function builderStockCount(a, stocksShare, buyCap) {
     let n = a.time === 'low' ? 4 : a.time === 'high' ? 8 : 6;
     if (bdNum(stocksShare) && stocksShare > 0 && bdNum(buyCap) && buyCap > 0) n = Math.max(n, Math.ceil(stocksShare / buyCap - 1e-9));
+    if (bdNum(stocksShare) && stocksShare > 0) n = Math.min(n, Math.max(1, Math.floor(stocksShare / 0.01 + 1e-9)));
     return n;
   }
 
@@ -4421,7 +4422,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       const r = builderPick(o.rows, { n, halalOnly, sectorMax });
       picks = r.picks; skipped = r.skipped; considered = r.considered;
       if (picks.length) {
-        perStock = Math.min(buyCap, bdRound(mix.stocks / picks.length));
+        perStock = Math.min(buyCap, Math.floor((mix.stocks / picks.length) * 100 + 1e-9) / 100);
         const leftover = bdRound(mix.stocks - perStock * picks.length);
         if (leftover > 0) {
           mix.fund = bdRound(mix.fund + leftover);
