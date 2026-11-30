@@ -113,7 +113,7 @@ async def main():
         await pg.wait_for_timeout(1200)
         check(await pg.is_visible('#toAlertCentre'), 'the Dashboard offers a button to the Alert Centre')
         sub = await pg.evaluate("[...document.querySelectorAll('#subnav button')].map((x) => [x.dataset.page, x.innerText.trim()])")
-        check([s[0] for s in sub] == ['dashboard', 'alerts'] and sub[0][1] == 'Overview' and sub[1][1].startswith('Alert Centre'), f'the Dashboard group lists Overview and Alert Centre: {sub}')
+        check([s[0] for s in sub] == ['dashboard', 'ask', 'alerts'] and sub[0][1] == 'Overview' and sub[1][1] == 'Ask the tool' and sub[2][1].startswith('Alert Centre'), f'the Dashboard group lists Overview, Ask the tool and Alert Centre: {sub}')
         await pg.click('#toAlertCentre')
         await pg.wait_for_timeout(1500)
         check('p=alerts' in pg.url and await pg.evaluate("!document.getElementById('page-alerts').hidden && document.getElementById('page-dashboard').hidden"), 'the button opens ?p=alerts')
