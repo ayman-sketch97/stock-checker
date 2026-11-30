@@ -1,0 +1,75 @@
+# Checks on a pull request, before anything reaches main.
+#
+# The nightly publish in update-site.yml already gates the live site: if a test fails there, nothing is
+# deployed. But it only runs on a schedule, so until now a pull request carried no evidence at all and a
+# change was first tested hours after it was merged. This runs the same suites on the branch instead, so a
+# broken calculation or a broken page is caught while it is still a proposal.
+#
+# It publishes nothing, writes nothing and reads no secrets. update-site.yml stays the authority over what
+# reaches the site; this is only an earlier warning.
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Formulas, rules and data gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run the Node suites
+        run: npm test
+
+  pages:
+    name: Browser page checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright
+        run: pip install playwright==1.48.0 && python -m playwright install --with-deps chromium
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # the scanner page tests draw the daily and weekly charts, so they need the same pinned chart library the build installs
+      - name: Install the chart library
+        run: npm install --no-save --no-audit --no-fund lightweight-charts@5.2.1
+      - name: Run the page suites
+        run: npm run test:pages
+
+  workflow-contract:
+    name: Deploy gate contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PyYAML
+        run: pip install pyyaml
+      - name: Check the publish rules are still wired in
+        run: python test/workflow.test.py
