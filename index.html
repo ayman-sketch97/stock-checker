@@ -1585,6 +1585,26 @@ table.data td, .tm-tbl td, .lvl td, .how table td { padding: 7px 8px; border-bot
 .co h1 { font-size: 21px; font-weight: 650; }
 .px .p { font-size: 22px; }
 
+/* the evidence meter: the scanner's own 0 to 100 checklist score, drawn so a row's conviction can be
+   read without opening it. The number and the band are already in the tags; this is the same figure. */
+.ev { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.ev-bar { flex: 0 0 90px; height: 4px; background: var(--ring-track); border-radius: 2px; overflow: hidden; }
+.ev-bar > i { display: block; height: 100%; width: var(--w); background: var(--muted); }
+.ev-good > i { background: var(--good); }
+.ev-mid > i { background: var(--warn); }
+.ev-lab { font-family: var(--font-data); font-size: var(--fs-xs); color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .ev-bar > i { animation: evfill 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both; }
+}
+@keyframes evfill { from { width: 0; } }
+
+/* the returns strip: one bar per window (1, 3, 6 and 12 months), up from the middle or down from it,
+   so the shape of a stock's run reads at a glance. Returns only: it is not a price chart. */
+.rets { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; flex: none; }
+.rets > span { display: block; width: 4px; background: var(--muted); border-radius: 1px; }
+.rets > span.up { background: var(--good); }
+.rets > span.down { background: var(--bad); }
+
 /* density: the site is compact by default, which is the point of the terminal look. Roomy puts the
    reading sizes back for a phone or an iPad, and the choice is remembered on the device. */
 :root[data-density="roomy"] {
@@ -10569,6 +10589,7 @@ try {
     det.forEach((parts, i) => { if (i) detEl.append(' · '); detEl.append(...parts); });
     return h('button', { class: 'srow vt-' + (VERDICT_TONE[r.verdict] || 'neutral'), type: 'button', onclick: () => openStock(r.ticker, P.view) },
       h('span', { class: 'top' }, h('span', { class: 'tk', text: r.ticker }), h('span', { class: 'nm', text: r.name || '' }),
+        retsStrip(r),
         h('span', { class: 'pr', 'data-lv': r.ticker || r[0] }, price(r.price), isNum(r.chg) ? h('span', { class: 'chg ' + (r.chg >= 0 ? 'up' : 'down'), text: pctS(r.chg, 1) }) : null)),
       h('span', { class: 'tags' }, tags.filter(Boolean)),
       det.length ? detEl : null);
@@ -10957,6 +10978,23 @@ try {
   const loadScanner = () => (HAS_SITE ? getJson('data/scanner.json') : Promise.resolve(null));
   const SCAN_SETUP_NAME = { pullback: 'Pullback', breakout: 'Breakout', reversal: 'Trend reversal', momentum: 'Momentum' };
   const SCAN_FLAGS = { accumulation: 'Accumulation', unusualVolume: 'Unusual volume', rsRising: 'RS improving', squeeze: 'Bollinger squeeze' };
+  // Four bars from the returns the screen already carries: 1, 3, 6 and 12 months. Each bar grows up from
+  // the middle for a gain and down for a loss, scaled against the largest of the four, so the strip shows
+  // the shape of the run and never implies a size it cannot show. Display only.
+  function retsStrip(r) {
+    const wins = [['1m', r.r1m], ['3m', r.r3m], ['6m', r.r6m], ['12m', r.r12m]];
+    const vals = wins.filter(([, v]) => isNum(v));
+    if (vals.length < 2) return null;
+    const max = Math.max(...vals.map(([, v]) => Math.abs(v))) || 1;
+    const label = vals.map(([k, v]) => `${k} ${pct(v, 1)}`).join(', ');
+    const bars = wins.map(([, v]) => {
+      if (!isNum(v)) return h('span', { style: 'height:1px;background:var(--axis)' });
+      const px = Math.max(1, Math.round((Math.abs(v) / max) * 8));
+      return h('span', { class: v >= 0 ? 'up' : 'down', style: `height:${px}px;align-self:${v >= 0 ? 'flex-end' : 'flex-start'}` });
+    });
+    return h('span', { class: 'rets', role: 'img', 'aria-label': `Returns: ${label}` }, bars);
+  }
+
   const evBand = (s) => (s >= 75 ? 'Strong evidence' : s >= 55 ? 'Moderate evidence' : 'Thin evidence');
   const SCAN_LS = { setup: '', status: '', flag: '', sector: '', min: 0, zoya: false };
   function scanRow(c, sc, saved) {
@@ -11017,10 +11055,19 @@ try {
         h('button', { class: 'btn btn-sm', type: 'button', onclick: () => openStock(c.ticker, 'report') }, 'Open the investment report'),
         h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => openStock(c.ticker, 'tech') }, 'Open the chart'),
         trackBtn, msg));
+    const meter = isNum(c.score)
+      ? h('span', { class: 'ev' },
+        h('span', {
+          class: 'ev-bar ' + (c.score >= 75 ? 'ev-good' : c.score >= 55 ? 'ev-mid' : 'ev-thin'),
+          role: 'img',
+          'aria-label': `Evidence ${c.score} out of 100, ${c.metN} of ${c.checks.length} checks met`,
+        }, h('i', { style: `--w:${Math.max(0, Math.min(100, c.score))}%` })),
+        h('span', { class: 'ev-lab', 'aria-hidden': 'true', text: `${c.score}/100 · ${c.metN} of ${c.checks.length}` }))
+      : null;
     return h('details', { class: 'scan-row' },
       h('summary', null,
         h('span', { class: 'top' }, h('span', { class: 'tk', text: c.ticker }), h('span', { class: 'nm', text: c.name || '' }), h('span', { class: 'pr', text: price(c.close) })),
-        h('span', { class: 'tags' }, tags), detEl),
+        h('span', { class: 'tags' }, tags), meter, detEl),
       body);
   }
   async function renderScanner() {
