@@ -6,8 +6,8 @@
 <title>Stock Checker</title>
 <meta name="description" content="Fundamental analysis and a halal screen for US stocks, explained in plain words.">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16140f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef0f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080b10" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Stock Checker">
@@ -25,153 +25,164 @@
   src: url("fonts/inter-var-latin.woff2") format("woff2-variations"), url("fonts/inter-var-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+/* ------------------------------------------------------------------ design tokens
+   Terminal look: a dense trading surface, not a reading page. Structure comes from
+   hairline borders rather than soft shadows, corners are near-square, and every
+   figure is set in a tabular monospace so columns of numbers line up and can be
+   compared down the column. Both themes carry the same density; dark is the default
+   where the browser has no preference, which is how this kind of screen is read.
+   One accent (gold) marks what is interactive. Green, red and amber are kept for
+   state only (gain, loss, warning), never for decoration. */
 :root {
   color-scheme: light;
-  --bg: #f3f6fb;
-  --glow-1: rgba(16, 185, 129, 0.13);
-  --glow-2: rgba(59, 130, 246, 0.10);
+  --bg: #eef0f3;
+  --glow-1: transparent;
+  --glow-2: transparent;
   --surface: #ffffff;
-  --surface-2: #f2f5fa;
-  --surface-3: #e8edf5;
-  --ink: #0a1a33;
-  --ink-2: #46546b;
-  --muted: #5e6b82;
-  --line: #e6ebf2;
-  --axis: #c9d3e0;
-  --border: rgba(10, 26, 51, 0.09);
-  --accent: #059669;
-  --accent-ink: #047857;
-  --accent-wash: #e3f6ee;
-  --brand-1: #059669;
-  --brand-2: #065f46;
-  --brand-glow: rgba(5, 150, 105, 0.35);
-  --btn-1: #04805a;
-  --btn-2: #065f46;
+  --surface-2: #f4f6f8;
+  --surface-3: #e8ebef;
+  --ink: #0e1318;
+  --ink-2: #414a55;
+  --muted: #5c6673;
+  --line: #dde1e7;
+  --axis: #b9c0ca;
+  --border: rgba(14, 19, 24, 0.14);
+  --accent: #8a6d1f;
+  --accent-ink: #6d5517;
+  --accent-wash: #f6efda;
+  --brand-1: #8a6d1f;
+  --brand-2: #6d5517;
+  --brand-glow: transparent;
+  --btn-1: #1d242e;
+  --btn-2: #0e1318;
   --btn-ink: #ffffff;
   --btn-alt-ink: #ffffff;
-  --series-1: #2563eb;
-  --series-2: #ea6a1f;
-  --series-7: #7c3aed;
-  --good: #059669;
-  --good-ink: #046c4e;
-  --good-bg: #e4f6ee;
-  --good-bg-2: #d3f0e3;
-  --warn: #d97706;
-  --warn-ink: #8a4500;
-  --warn-bg: #fdf1dc;
-  --warn-bg-2: #fbe6c2;
-  --bad: #e11d48;
-  --bad-ink: #b4153c;
-  --bad-bg: #fde8ec;
-  --bad-bg-2: #fbd5dd;
-  --neutral-bg: #eef2f7;
-  --nav-bg: rgba(255, 255, 255, 0.82);
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -16px rgba(15, 23, 42, 0.16);
-  --shadow-lg: 0 18px 44px -18px rgba(15, 23, 42, 0.32), 0 2px 6px rgba(15, 23, 42, 0.05);
-  --radius: 16px;
-  --radius-sm: 12px;
-  --radius-xs: 8px;
-  /* spacing scale (4px base) */
-  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
-  /* type scale */
-  --fs-xs: 12px; --fs-sm: 13.5px; --fs-base: 15px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 28px;
-  /* layout: reading column, wide column for lists and the dashboard */
-  --wrap: 820px;
-  --wrap-wide: 1120px;
+  --series-1: #1f5fa8;
+  --series-2: #b4561a;
+  --series-7: #6b3fa0;
+  --good: #0a6b4f;
+  --good-ink: #075740;
+  --good-bg: #e6f3ee;
+  --good-bg-2: #d8ece4;
+  --warn: #8a5a10;
+  --warn-ink: #6e470c;
+  --warn-bg: #faf0dc;
+  --warn-bg-2: #f5e4c2;
+  --bad: #b7222e;
+  --bad-ink: #951a24;
+  --bad-bg: #fbe9eb;
+  --bad-bg-2: #f6d6da;
+  --neutral-bg: #eceff3;
+  --nav-bg: #ffffff;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: 0 16px 40px -22px rgba(14, 19, 24, 0.45);
+  --radius: 3px;
+  --radius-sm: 2px;
+  --radius-xs: 2px;
+  /* spacing scale (4px base), tightened one step for density */
+  --sp-1: 3px; --sp-2: 6px; --sp-3: 9px; --sp-4: 12px; --sp-5: 14px; --sp-6: 18px; --sp-8: 24px;
+  /* type scale: smaller than a reading page, so more rows fit on one screen */
+  --fs-xs: 11px; --fs-sm: 12.5px; --fs-base: 14px; --fs-md: 15px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 25px;
+  /* layout: the reading column stays narrow, data pages take the full width */
+  --wrap: 900px;
+  --wrap-wide: 1400px;
   --font: "Inter Var", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* figures: the platform's own monospace, so no extra font is downloaded and no
+     font service sees who visits */
+  --font-data: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #060b16;
-    --glow-1: rgba(16, 185, 129, 0.12);
-    --glow-2: rgba(59, 130, 246, 0.10);
-    --surface: #0d1526;
-    --surface-2: #142036;
-    --surface-3: #1a2943;
-    --ink: #e8eef8;
-    --ink-2: #a5b3c8;
-    --muted: #8090a8;
-    --line: #1d2a41;
-    --axis: #2e3d58;
-    --border: rgba(148, 163, 184, 0.13);
-    --accent: #34d399;
-    --accent-ink: #6ee7b7;
-    --accent-wash: rgba(16, 185, 129, 0.15);
-    --brand-1: #10b981;
-    --brand-2: #047857;
-    --brand-glow: rgba(16, 185, 129, 0.30);
-    --btn-1: #34d399;
-    --btn-2: #10b981;
-    --btn-ink: #04241c;
-    --btn-alt-ink: #07142a;
-    --series-1: #60a5fa;
-    --series-2: #fb923c;
-    --series-7: #a78bfa;
-    --good: #34d399;
-    --good-ink: #6ee7b7;
-    --good-bg: rgba(16, 185, 129, 0.13);
-    --good-bg-2: rgba(16, 185, 129, 0.05);
-    --warn: #fbbf24;
-    --warn-ink: #fcd34d;
-    --warn-bg: rgba(245, 158, 11, 0.13);
-    --warn-bg-2: rgba(245, 158, 11, 0.05);
-    --bad: #fb7185;
-    --bad-ink: #fda4af;
-    --bad-bg: rgba(244, 63, 94, 0.14);
-    --bad-bg-2: rgba(244, 63, 94, 0.05);
-    --neutral-bg: #172238;
-    --nav-bg: rgba(13, 21, 38, 0.82);
+    --bg: #080b10;
+    --glow-1: transparent;
+    --glow-2: transparent;
+    --surface: #0c1016;
+    --surface-2: #11161e;
+    --surface-3: #171e28;
+    --ink: #dce3ec;
+    --ink-2: #a3afbf;
+    --muted: #8d99a8;
+    --line: #161d26;
+    --axis: #2a3340;
+    --border: #232a35;
+    --accent: #c9a227;
+    --accent-ink: #dcb94c;
+    --accent-wash: rgba(201, 162, 39, 0.12);
+    --brand-1: #c9a227;
+    --brand-2: #8f7a2e;
+    --brand-glow: transparent;
+    --btn-1: #1a212b;
+    --btn-2: #141a23;
+    --btn-ink: #dce3ec;
+    --btn-alt-ink: #dce3ec;
+    --series-1: #5b8cc4;
+    --series-2: #d08a3c;
+    --series-7: #9a86d4;
+    --good: #3fb68a;
+    --good-ink: #5fcba2;
+    --good-bg: rgba(63, 182, 138, 0.12);
+    --good-bg-2: rgba(63, 182, 138, 0.05);
+    --warn: #d4a72c;
+    --warn-ink: #e3bb4e;
+    --warn-bg: rgba(212, 167, 44, 0.12);
+    --warn-bg-2: rgba(212, 167, 44, 0.05);
+    --bad: #e5484d;
+    --bad-ink: #f0706f;
+    --bad-bg: rgba(229, 72, 77, 0.13);
+    --bad-bg-2: rgba(229, 72, 77, 0.05);
+    --neutral-bg: #141a23;
+    --nav-bg: #0c1016;
     --shadow-sm: none;
-    --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 30px -20px rgba(0, 0, 0, 0.7);
-    --shadow-lg: 0 18px 44px -16px rgba(0, 0, 0, 0.75);
+    --shadow: none;
+    --shadow-lg: 0 16px 40px -20px rgba(0, 0, 0, 0.8);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #060b16;
-  --glow-1: rgba(16, 185, 129, 0.12);
-  --glow-2: rgba(59, 130, 246, 0.10);
-  --surface: #0d1526;
-  --surface-2: #142036;
-  --surface-3: #1a2943;
-  --ink: #e8eef8;
-  --ink-2: #a5b3c8;
-  --muted: #8090a8;
-  --line: #1d2a41;
-  --axis: #2e3d58;
-  --border: rgba(148, 163, 184, 0.13);
-  --accent: #34d399;
-  --accent-ink: #6ee7b7;
-  --accent-wash: rgba(16, 185, 129, 0.15);
-  --brand-1: #10b981;
-  --brand-2: #047857;
-  --brand-glow: rgba(16, 185, 129, 0.30);
-  --btn-1: #34d399;
-  --btn-2: #10b981;
-  --btn-ink: #04241c;
-  --btn-alt-ink: #07142a;
-  --series-1: #60a5fa;
-  --series-2: #fb923c;
-  --series-7: #a78bfa;
-  --good: #34d399;
-  --good-ink: #6ee7b7;
-  --good-bg: rgba(16, 185, 129, 0.13);
-  --good-bg-2: rgba(16, 185, 129, 0.05);
-  --warn: #fbbf24;
-  --warn-ink: #fcd34d;
-  --warn-bg: rgba(245, 158, 11, 0.13);
-  --warn-bg-2: rgba(245, 158, 11, 0.05);
-  --bad: #fb7185;
-  --bad-ink: #fda4af;
-  --bad-bg: rgba(244, 63, 94, 0.14);
-  --bad-bg-2: rgba(244, 63, 94, 0.05);
-  --neutral-bg: #172238;
-  --nav-bg: rgba(13, 21, 38, 0.82);
+  --bg: #080b10;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --surface: #0c1016;
+  --surface-2: #11161e;
+  --surface-3: #171e28;
+  --ink: #dce3ec;
+  --ink-2: #a3afbf;
+  --muted: #8d99a8;
+  --line: #161d26;
+  --axis: #2a3340;
+  --border: #232a35;
+  --accent: #c9a227;
+  --accent-ink: #dcb94c;
+  --accent-wash: rgba(201, 162, 39, 0.12);
+  --brand-1: #c9a227;
+  --brand-2: #8f7a2e;
+  --brand-glow: transparent;
+  --btn-1: #1a212b;
+  --btn-2: #141a23;
+  --btn-ink: #dce3ec;
+  --btn-alt-ink: #dce3ec;
+  --series-1: #5b8cc4;
+  --series-2: #d08a3c;
+  --series-7: #9a86d4;
+  --good: #3fb68a;
+  --good-ink: #5fcba2;
+  --good-bg: rgba(63, 182, 138, 0.12);
+  --good-bg-2: rgba(63, 182, 138, 0.05);
+  --warn: #d4a72c;
+  --warn-ink: #e3bb4e;
+  --warn-bg: rgba(212, 167, 44, 0.12);
+  --warn-bg-2: rgba(212, 167, 44, 0.05);
+  --bad: #e5484d;
+  --bad-ink: #f0706f;
+  --bad-bg: rgba(229, 72, 77, 0.13);
+  --bad-bg-2: rgba(229, 72, 77, 0.05);
+  --neutral-bg: #141a23;
+  --nav-bg: #0c1016;
   --shadow-sm: none;
-  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 30px -20px rgba(0, 0, 0, 0.7);
-  --shadow-lg: 0 18px 44px -16px rgba(0, 0, 0, 0.75);
+  --shadow: none;
+  --shadow-lg: 0 16px 40px -20px rgba(0, 0, 0, 0.8);
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: var(--bg); }
@@ -182,7 +193,7 @@ body {
     radial-gradient(900px 420px at 0% -8%, var(--glow-1), transparent 70%) no-repeat,
     radial-gradient(820px 420px at 100% -6%, var(--glow-2), transparent 70%) no-repeat,
     var(--bg);
-  font: 16px/1.55 var(--font);
+  font: 14px/1.5 var(--font);
   font-feature-settings: "cv11", "ss01";
   font-optical-sizing: auto;
   letter-spacing: -0.005em;
@@ -1502,6 +1513,106 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
 .ask-items { margin: 6px 0 0; padding: 0; list-style: none; }
 .ask-items > li { padding: 7px 0; border-bottom: 1px solid var(--hairline); }
 .ask-items > li:last-child { border-bottom: none; }
+
+/* ------------------------------------------------------------------ terminal density layer
+   Everything above is the original rule set. This block is the second half of the
+   redesign: it squares off the rounded chrome, drops the soft shadows and gradient
+   decoration, tightens the rows, and sets figures in the tabular monospace. It is
+   kept as one block so the whole visual change can be read, judged and reverted in
+   one place; once it is settled it should be folded back into the rules above. */
+
+/* figures: one column of numbers, one width per digit */
+.px .p, .px .m, .jr-top .pl, .mixkey li b, .fund-px, .fv-grid .val, .range .lab, .row-val,
+.ladder-wrap .plab, .pv .val, .calc .out b, .scan-row .pr, .scan-row .det, .legend,
+.tm-strip .v, .tm-tbl, .tm-pane dd, .lvl, .ind-grid .val, .srow .pr, .srow .det,
+.iv-fact .v, .stat .val, .gl-v, table.data, .score, .zone-now, .tag, .badge, .pill,
+.suggest .t, .co .meta, .hero .facts, .dq, .how table {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.px .p, .stat .val, .fv-grid .val, .pv .val { font-weight: 600; }
+
+/* chrome: hairlines and near-square corners in place of pills and shadows */
+.card, .suggest, .search input, .search .btn, .field textarea, .field select, .editbox select,
+.calc input, .health-banner, .hp-row, .hint.stale, .verdict {
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.ghost, .chip, .pill, .tag, .badge, .score, .zone-now, .links a, .toggles button,
+.subnav button, .presets button, .strategies button, .gchip, .star, .btn, .nav,
+.nav button, .hero .eyebrow, .mixbar, .mixbar span, .mixbar span:first-child,
+.mixbar span:last-child, .ladder, .range .track, .range .band, .chip button {
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+.card { padding: var(--sp-4) var(--sp-5); margin: var(--sp-3) 0; }
+.brand svg { filter: none; }
+.bell-n { border-radius: var(--radius-sm); box-shadow: none; font-weight: 700; }
+
+/* buttons: flat, bordered, with the accent carried on the edge rather than a glow */
+.btn {
+  height: 38px; padding: 0 14px; background: var(--btn-1); border: 1px solid var(--border);
+  color: var(--btn-ink); font-weight: 600; font-size: var(--fs-sm);
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.btn:hover { filter: none; box-shadow: none; border-color: var(--accent); color: var(--accent-ink); }
+.btn:active { transform: none; background: var(--surface-3); }
+.search .btn { height: 44px; padding: 0 18px; font-size: var(--fs-base); }
+.search input { height: 44px; font-size: var(--fs-base); padding: 0 14px 0 42px; }
+.search input:focus { box-shadow: 0 0 0 2px var(--accent-wash); }
+.qwrap > svg { left: 13px; width: 18px; height: 18px; }
+
+/* navigation: a row of tabs marked by an underline, which is how a terminal shows the open screen */
+.nav { padding: 0; gap: 0; background: var(--nav-bg); border: 1px solid var(--border); backdrop-filter: none; }
+.nav button { border-radius: 0; padding: 8px 14px; font-size: var(--fs-sm); border-bottom: 2px solid transparent; }
+.nav button[aria-current="page"] { background: transparent; color: var(--ink); border-bottom-color: var(--accent); }
+.nav .dot { border-radius: 50%; box-shadow: none; }
+
+/* the page opener: a headline at terminal scale, no gradient text */
+.hero { margin: 10px 0 14px; }
+.hero h1 { font-size: clamp(22px, 4vw, 28px); font-weight: 600; letter-spacing: -0.02em; margin: 10px 0 8px; }
+.hero h1 .grad { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--ink); }
+.hero p { font-size: var(--fs-base); }
+.hero .eyebrow { font-size: var(--fs-xs); font-weight: 600; padding: 3px 8px; }
+.hero .eyebrow i { box-shadow: none; }
+
+/* cards and verdicts: a flat tint and a hairline, never a wash or a radial gradient */
+.card h2 { font-size: var(--fs-md); font-weight: 650; }
+.card h3 { font-size: var(--fs-sm); margin: 14px 0 5px; }
+.sub { font-size: var(--fs-sm); }
+.verdict { padding: 14px 16px; }
+.verdict .title { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; margin: 6px 0 8px; }
+.verdict .kicker { font-size: var(--fs-xs); }
+.tone-good { background: var(--good-bg); border-color: var(--good); }
+.tone-warn { background: var(--warn-bg); border-color: var(--warn); }
+.tone-bad { background: var(--bad-bg); border-color: var(--bad); }
+.act-row.a-good { background: var(--good-bg); }
+.act-row.a-warn { background: var(--warn-bg); }
+.act-row.a-bad { background: var(--bad-bg); }
+.act-row .av b { font-size: var(--fs-base); }
+.act-row .ak { font-size: var(--fs-xs); }
+
+/* tables: tighter rows, hairline rules, headers that read as column labels */
+table.data, .tm-tbl, .lvl, .how table, .scan-checks { font-size: var(--fs-sm); }
+table.data th, .tm-tbl th, .scan-checks th { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+table.data td, .tm-tbl td, .lvl td, .how table td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.tbl th, .tbl td { padding: 7px 8px; }
+.stat .val { font-size: 19px; letter-spacing: -0.02em; }
+.co h1 { font-size: 21px; font-weight: 650; }
+.px .p { font-size: 22px; }
+
+/* the dashboard's opening block was the one rounded, lifted card on the site */
+#page-dashboard .card:first-of-type {
+  padding: var(--sp-5); border-radius: var(--radius); box-shadow: none;
+}
+#page-dashboard .card:first-of-type h2 { font-size: var(--fs-xl); letter-spacing: -0.02em; }
+.card[class*="market"] { box-shadow: none; }
+.co { margin-top: 16px; }
+@media (max-width: 700px) {
+  .co { padding: 14px 12px; border-radius: var(--radius); }
+  #page-dashboard .card:first-of-type { padding: var(--sp-4); }
+}
 </style>
 </head>
 <body>
