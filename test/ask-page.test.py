@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _src = open(os.path.join(HERE, 'scanner-page.test.py'), encoding='utf-8').read().split('async def main', 1)[0]
 _ns = {'__file__': os.path.join(HERE, 'scanner-page.test.py')}
 exec(compile(_src, 'scanner-page-helpers', 'exec'), _ns)
-from playwright.async_api import async_playwright
+from playwright.async_api import async_playwright, expect
 serve, page_with, weekday_back = _ns['serve'], _ns['page_with'], _ns['weekday_back']
 FIX = _ns['FIX']
 failures = []
@@ -157,17 +157,17 @@ async def main():
         txt = await pg.evaluate(TEXT, 'page-ask')
         check('No open alerts right now.' in txt, 'with no alerts the answer says so')
         await pg.close()
-        alerts = {'v': 1, 'rules': [], 'hist': [{'id': 'h1', 'key': 'price:AAPL:above:150', 'type': 'price', 't': 'AAPL', 'text': 'AAPL crossed above 150', 'status': 'open', 'at': 1764000000000}], 'set': {'types': {}, 'notify': False}}
+        # the alert is seeded together with the rule it came from, and the level is one the fixture price always
+        # meets, so the page's own alert scan keeps it open. Seeding an alert whose rule is gone makes the scan end
+        # it, correctly, and then this checked whichever of the two won the race.
+        rule = {'id': 'r1', 't': 'AAPL', 'dir': 'below', 'level': 10000, 'on': True}
+        alerts = {'v': 1, 'rules': [rule], 'hist': [{'id': 'h1', 'key': 'price:r1', 'type': 'price', 't': 'AAPL', 'text': 'AAPL is at or below your $10,000.00 level', 'status': 'open', 'at': 1764000000000}], 'set': {'types': {}, 'notify': False}}
         pg, errs = await page_with(ctx, base, fresh, {'alerts': alerts}, '&p=ask')
-        # the Search page's own alert scan can still be writing when this page loads; re-seed and reload so
-        # this checks the answer, not a race
-        await pg.evaluate("(a) => localStorage.setItem('alerts', JSON.stringify(a))", alerts)
-        await pg.reload()
-        await pg.wait_for_timeout(600)
         await pg.locator('#page-ask .ask-chips > button').nth(1).click()
-        await pg.wait_for_timeout(150)
-        txt = await pg.evaluate(TEXT, 'page-ask')
-        check('Open alerts right now:' in txt and 'AAPL crossed above 150' in txt, 'an open alert is read out')
+        answer = pg.locator('#page-ask .ask-bub').last
+        await expect(answer).to_contain_text('Open alerts right now:', timeout=5000)
+        await expect(answer).to_contain_text('AAPL is at or below', timeout=5000)
+        check(True, 'an open alert is read out')
         check(not errs, f'no page errors {errs[:2]}')
         await pg.close()
 
