@@ -1465,6 +1465,16 @@ html .px .p { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01
 html .tone-good, html .tone-warn, html .tone-bad { background-image: none !important; }
 html .tone-good { background-color: var(--good-bg) !important; } html .tone-warn { background-color: var(--warn-bg) !important; } html .tone-bad { background-color: var(--bad-bg) !important; }
 html .search .btn, html .search button.btn { background-image: none !important; box-shadow: none !important; }
+/* warm Terminal (visual only): the 3 month column moves to the detail pane on the narrowest phones */
+@media (max-width: 379px) { html .tm-tbl th:nth-child(4), html .tm-tbl td:nth-child(4) { display: none; } }
+@media (max-width: 359px) { html .tm-tbl th, html .tm-tbl td { padding-left: 2px; padding-right: 2px; } }
+html .tm-tbl th, html .tm-tbl td { border-bottom-color: var(--border); }
+html .tm-strip > div { border-radius: 6px; }
+html .tm-pane h2 { font-family: var(--serif); font-weight: 600; }
+/* warm batch (visual only): flat buttons everywhere, accent for selected chips, brand fits at 320 */
+html button.btn, html a.btn, html .btn.btn-sm { box-shadow: none !important; background-image: none !important; }
+html button[aria-pressed="true"], html .chip.on, html .ghost.on { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--btn-ink) !important; }
+@media (max-width: 359px) { html .brand span { font-size: 13px; letter-spacing: -0.02em; } html header.top .btn, html header.top a { padding-inline: 10px; font-size: 13px; } html header.top { gap: 4px; } }
 </style>
 </head>
 <body>
