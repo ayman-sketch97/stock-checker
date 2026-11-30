@@ -76,6 +76,16 @@ test('the plan caps each stock at the one-stock limit and sends the spare share 
   assert.ok(p.why.some((t) => t.includes('Only 2')));
 });
 
+test('per-stock rounding never pushes the parts past 100%', () => {
+  const rows = ['A', 'B', 'C', 'D', 'E', 'F'].map((t, i) => row(t, { sector: 'S' + i }));
+  const p = builderPlan({ answers: ANSWERS, halalOnly: true, rows, buyCap: 0.1, sectorMax: 0.4 });
+  eq(p.picks.length, 6);
+  eq(p.perStock, 0.06, '0.40 over 6 picks rounds down, not up');
+  near(p.mix.stocks, 0.36, 'the stock share is six times 6%');
+  near(p.mix.fund, 0.54, 'the 4 spare points went to the fund core');
+  near(p.mix.fund + p.mix.stocks + p.mix.safe, 1, 'shares add up');
+});
+
 test('with no candidates the stock share goes to the fund core, said honestly', () => {
   const p = builderPlan({ answers: ANSWERS, halalOnly: true, rows: [row('X', { verdict: 'WATCH' })], buyCap: 0.1, sectorMax: 0.4 });
   eq(p.picks, []);
