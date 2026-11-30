@@ -1,0 +1,56 @@
+{
+ "v": 1,
+ "kind": "run",
+ "run": {
+  "id": 46453193624,
+  "attempt": 1,
+  "event": "push",
+  "ref": "refs/heads/main",
+  "url": "https://github.com/ayman-sketch97/stock-checker/actions/runs/46453193624"
+ },
+ "analysisCommit": "d7d3cc75301231b4695e0ca287cdad1dcc5b4543",
+ "build": {
+  "builtAt": null,
+  "priceDate": null,
+  "siteDigest": null
+ },
+ "record": {
+  "state": "unknown",
+  "headBefore": null,
+  "headAfter": null,
+  "files": []
+ },
+ "gates": {
+  "formulas": "success",
+  "page-tests": "failure",
+  "security": "success",
+  "build": "skipped",
+  "verify-site": "skipped",
+  "restore-point": "success",
+  "gate": "failure"
+ },
+ "deploy": {
+  "result": "skipped"
+ },
+ "live": {
+  "result": "skipped",
+  "commit": null
+ },
+ "rollback": {
+  "result": "skipped"
+ },
+ "restorePoint": {
+  "used": {
+   "commit": "d5ccb18464e715b274e6cec9943ba098454b6254",
+   "digest": "2e0ac9cb91d66742f53370cfa68f3a78e3499a0281d95c89045c37e176f76ded",
+   "runId": 46428968176
+  },
+  "created": null
+ },
+ "status": "neither",
+ "rolledBack": false,
+ "seq": 110,
+ "prev": "c2c361a3cf179f657fa308d36bbf71235c5c820aed6ec0f74e018732b9f357a1",
+ "recordedAt": "2026-11-30T16:00:30.721Z",
+ "hash": "82a8991cace912da314d1a655b247b34a34ccb5cfec79ad30be993d76140d482"
+}
