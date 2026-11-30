@@ -76,6 +76,11 @@ async def main():
         you = await pg.locator('#page-ask .ask-you .ask-bub').last.inner_text()
         check(you == 'is Apple halal?', 'your question is shown back as asked')
 
+        # ---- the same question by ticker answers straight away, no choice of one
+        await ask(pg, 'is AAPL halal?')
+        txt = await pg.evaluate(TEXT, 'page-ask')
+        check('Which one?' not in txt and txt.count('Apple Inc.') >= 2, 'a question by exact ticker answers directly, no disambiguation')
+
         # ---- a standing question by bare name
         await ask(pg, 'Microsoft')
         txt = await pg.evaluate(TEXT, 'page-ask')
@@ -154,6 +159,10 @@ async def main():
         await pg.close()
         alerts = {'v': 1, 'rules': [], 'hist': [{'id': 'h1', 'key': 'price:AAPL:above:150', 'type': 'price', 't': 'AAPL', 'text': 'AAPL crossed above 150', 'status': 'open', 'at': 1764000000000}], 'set': {'types': {}, 'notify': False}}
         pg, errs = await page_with(ctx, base, fresh, {'alerts': alerts}, '&p=ask')
+        # the Search page's own alert scan can still be writing when this page loads; re-seed and reload so
+        # this checks the answer, not a race
+        await pg.evaluate("(a) => localStorage.setItem('alerts', JSON.stringify(a))", alerts)
+        await pg.reload()
         await pg.wait_for_timeout(600)
         await pg.locator('#page-ask .ask-chips > button').nth(1).click()
         await pg.wait_for_timeout(150)
