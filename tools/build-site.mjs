@@ -44,6 +44,11 @@ const arg = (name, dflt) => {
 const MIN_CAP = Number(arg('--min-cap', 2e9));
 const LIMIT = Number(arg('--limit', 0));
 const ONLY = (arg('--only', '') || '').split(',').map(normalizeTicker).filter(Boolean);
+// extra coverage: tickers listed in extra-coverage.json are always analyzed, even below the size cut-off.
+// The file is committed, so a listed name is public like every covered company; the build logs only the count.
+let extraList = [];
+try { extraList = JSON.parse(fs.readFileSync(path.join(root, 'extra-coverage.json'), 'utf8')).tickers || []; } catch { /* no extra coverage */ }
+const EXTRA = new Set(extraList.map(normalizeTicker).filter(Boolean));
 const CONCURRENCY = Number(arg('--concurrency', 10));
 const OUT = path.resolve(root, arg('--out', 'site'));
 const PAGE_ONLY = args.includes('--page-only');
@@ -182,14 +187,14 @@ for (const r of screener) {
   const t = normalizeTicker(r.symbol);
   if (NOT_COMMON.test(r.name)) continue;
   if (seen.has(t) || !byTicker.has(t) || !(r.price > 0)) continue;
-  const wanted = ONLY.length ? ONLY.includes(t) : r.marketCap >= MIN_CAP || tracked.has(t);
+  const wanted = ONLY.length ? ONLY.includes(t) : r.marketCap >= MIN_CAP || tracked.has(t) || EXTRA.has(t);
   if (!wanted) continue;
   seen.add(t);
   universe.push({ t, price: r.price, cap: r.marketCap, sector: r.sector, industry: r.industry, chg: r.pctChange });
 }
 universe.sort((a, b) => b.cap - a.cap);
 if (LIMIT) universe = universe.slice(0, LIMIT);
-console.log(`screener rows ${screener.length}; companies to analyze ${universe.length}`);
+console.log(`screener rows ${screener.length}; companies to analyze ${universe.length} (extra coverage: ${EXTRA.size})`);
 
 const items = [];
 const screen = [];

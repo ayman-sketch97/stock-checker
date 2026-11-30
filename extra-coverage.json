@@ -1,0 +1,5 @@
+{
+  "v": 1,
+  "note": "Companies the nightly build always analyzes, even below the $2B size cut-off. Listed names are public, like every covered company; being listed says nothing about who asked or who owns what.",
+  "tickers": ["WYFI", "INOD", "AMPX"]
+}
