@@ -22,6 +22,13 @@ test('an exact ticker wins, upper or lower case', () => {
   eq(askFind('is brk-a halal', ROWS).row.ticker, 'BRK-A');
 });
 
+test('one exact ticker is a straight answer, not a choice of one', () => {
+  const f = askFind('is MSFT halal?', ROWS);
+  eq(f.row.ticker, 'MSFT');
+  eq(f.matches.length, 0);
+  eq(askAnswer('is MSFT halal?', { rows: ROWS }).kind, 'company');
+});
+
 test('a company name is found by its words, intent words ignored', () => {
   eq(askFind('is Berkshire halal?', ROWS).row.ticker, 'BRK-A');
   eq(askFind('what is the verdict on Broadcom', ROWS).row.ticker, 'AVGO');

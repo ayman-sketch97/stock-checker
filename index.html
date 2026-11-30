@@ -4487,7 +4487,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     if (!ws.length) return { row: null, matches: [] };
     const up = new Set(ws.map((w) => w.toUpperCase()));
     const exact = rows.filter((r) => up.has(String(r.ticker).toUpperCase()));
-    if (exact.length) return { row: exact[0], matches: exact };
+    if (exact.length) return { row: exact[0], matches: exact.length > 1 ? exact : [] };
     const hits = rows.filter((r) => ws.every((w) => askNameText(r).includes(' ' + w) || askNameText(r).includes(' ' + w + 's')));
     if (!hits.length) return { row: null, matches: [] };
     hits.sort((a, b) => String(a.name).length - String(b.name).length);
