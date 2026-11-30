@@ -1458,6 +1458,13 @@ html .dash-card .kicker, html .dash-card .eyebrow { background: transparent; pad
 html .chip, html .pill, html .tabs a, html .tab { box-shadow: none; }
 html .card:not(.verdict):not(.err):not([class*="tone-"]), html .dash > .card, html .dash-card, html .co { background: var(--surface) !important; }
 html .dash-card .kicker, html .dash-card .eyebrow, html .dash-card [class*="kick"] { background: transparent !important; padding: 0 !important; color: var(--muted) !important; }
+/* warm company page polish (visual only) */
+html .co::before { display: none !important; }
+html .co h1 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; }
+html .px .p { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; }
+html .tone-good, html .tone-warn, html .tone-bad { background-image: none !important; }
+html .tone-good { background-color: var(--good-bg) !important; } html .tone-warn { background-color: var(--warn-bg) !important; } html .tone-bad { background-color: var(--bad-bg) !important; }
+html .search .btn, html .search button.btn { background-image: none !important; box-shadow: none !important; }
 </style>
 </head>
 <body>
