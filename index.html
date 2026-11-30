@@ -1482,7 +1482,8 @@ ul.clean.bld-picks > li { display: block; padding: 10px 0; border-bottom: 1px so
 html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
 .bld-nm { color: var(--muted); font-size: 14px; }
 .bld-row .tags { margin-left: auto; }
-.field.check { flex-direction: row; align-items: center; gap: 8px; }
+.field.check { display: flex; flex-direction: row; align-items: center; gap: 10px; }
+.field.check input[type="checkbox"] { width: 20px; min-width: 20px; height: 20px; padding: 0; margin: 0; accent-color: var(--accent); }
 @media (max-width: 359px) { .bld-row .tags { margin-left: 0; } }
 </style>
 </head>
