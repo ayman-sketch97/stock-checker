@@ -7358,7 +7358,8 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
           // a holding from the Journal is edited there; one recorded by hand is edited here
           const acts = fromWatch.has(x.t) ? h('td', null, h('button', { class: 'linkbtn', type: 'button', onclick: () => openHolding(x.t, scr.by.get(x.t) || null) }, 'Edit'), ' ',
             h('button', { class: 'linkbtn', type: 'button', onclick: () => { W.update(x.t, { shares: null, cost: null, bought: null }); rerender(); } }, 'Sold')) : h('td', null, h('span', { class: 'sm', text: 'from your Journal' }));
-          return h('tr', null, h('td', null, h('b', { text: x.t }), h('span', { class: 'sm', text: total > 0 ? `${pct(wOf(val(x)), 1)} of everything` : '' })), h('td', { text: money0(val(x)) }), h('td', null, s), acts);
+          const shChip = (() => { const r = scr && scr.by && scr.by.get(x.t); return r ? shariahTag(r.shariah) : null; })();
+          return h('tr', null, h('td', null, h('b', { text: x.t }), shChip ? ' ' : null, shChip, h('span', { class: 'sm', text: total > 0 ? ` ${pct(wOf(val(x)), 1)} of everything` : '' })), h('td', { text: money0(val(x)) }), h('td', null, s), acts);
         }))));
     }
     {
@@ -9544,7 +9545,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
             const e = exOf(r.t);
             const tone = e.state === 'trim' ? 'bad' : e.state === 'trim_small' || e.state === 'at_cap' ? 'warn' : 'good';
             return h('tr', null,
-              h('td', null, h('b', { text: r.t }), r.swing ? h('span', { class: 'sm', text: ' short-term' }) : null, r.kind === 'fund' ? h('span', { class: 'sm', text: ' fund' }) : null),
+              h('td', null, h('b', { text: r.t }), (() => { const sr = scr && scr.by && scr.by.get(r.t); const c = sr ? shariahTag(sr.shariah) : null; return c ? [' ', c] : null; })(), r.swing ? h('span', { class: 'sm', text: ' short-term' }) : null, r.kind === 'fund' ? h('span', { class: 'sm', text: ' fund' }) : null),
               h('td', { text: fmtShares(r.shares) }), h('td', { text: money0(r.avgCost) }),
               h('td', { text: r.priced ? money0(r.price) : 'no price' }),
               h('td', { text: money0(r.value) + (r.priced ? '' : ' (cost)') }), h('td', { text: pct(r.weight, 1) }),
