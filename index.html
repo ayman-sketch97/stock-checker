@@ -1485,6 +1485,23 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
 .field.check { display: flex; flex-direction: row; align-items: center; gap: 10px; }
 .field.check input[type="checkbox"] { width: 20px; min-width: 20px; height: 20px; padding: 0; margin: 0; accent-color: var(--accent); }
 @media (max-width: 359px) { .bld-row .tags { margin-left: 0; } }
+.ask-log { display: flex; flex-direction: column; gap: 12px; }
+.ask-log:empty { display: none; }
+.ask-who { font-size: var(--fs-xs); color: var(--muted); margin-bottom: 3px; }
+.ask-bub { border-radius: 12px; padding: 10px 12px; }
+.ask-you .ask-bub { background: var(--accent-wash); }
+.ask-tool .ask-bub { background: var(--surface); border: 1px solid var(--line); }
+.ask-fine { font-size: var(--fs-xs); color: var(--muted); margin-top: 6px; }
+.ask-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ask-chips button { font-size: var(--fs-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 20px; padding: 6px 11px; cursor: pointer; font-family: var(--font); }
+.ask-row { display: flex; gap: 8px; margin-top: 12px; }
+.ask-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 24px; padding: 11px 14px; font-size: var(--fs-md); background: var(--surface); color: var(--ink); font-family: var(--font); }
+.ask-mic { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; flex: none; }
+.ask-mic.on { background: var(--bad); }
+.ask-mic svg { width: 20px; height: 20px; }
+.ask-items { margin: 6px 0 0; padding: 0; list-style: none; }
+.ask-items > li { padding: 7px 0; border-bottom: 1px solid var(--hairline); }
+.ask-items > li:last-child { border-bottom: none; }
 </style>
 </head>
 <body>
@@ -1547,6 +1564,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
   <section id="page-thesis" role="main" tabindex="-1" aria-label="Thesis and decisions" hidden></section>
   <section id="page-pfledger" role="main" tabindex="-1" aria-label="Portfolio ledger" hidden></section>
   <section id="page-builder" role="main" tabindex="-1" aria-label="Portfolio builder" hidden></section>
+  <section id="page-ask" role="main" tabindex="-1" aria-label="Ask the tool" hidden></section>
 
   <section id="how" class="card how" aria-label="How Stock Checker works" hidden>
     <h2>How Stock Checker works</h2>
@@ -4439,6 +4457,108 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     return { mix: { fund: mix.fund, stocks: mix.stocks, safe: mix.safe }, why, picks, skipped, considered, perStock, halalOnly };
   }
   // ---- builder.js (end)
+  // ---- ask.js (start): a copy of lib/ask.js, checked by test/ask.test.mjs
+  // Ask the tool: a small rules-based answerer over the site's own data. No model, no network,
+  // no key: a question is matched to a known intent and answered from the screen rows, the
+  // watchlist changes and the alert history the page passes in. It cannot invent numbers or
+  // advice because it never sees anything else; what it cannot answer, it says so and offers
+  // the questions it can take. index.html carries the same text between the ask.js markers
+  // (without the export line), and test/ask.test.mjs checks they match character for character.
+
+  const ASK_VERSION = 1;
+
+  // filler words that carry no meaning for finding a company or an intent
+  const ASK_STOP = new Set(('the a an is are was were what whats about for my me of on in to and or today tonight now please tell show how does do did any it its this that ' +
+    'standing status check look company companies stock stocks share shares price prices current currently really just some get give know think should would could can i you').split(' '));
+
+  // words that only steer the intent, never the company name
+  const ASK_INTENT_WORDS = new Set(('halal haram shariah sharia zoya musaffa verdict buy buying sell selling avoid hold strong strongest best top candidate candidates idea ideas pick picks changed changes change update updates new alert alerts alarm alarms month monthly money portfolio invest investing deposit plan screen screened').split(' '));
+
+  const askWords = (q) => String(q || '').toLowerCase().replace(/[^a-z0-9.\- ]/g, ' ').split(/\s+/).filter(Boolean);
+
+  const askContentWords = (q) => askWords(q).filter((w) => !ASK_STOP.has(w) && !ASK_INTENT_WORDS.has(w));
+
+  const askNameText = (r) => ' ' + String(r && r.name || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ') + ' ';
+
+  // the company the question names: an exact ticker wins; otherwise every content word must
+  // appear in the name. Several equal hits come back as matches so the page can ask which one.
+  function askFind(q, rows) {
+    const ws = askContentWords(q);
+    if (!ws.length) return { row: null, matches: [] };
+    const up = new Set(ws.map((w) => w.toUpperCase()));
+    const exact = rows.filter((r) => up.has(String(r.ticker).toUpperCase()));
+    if (exact.length) return { row: exact[0], matches: exact };
+    const hits = rows.filter((r) => ws.every((w) => askNameText(r).includes(' ' + w) || askNameText(r).includes(' ' + w + 's')));
+    if (!hits.length) return { row: null, matches: [] };
+    hits.sort((a, b) => String(a.name).length - String(b.name).length);
+    const best = hits.filter((r) => String(r.name).length <= String(hits[0].name).length + 12);
+    return { row: hits[0], matches: best.length > 1 ? best.slice(0, 4) : [] };
+  }
+
+  const ASK_HAS = {
+    halal: /\b(halal|haram|shariah|sharia|zoya|musaffa)\b/i,
+    changes: /\b(changed|changes|change|tonight|update|updates|new today)\b/i,
+    alerts: /\b(alerts?|alarms?)\b/i,
+    best: /\b(best|top|strongest|candidates?|ideas?|picks?|buy today|what should i buy)\b/i,
+    portfolio: /\b(month(ly)?s? money|monthly|deposit|this month|portfolio|rebalance|mix)\b/i,
+  };
+
+  function askIntent(q) {
+    const s = String(q || '');
+    if (ASK_HAS.halal.test(s)) return 'halal';
+    if (ASK_HAS.changes.test(s)) return 'changes';
+    if (ASK_HAS.alerts.test(s)) return 'alerts';
+    if (ASK_HAS.best.test(s)) return 'best';
+    if (ASK_HAS.portfolio.test(s)) return 'portfolio';
+    return 'standing';
+  }
+
+  // today's candidates, ranked like the builder: strongest verdict, then cheapest against the
+  // tool's own fair value, then quality. Halal status is shown on each, never hidden.
+  const ASK_BUY = ['BUY_STRONG', 'BUY', 'CONTRARIAN'];
+  function askBest(rows, n) {
+    const rank = (v) => ASK_BUY.indexOf(v);
+    return rows.filter((r) => rank(r.verdict) >= 0)
+      .sort((a, b) => (rank(a.verdict) - rank(b.verdict)) || ((b.upside || 0) - (a.upside || 0)) || ((b.quality || 0) - (a.quality || 0)))
+      .slice(0, n)
+      .map((r) => ({ ticker: r.ticker, name: r.name, verdict: r.verdict, shariah: r.shariah }));
+  }
+
+  // one answer for one question. ctx: { rows, priceDate, changes, alerts, watchCount } - only
+  // what the page already holds. Returns a small object the page renders with its own wording
+  // and tags; every text here is plain words, no figures beyond what the data itself carries.
+  function askAnswer(q, ctx) {
+    const rows = (ctx && ctx.rows) || [];
+    const intent = askIntent(q);
+
+    if (intent === 'changes') {
+      const items = (ctx && ctx.changes) || [];
+      return { kind: 'changes', items, priceDate: (ctx && ctx.priceDate) || '', watchCount: (ctx && ctx.watchCount) || 0 };
+    }
+    if (intent === 'alerts') {
+      return { kind: 'alerts', items: ((ctx && ctx.alerts) || []).slice(0, 5) };
+    }
+    if (intent === 'best') {
+      return { kind: 'best', items: askBest(rows, 5), priceDate: (ctx && ctx.priceDate) || '' };
+    }
+    if (intent === 'portfolio') {
+      return { kind: 'pointer', page: 'advisor', pageName: 'Portfolio' };
+    }
+
+    // halal and standing both need the company first
+    const f = askFind(q, rows);
+    if (f.row && (!f.matches || !f.matches.length)) {
+      const r = f.row;
+      return { kind: 'company', focus: intent === 'halal' ? 'halal' : 'standing', ticker: r.ticker, name: r.name, sector: r.sector || '', industry: r.industry || '', verdict: r.verdict, shariah: r.shariah, priceDate: (ctx && ctx.priceDate) || '' };
+    }
+    if (f.row && f.matches.length) {
+      return { kind: 'which', matches: f.matches.map((r) => ({ ticker: r.ticker, name: r.name })) };
+    }
+    const named = askContentWords(q).join(' ');
+    if (named) return { kind: 'uncovered', query: named };
+    return { kind: 'unknown' };
+  }
+  // ---- ask.js (end)
   // ---- shariah-ledger.js (start): a copy of lib/shariah-ledger.js, checked by test/formulas.test.mjs
   // The Shariah compliance ledger (stage 4 of the robo-advisor plan, November 2026).
   //
@@ -7887,6 +8007,104 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     load() { const b = store.get('builder', null); return b && b.v === 1 ? b : { v: 1, a: null, halalOnly: true }; },
     save(b) { store.set('builder', b); },
   };
+  // ------------------------------------------------------------------ Ask the tool: rules-based answers from the site's own data
+  // The question matching lives in the ask.js block above (a copy of lib/ask.js). Everything it answers is read
+  // from data already on this device; there is no model, no key and no network call. Voice typing is the browser's
+  // own speech recognition, started only by a tap and closed after one utterance.
+  const ASK_CHIPS = ['What changed for my watchlist tonight?', 'Any new alerts?', 'Strongest candidates today', 'Where should this month’s money go?'];
+  async function renderAsk() {
+    const el = $('#page-ask');
+    const head = pageHead('Ask the tool', 'Ask about a company, your watchlist, alerts or what changed. Answers come only from this tool’s own data, in plain words. Educational, not advice.');
+    el.replaceChildren(head, loadingBox('Loading the tool’s data…'));
+    let scr = null;
+    try { scr = await loadScreen(); } catch { scr = null; }
+    if (page !== 'ask') return;
+    const rows = scr ? [...scr.by.values()] : [];
+    const w = W.load();
+    const changes = scr ? watchChanges(w, scr) : [];
+    const alerts = (AL.load().hist || []).filter((e) => e.status === 'open' && !e.dismissed && typeof e.text === 'string').slice(-5).reverse();
+    const ctx = { rows, priceDate: scr ? scr.priceDate : '', changes, alerts, watchCount: w.items.length };
+
+    const vtag = (code) => (code === 'AVOID_SHARIAH' ? tagEl('Avoid', 'bad') : verdictTag(code));
+    const coBtn = (t, name) => h('button', { class: 'tk', type: 'button', onclick: () => openStock(t) }, name || t);
+    const bubbleFor = (a) => {
+      const b = h('div');
+      if (a.kind === 'company') {
+        b.append(h('div', null, coBtn(a.ticker), ' ', h('span', { text: a.name })));
+        b.append(h('div', { class: 'tags', style: 'margin:4px 0' }, [vtag(a.verdict), shariahTag(a.shariah)].filter(Boolean)));
+        if (a.focus === 'halal') {
+          b.append(h('p', { text: a.shariah === 'pass' ? 'It passes the tool’s screen.' : a.shariah === 'fail' ? 'It fails the tool’s screen, so the monthly plan will not buy it. The analysis stays open to read.' : 'The tool’s screen says: needs checking.' }));
+          b.append(h('p', { class: 'ask-fine', text: 'The screen is the tool’s own check. Confirm the halal status on Zoya or Musaffa before buying.' }));
+        } else {
+          b.append(h('p', { text: 'Rules-based, not a prediction. The full reasoning is on the company’s page.' }));
+          if (a.priceDate) b.append(h('p', { class: 'ask-fine', text: `From the latest screen, close of ${niceDates(a.priceDate)}.` }));
+        }
+      } else if (a.kind === 'best') {
+        b.append(h('p', { text: 'Today’s buy candidates, strongest first. Ideas to research, not orders.' }));
+        b.append(h('ul', { class: 'ask-items' }, a.items.map((r) => h('li', null, h('div', { class: 'bld-row' }, coBtn(r.ticker), h('span', { class: 'bld-nm', text: r.name }), h('span', { class: 'tags' }, [vtag(r.verdict), shariahTag(r.shariah)].filter(Boolean)))))));
+        if (a.priceDate) b.append(h('p', { class: 'ask-fine', text: `From the latest screen, close of ${niceDates(a.priceDate)}. The halal tag is the tool’s screen.` }));
+      } else if (a.kind === 'changes') {
+        if (!a.watchCount) b.append(h('p', { text: 'Your watchlist is empty, so there is nothing to compare yet. Add companies on the Watchlist page first.' }));
+        else if (!a.items.length) b.append(h('p', { text: 'Nothing changed for your watchlist since the previous data day.' }));
+        else b.append(h('ul', { class: 'ask-items' }, a.items.map(([t, lines]) => h('li', null, coBtn(t), h('span', { class: 'bld-nm', text: ' ' + lines.join('; ') })))));
+      } else if (a.kind === 'alerts') {
+        b.append(h('p', { text: a.items.length ? 'Open alerts right now:' : 'No open alerts right now.' }));
+        if (a.items.length) b.append(h('ul', { class: 'ask-items' }, a.items.map((e) => h('li', { text: e.text }))));
+      } else if (a.kind === 'pointer') {
+        b.append(h('p', { text: 'That is worked out on the Portfolio page from your answers, holdings and limits, so the answer there is always current.' }));
+        b.append(h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn btn-sm', type: 'button', onclick: () => navigate('advisor') }, 'Open Portfolio')));
+      } else if (a.kind === 'which') {
+        b.append(h('p', { text: 'More than one company fits that name. Which one?' }));
+        b.append(h('div', { class: 'ask-chips' }, a.matches.map((m) => h('button', { type: 'button', onclick: () => ask(m.ticker) }, `${m.ticker} · ${m.name}`))));
+      } else if (a.kind === 'uncovered') {
+        b.append(h('p', { text: `The tool does not cover “${a.query}”. It covers US-listed companies above its size cut-off, plus a small requested list; everything covered is in Discover.` }));
+      } else {
+        b.append(h('p', { text: 'I can’t answer that yet. I only know this tool’s own data: companies, verdicts, halal status, your watchlist changes and alerts. Try one of the questions below.' }));
+      }
+      return b;
+    };
+
+    const ask = (q, spoken) => {
+      q = String(q || '').trim();
+      if (!q) return;
+      list.append(h('div', { class: 'ask-you' }, h('div', { class: 'ask-who', text: spoken ? 'You · spoken' : 'You' }), h('div', { class: 'ask-bub', text: q })));
+      const a = askAnswer(q, ctx);
+      list.append(h('div', { class: 'ask-tool' }, h('div', { class: 'ask-who', text: 'The tool' }), h('div', { class: 'ask-bub' }, bubbleFor(a))));
+      input.value = '';
+      if (list.lastElementChild) list.lastElementChild.scrollIntoView({ block: 'nearest' });
+    };
+
+    const list = h('div', { class: 'ask-log' });
+    const input = h('input', { type: 'text', 'aria-label': 'Your question', placeholder: 'Ask about a company or your list…', autocomplete: 'off', enterkeyhint: 'send' });
+    const micIcon = h('span', { 'aria-hidden': 'true' });
+    micIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+    const mic = h('button', { class: 'ask-mic', type: 'button', 'aria-label': 'Speak your question' }, micIcon);
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    if (SR) {
+      mic.onclick = () => {
+        if (rec) { try { rec.stop(); } catch { /* already stopped */ } return; }
+        rec = new SR();
+        rec.lang = 'en-US';
+        rec.continuous = false;
+        rec.interimResults = false;
+        rec.onresult = (ev) => { const t = ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript; if (t) ask(t, true); };
+        const done = () => { rec = null; mic.classList.remove('on'); };
+        rec.onend = done;
+        rec.onerror = done;
+        mic.classList.add('on');
+        try { rec.start(); } catch { done(); }
+      };
+    } else mic.hidden = true;
+
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ask(input.value); });
+    const chips = h('div', { class: 'ask-chips' }, ASK_CHIPS.map((c) => h('button', { type: 'button', onclick: () => ask(c) }, c)));
+    const card = h('section', { class: 'card', 'aria-label': 'Ask the tool' }, list, chips, h('div', { class: 'ask-row' }, input, mic));
+    const note = h('p', { class: 'note', text: SR ? 'Answers are read from the tool’s own data on this device: nothing is sent anywhere. Voice typing uses the browser’s speech service (Apple on iPhone, Google on Android), and only what you say while the mic is on goes to them. Educational, not advice.' : 'Answers are read from the tool’s own data on this device: nothing is sent anywhere. Voice typing is not available in this browser; typing works the same. Educational, not advice.' });
+    el.replaceChildren(head, card, note);
+    if (!scr) el.insertBefore(errCard('The tool’s data could not be loaded, so there is nothing to answer from yet.'), card);
+  }
+
   async function renderBuilder() {
     const el = $('#page-builder');
     const head = pageHead('Portfolio builder', 'Answer four questions and the tool builds a rules-based starting list of funds and stocks, spread across sectors. End-of-day data. Educational tool, not personal advice: ideas to research, not orders.');
@@ -9717,12 +9935,12 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       h('div', { class: 'row-actions' }, h('button', { class: 'btn btn-sm', type: 'button', onclick: () => navigate('pfledger') }, pic.cur.entries.length ? 'Open the ledger' : 'Start the ledger')));
   }
 
-  const PAGES = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder'];
+  const PAGES = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask'];
   // Secondary pages are reached through a parent section: the parent's tab stays highlighted and a sub-navigation strip
   // above the page links the pages of the group. Page ids and ?p= addresses are unchanged.
-  const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor', builder: 'advisor' };
+  const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor', builder: 'advisor', ask: 'dashboard' };
   const SUBNAV = {
-    dashboard: [['dashboard', 'Overview'], ['alerts', 'Alert Centre']],
+    dashboard: [['dashboard', 'Overview'], ['ask', 'Ask the tool'], ['alerts', 'Alert Centre']],
     stock: [['stock', 'Search'], ['terminal', 'Terminal'], ['shortlist', 'Shortlist'], ['scanner', 'Swing scanner']],
     journal: [['journal', 'Paper trades'], ['record', 'Our track record']],
     advisor: [['advisor', 'Portfolio'], ['builder', 'Builder'], ['pfledger', 'Portfolio ledger'], ['thesis', 'Thesis and decisions'], ['shariah', 'Shariah ledger']],
@@ -9760,6 +9978,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     else if (p === 'thesis') renderThesis();
     else if (p === 'pfledger') renderPfLedger();
     else if (p === 'builder') renderBuilder();
+    else if (p === 'ask') renderAsk();
     window.scrollTo(0, 0);
     riseIn(document.getElementById('page-' + p));
     setTitle(p);
@@ -9767,7 +9986,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
   }
   // Stage 11 (accessibility): each page has its own browser title, and moving to a page with the tabs or a button moves the keyboard and
   // screen-reader position to that page (the page container, which stays in place while its content loads).
-  const PAGE_TITLE = { dashboard: 'Dashboard', alerts: 'Alert Centre', stock: 'Search', shortlist: 'Shortlist', terminal: 'Terminal', scanner: 'Swing scanner', watchlist: 'Watchlist', record: 'Track record', journal: 'Journal', advisor: 'Portfolio', shariah: 'Shariah ledger', thesis: 'Thesis and decisions', pfledger: 'Portfolio ledger', builder: 'Portfolio builder' };
+  const PAGE_TITLE = { dashboard: 'Dashboard', alerts: 'Alert Centre', stock: 'Search', shortlist: 'Shortlist', terminal: 'Terminal', scanner: 'Swing scanner', watchlist: 'Watchlist', record: 'Track record', journal: 'Journal', advisor: 'Portfolio', shariah: 'Shariah ledger', thesis: 'Thesis and decisions', pfledger: 'Portfolio ledger', builder: 'Portfolio builder', ask: 'Ask the tool' };
   function setTitle(p) {
     const co = p === 'stock' && current && !result.hidden ? `${current.ticker} ${current.name || ''}`.trim() : '';
     document.title = `${co || PAGE_TITLE[p] || 'Stock Checker'} · Stock Checker`;
@@ -9799,7 +10018,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
   // One stamp for where the numbers come from and how old they are, in the same words on every page, and one notice when advice is
   // paused. It reads what the pages already use (the nightly screen's price date, the delayed quotes, the nightly health report) and
   // decides nothing: advice is paused only as staleOf() says, as before.
-  const NARROW_PAGES = new Set(['stock', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder']);
+  const NARROW_PAGES = new Set(['stock', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask']);
   const stampEl = (tone, k, v, extra, onclick) => h(onclick ? 'button' : 'span', { class: 'stamp' + (tone === 'late' ? ' s-late' : tone === 'warn' ? ' s-warn' : ''), type: onclick ? 'button' : null, onclick: onclick || null },
     h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: k + ': ' }), v, extra ? ` · ${extra}` : ''));
   const pausedText = (s) => `The nightly update is ${s.missed} trading days late (last full update ${niceDates(s.priceDate)}). Buy, sell and trim suggestions are hidden on every page until the next update. The numbers are shown for reference only.`;

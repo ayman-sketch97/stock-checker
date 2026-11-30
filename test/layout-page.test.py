@@ -18,11 +18,11 @@ def check(cond, msg):
         failures.append(msg)
 
 
-ALL = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder']
+ALL = ['dashboard', 'alerts', 'ask', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder']
 TABS = [('dashboard', 'Home'), ('watchlist', 'Watchlist'), ('stock', 'Discover'), ('advisor', 'Portfolio'), ('journal', 'Journal')]
-PARENT = {'alerts': 'dashboard', 'terminal': 'stock', 'shortlist': 'stock', 'scanner': 'stock', 'record': 'journal', 'shariah': 'advisor', 'thesis': 'advisor', 'pfledger': 'advisor', 'builder': 'advisor'}
+PARENT = {'alerts': 'dashboard', 'ask': 'dashboard', 'terminal': 'stock', 'shortlist': 'stock', 'scanner': 'stock', 'record': 'journal', 'shariah': 'advisor', 'thesis': 'advisor', 'pfledger': 'advisor', 'builder': 'advisor'}
 GROUPS = {
-    'dashboard': ['dashboard', 'alerts'],
+    'dashboard': ['dashboard', 'ask', 'alerts'],
     'stock': ['stock', 'terminal', 'shortlist', 'scanner'],
     'journal': ['journal', 'record'],
     'advisor': ['advisor', 'builder', 'pfledger', 'thesis', 'shariah'],
