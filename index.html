@@ -1009,6 +1009,7 @@ body { background: var(--bg); isolation: isolate; }
 .vh-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 .vh-stat { font-size: 12.5px; color: var(--muted); }
 .vh-stat b { color: var(--ink); font-weight: 650; margin-left: 4px; }
+.mix-note { margin: 4px 0 0; flex-basis: 100%; }
 .tp-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
 .tp-links a { text-decoration: none; }
 .tp-same { font-size: 12.5px; color: var(--muted); }
@@ -11276,7 +11277,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
   const SCAN_SETUP_NAME = { pullback: 'Pullback', breakout: 'Breakout', reversal: 'Trend reversal', momentum: 'Momentum' };
   const SCAN_FLAGS = { accumulation: 'Accumulation', unusualVolume: 'Unusual volume', rsRising: 'RS improving', squeeze: 'Bollinger squeeze' };
   const evBand = (s) => (s >= 75 ? 'Strong evidence' : s >= 55 ? 'Moderate evidence' : 'Thin evidence');
-  const SCAN_LS = { setup: '', status: 'ready', flag: '', sector: '', min: 0, zoya: false };
+  const SCAN_LS = { setup: '', status: 'ready', flag: '', sector: '', min: 0, zoya: false, mix: false };
   // Beginner helpers for the scanner (display only: they read the nightly rows and change no signal, stop, target or score).
   // Shares that fit the user's own per-trade risk limit: the stop loses at most limits().swingRisk of the portfolio.
   function scanShares(c, P) {
@@ -11446,13 +11447,18 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
     const zoyaChk = h('input', { type: 'checkbox' });
     zoyaChk.checked = !!st.zoya;
     zoyaChk.addEventListener('change', () => { st.zoya = zoyaChk.checked; save(); paint(true); });
+    const mixChk = h('input', { type: 'checkbox' });
+    mixChk.checked = !!st.mix;
+    mixChk.addEventListener('change', () => { st.mix = mixChk.checked; save(); paint(true); });
     const filters = h('div', { class: 'filters' },
       sel('Setup type', [['', 'All setups'], ...Object.entries(sc.setups)], st.setup, (v) => { st.setup = v; save(); paint(true); }),
       sel('Status', [['', 'Entry set and watch'], ['ready', 'Entry set for next session'], ['watch', 'Watch only']], st.status, (v) => { st.status = v; save(); paint(true); }),
       sel('Signal', [['', 'Any signal'], ...Object.entries(SCAN_FLAGS)], st.flag, (v) => { st.flag = v; save(); paint(true); }),
       sel('Sector', [['', 'All sectors'], ...sectors.map((x) => [x, x])], st.sector, (v) => { st.sector = v; save(); paint(true); }),
       sel('Evidence', [[0, 'Any evidence'], [55, 'Moderate or strong (55+)'], [75, 'Strong (75+)']], st.min, (v) => { st.min = Number(v); save(); paint(true); }),
-      h('label', { class: 'chk' }, zoyaChk, 'Only with a current Zoya check'));
+      h('label', { class: 'chk' }, zoyaChk, 'Only with a current Zoya check'),
+      h('label', { class: 'chk' }, mixChk, 'Tested mix: strength 70+, market not falling'),
+      h('p', { class: 'note mix-note', text: 'The scanner only lists companies that pass the tool\u2019s halal screen. In the published backtest (51,927 trades, Oct 2021 to Oct 2026), single setups such as pullback and breakout showed no edge after costs. Halal companies with relative strength of 70 or more, taken when the market was not falling, were the best mix tested: still positive at a 0.5% cost, but by a small margin (+0.09 R a trade, and only +0.04 at a 0.8% cost). Off by default. A past result, not a promise.' }));
     function paint(reset) {
       if (reset) shown = 25;
       let rows = stale ? [] : sc.rows;
@@ -11462,6 +11468,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
       if (st.sector) rows = rows.filter((r) => r.sector === st.sector);
       if (st.min) rows = rows.filter((r) => r.score >= st.min);
       if (st.zoya) rows = rows.filter((r) => ledgerGate(r.ticker).ok);
+      if (st.mix) rows = (sc.market && sc.market.regime === 'down') ? [] : rows.filter((r) => isNum(r.rs) && r.rs >= 70);
       const hid = sm.hiddenByShariahScreen;
       const dataOut = Math.max(0, sm.blocked - hid);
       count.textContent = stale ? 'No candidates while the data is late.' : `${rows.length.toLocaleString()} candidate${rows.length === 1 ? '' : 's'} of ${sm.listed.toLocaleString()} listed${sm.listed > sm.shown ? ` (the top ${sm.shown} are kept)` : ''} · ${dataOut.toLocaleString()} setup${dataOut === 1 ? '' : 's'} left out for missing or unreliable data · ${hid.toLocaleString()} left out by the Shariah screen`;

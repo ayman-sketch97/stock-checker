@@ -3,6 +3,12 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 2 December 2026: scanner: optional "tested mix" filter
+
+Display only. Off by default. No scanner rule, weight or threshold changed.
+
+- A checkbox on the scanner keeps only setups with relative strength 70 or more and hides all setups when the market trend is down. The note beside it states the published backtest result for this mix and that single setups showed no edge.
+
 ## 2 December 2026: scanner: same-sector note and Zoya link on the top picks
 
 Display only. No scanner rule, weight or threshold changed.
