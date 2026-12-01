@@ -100,11 +100,13 @@ async def main():
         held = watch([{'t': 'AAPL', 'added': '2026-01-01', 'shares': 10, 'cost': 200}, {'t': 'KO', 'added': '2026-01-01'}])
         pg, errs = await dash(ctx, base, fresh, storage=held)
         tags = await pg.evaluate("[...document.querySelectorAll('#page-dashboard .dash-card')].map((c) => [c.getAttribute('aria-label'), c.querySelector('.src').innerText, c.querySelector('.src').className])")
-        check(sorted(t[0] for t in tags) == sorted(KINDS), f'three cards, one per kind of information: {[t[0] for t in tags]}')
-        for label, kind in KINDS.items():
+        KINDS4 = {**KINDS, 'Since your last check': 'site'}
+        check(sorted(t[0] for t in tags) == sorted(KINDS4), f'four cards, one per kind of information: {[t[0] for t in tags]}')
+        for label, kind in KINDS4.items():
             t = [x for x in tags if x[0] == label]
             check(t and f'src-{kind}' in t[0][2], f'{label}: carries its own source label ({t[0][1] if t else None!r})')
-        check(len({t[1] for t in tags}) == 3, 'the three source labels are all different')
+        check(len({t[1] for t in tags}) == 4, 'the four source labels are all different')
+        check(tags[0][0] == 'Since your last check', f'the since block leads the Dashboard: {tags[0][0]!r}')
         pf, sc, al = await text_of(pg, 'Your portfolio'), await text_of(pg, 'Scanner candidates'), await text_of(pg, 'System alerts')
         check('Paper trade only' in sc and 'Paper trade only' not in pf and 'Paper trade only' not in al, 'the paper-trade warning is in the scanner block only')
         check('Entry set for next session' not in pf and 'Entry set for next session' not in al, 'scanner setups do not appear in the portfolio or the alerts')
@@ -127,6 +129,38 @@ async def main():
         pg, errs = await dash(ctx, base, fresh, storage=own)
         r2 = await pg.inner_text('#page-dashboard .dash-pf tbody tr')
         check('ZZZ' in r2 and 'your price' in r2 and '$25.00' in r2, f'your own ticker is valued at the price you entered and labelled: {r2!r}')
+        await pg.close()
+
+        # ---- since your last check: today's data against the snapshot the last visit saved on this device
+        old_date = weekday_back(2)
+        seed = {**held,
+                'since': {'d': old_date, 'rows': {'AAPL': [PX('AAPL') / 1.022, 'BUY'], 'KO': [PX('KO'), 'WATCH']}, 'taken': 1000},
+                'alerts': {'v': 1, 'rules': [{'id': 'r1', 't': 'AAPL', 'dir': 'above', 'level': 1, 'on': True}],
+                           'hist': [{'id': 'price:r1@2000', 'key': 'price:r1', 'type': 'price', 't': 'AAPL',
+                                     'text': 'AAPL is at or above your $1.00 level.', 'asOf': '', 'px': PX('AAPL'), 'tone': '',
+                                     'first': 2000, 'last': 2000, 'status': 'open', 'ended': None, 'dismissed': False, 'notified': False, 'count': 1}],
+                           'set': {'types': {'price': True}, 'notify': False}}}
+        pg, errs = await dash(ctx, base, fresh, storage=seed)
+        sn = await text_of(pg, 'Since your last check')
+        check('AAPL' in sn and 'up 2.2%' in sn, f'the since block lists the move since the last visit: {sn[:200]!r}')
+        check('verdict: Buy candidate → Watchlist.' in sn, f'the since block lists the verdict change: {sn[:200]!r}')
+        hist = await pg.evaluate("(JSON.parse(localStorage.getItem('alerts') || '{}').hist || [])")
+        n_new = len([e for e in hist if e.get('status') == 'open' and not e.get('dismissed') and (e.get('first') or 0) > 1000])
+        check(n_new >= 1 and f'{n_new} new alert' in sn, f'the since block counts the alerts opened since the last visit ({n_new}): {sn[:200]!r}')
+        check('KO' not in sn, f'an unmoved stock with the same verdict gets no line: {sn[:200]!r}')
+        check(not errs, f'no page errors on the since block {errs[:2]}')
+        saved = await pg.evaluate("JSON.parse(localStorage.getItem('since') || 'null')")
+        check(saved and saved['d'] == fresh and saved['rows']['AAPL'][0] == PX('AAPL'), f'the visit saves today’s snapshot for the next comparison: {saved and saved.get("d")!r}')
+        await pg.close()
+
+        # ---- since block with the same nightly data says so plainly, and with no snapshot says what it will do
+        pg, errs = await dash(ctx, base, fresh, storage={**held, 'since': {'d': fresh, 'rows': {'AAPL': [PX('AAPL'), 'WATCH']}, 'taken': 1000}})
+        sn = await text_of(pg, 'Since your last check')
+        check('No new nightly data since your last check' in sn, f'same nightly data: {sn[:200]!r}')
+        await pg.close()
+        pg, errs = await dash(ctx, base, fresh, storage=held)
+        sn = await text_of(pg, 'Since your last check')
+        check('From your next visit, this block lists what changed' in sn, f'first visit explains itself: {sn[:200]!r}')
         await pg.close()
 
         # ---- scanner candidates: the same rows, order and paper-only labels as the scanner page
@@ -226,9 +260,9 @@ async def main():
         brf = await text_of(pg, 'Your daily brief')
         check('to look at today' in brf or 'Nothing needs doing today' in brf or 'Add the stocks you own' in brf, f'the daily brief reads as before: {brf[:160]!r}')
         order = await pg.evaluate("[...document.querySelectorAll('#page-dashboard .dash > section')].map((x) => x.getAttribute('aria-label'))")
-        check(order == ['Your portfolio', 'System alerts', 'Your records on this device', 'Ideas today', 'The market today', 'Interest rates', 'Scanner candidates', 'Your daily brief'], f'the Dashboard order is portfolio, alerts, records, ideas, market, rates, scanner, brief: {order}')
+        check(order == ['Since your last check', 'Your portfolio', 'System alerts', 'Your records on this device', 'Ideas today', 'The market today', 'Interest rates', 'Scanner candidates', 'Your daily brief'], f'the Dashboard order is since, portfolio, alerts, records, ideas, market, rates, scanner, brief: {order}')
         tags = await pg.evaluate("[...document.querySelectorAll('#page-dashboard .src')].map((x) => x.className)")
-        check(len(tags) == 3, f'the three source labels are unchanged: {tags}')
+        check(len(tags) == 4, f'the four source labels are unchanged: {tags}')
         await pg.click('#page-dashboard section[aria-label="Ideas today"] button:has-text("See all swing signals")')
         await pg.wait_for_timeout(600)
         check(await pg.locator('#page-shortlist').is_visible(), 'the buttons inside the moved cards still work')

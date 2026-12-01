@@ -12575,6 +12575,64 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     return box;
   }
 
+  // stage 12: "Since your last check" is the Dashboard's first block. The tool remembers the prices and verdicts it
+  // last showed for the stocks he owns or follows (on this device only) and lists what the next nightly data changed:
+  // moves of half a percent or more, verdict changes and new alerts. With no earlier snapshot there is nothing to
+  // compare, and the block says so once instead of inventing one. It works out nothing new: every number is the site's own.
+  const SINCE = {
+    load() {
+      const s = store.get('since', null);
+      if (!s || typeof s.d !== 'string' || !s.rows || typeof s.rows !== 'object') return null;
+      return s;
+    },
+    save(s) { store.set('since', s); },
+  };
+  function sinceCard(scr, al) {
+    const w = W.load();
+    const { lt, sw } = holdingsFrom(w.items, JR.load().trades);
+    const held = new Set([...lt, ...sw].map((x) => x.t));
+    const followed = new Set([...held, ...w.items.map((x) => x.t)]);
+    if (!followed.size) return null;
+    const card = h('section', { class: 'card dash-card dash-since k-site', 'aria-label': 'Since your last check' },
+      srcTag('site', 'The site’s nightly data · compared on this device'), h('h2', { text: 'Since your last check' }));
+    const cur = {};
+    for (const t of followed) { const r = scr.by.get(t); if (r && isNum(r.price) && r.price > 0) cur[t] = [r.price, r.verdict || '']; }
+    const snap = SINCE.load();
+    if (!snap || snap.d === scr.priceDate) {
+      if (!snap) SINCE.save({ d: scr.priceDate, rows: cur, taken: Date.now() });
+      card.append(h('p', { class: 'sub', text: snap
+        ? `No new nightly data since your last check: prices are still the close of ${niceDates(scr.priceDate)}.`
+        : 'From your next visit, this block lists what changed for your stocks: moves, verdict changes and new alerts.' }),
+        h('div', { class: 'ai' }, h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => navigate('ask') }, 'Ask the tool')));
+      return card;
+    }
+    const kids = [h('p', { class: 'sub', text: `Compared with ${niceDates(snap.d)}, the previous night’s close.` })];
+    const movers = [], verdicts = [];
+    for (const t of followed) {
+      const was = snap.rows[t], r = scr.by.get(t);
+      if (!r || !isNum(r.price) || r.price <= 0) continue;
+      if (!was || !isNum(was[0]) || was[0] <= 0) continue;
+      const chg = r.price / was[0] - 1;
+      if (Math.abs(chg) >= 0.005) movers.push({ t, chg, px: r.price, was: was[0], held: held.has(t) });
+      if (was[1] && r.verdict && was[1] !== r.verdict) verdicts.push({ t, from: was[1], to: r.verdict });
+    }
+    const newAlerts = AL.load().hist.filter((e) => e.status === 'open' && !e.dismissed && isNum(e.first) && e.first > (snap.taken || 0)).length;
+    if (!movers.length && !verdicts.length && !newAlerts) {
+      kids.push(h('p', { class: 'sub', text: `Nothing changed for your stocks with the close of ${niceDates(scr.priceDate)}: no move of half a percent or more, no verdict change, no new alert.` }));
+    } else {
+      movers.sort((a, b) => ((b.held ? 1 : 0) - (a.held ? 1 : 0)) || Math.abs(b.chg) - Math.abs(a.chg));
+      const list = h('ul', { class: 'rows since-list' });
+      verdicts.slice(0, 3).forEach((v) => list.append(h('li', null, h('b', { text: v.t }), ` verdict: ${VERDICT_SHORT[v.from] || v.from} → ${VERDICT_SHORT[v.to] || v.to}.`)));
+      movers.slice(0, 5).forEach((m) => list.append(h('li', null, h('b', { text: m.t }), ` ${m.chg >= 0 ? 'up' : 'down'} ${pct(Math.abs(m.chg), 1)} to ${price(m.px)} (was ${price(m.was)}).`)));
+      if (movers.length > 5) kids.push(h('p', { class: 'note', text: `…and ${movers.length - 5} more move${movers.length - 5 === 1 ? '' : 's'} of half a percent or more, on the Watchlist page.` }));
+      if (newAlerts) list.append(h('li', null, h('b', { text: `${newAlerts} new alert${newAlerts === 1 ? '' : 's'}` }), ' — in the Alert Centre.'));
+      kids.push(list);
+    }
+    SINCE.save({ d: scr.priceDate, rows: cur, taken: Date.now() });
+    card.append(...kids, h('div', { class: 'ai' }, h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => navigate('ask') }, 'Ask the tool')));
+    return card;
+  }
+
   async function renderDashboard() {
     const el = $('#page-dashboard');
     const head = pageHead('Dashboard', 'Your holdings first, then what needs attention today, ideas to research and the market. Each block says where its numbers come from.');
@@ -12603,7 +12661,9 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     id.classList.add('dash-ideas');
     const recs = recordsCard();
     // stage 2: what he owns and what needs attention come first, then the backup card, ideas and the market; scanner and brief follow
-    el.replaceChildren(head, h('div', { class: 'dash' }, pfCard, al, recs, id, mk, ratesCard(), dashScanner(sc), br));
+    // stage 12: the since-yesterday block leads; it returns null when there is nothing to compare yet
+    const sn = sinceCard(scr, al);
+    el.replaceChildren(head, h('div', { class: 'dash' }, ...[sn, pfCard, al, recs, id, mk, ratesCard(), dashScanner(sc), br].filter(Boolean)));
     // ask the browser to keep the data (only once there is something to keep), then redraw the card with its answer
     const before = persistState;
     checkPersist(recordCounts().n.any).then(() => { if (persistState !== before && my === dashToken && page === 'dashboard') { const cur = el.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); } });
