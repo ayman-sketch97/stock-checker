@@ -1498,6 +1498,9 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
 .ask-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 24px; padding: 11px 14px; font-size: var(--fs-md); background: var(--surface); color: var(--ink); font-family: var(--font); }
 .ask-mic { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; flex: none; }
 .ask-mic.on { background: var(--bad); }
+.ask-voice-note { margin-top: 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 14px; font-size: var(--fs-sm); color: var(--ink-2); }
+.ask-voice-note p { margin: 0 0 10px; }
+.ask-voice-acts { display: flex; gap: 8px; }
 .ask-mic svg { width: 20px; height: 20px; }
 .ask-items { margin: 6px 0 0; padding: 0; list-style: none; }
 .ask-items > li { padding: 7px 0; border-bottom: 1px solid var(--hairline); }
@@ -8095,8 +8098,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     let rec = null;
     if (SR) {
-      mic.onclick = () => {
-        if (rec) { try { rec.stop(); } catch { /* already stopped */ } return; }
+      const startVoice = () => {
         rec = new SR();
         rec.lang = 'en-US';
         rec.continuous = false;
@@ -8107,6 +8109,23 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
         rec.onerror = done;
         mic.classList.add('on');
         try { rec.start(); } catch { done(); }
+      };
+      const voiceChoice = () => { try { return JSON.parse(localStorage.getItem('ask_voice_ok') || 'null'); } catch { return null; } };
+      const saveVoiceChoice = (v) => { try { localStorage.setItem('ask_voice_ok', JSON.stringify(v)); } catch { /* private mode: asked again next visit */ } };
+      if (voiceChoice() === false) mic.hidden = true;
+      mic.onclick = () => {
+        if (rec) { try { rec.stop(); } catch { /* already stopped */ } return; }
+        const choice = voiceChoice();
+        if (choice === true) { startVoice(); return; }
+        if (choice === false) return;
+        if (card.querySelector('.ask-voice-note')) return;
+        // first tap: explain where the audio goes before anything is recorded, and let him choose
+        const noteEl = h('div', { class: 'ask-voice-note' },
+          h('p', { text: 'Voice typing uses your browser\u2019s speech service (Apple on iPhone, Google on Android). Only what you say while the mic is on goes to them; typed questions never leave this device.' }),
+          h('div', { class: 'ask-voice-acts' },
+            h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { saveVoiceChoice(true); noteEl.remove(); startVoice(); } }, 'Use voice'),
+            h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => { saveVoiceChoice(false); noteEl.remove(); mic.hidden = true; input.focus(); } }, 'Not now')));
+        mic.closest('.ask-row').before(noteEl);
       };
     } else mic.hidden = true;
 
