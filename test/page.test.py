@@ -393,10 +393,10 @@ async def main():
         act = await pg.inner_text('section.card.act')
         check('null' not in act and 'undefined' not in act, f'"What to do now" with fresh data shows no stray "null": {act[:160]!r}')
         check('Close of Mar 14, 2025' in act, f'without chart data the date comes from "close on 2025-03-14" (it used to be blank, which also hid live prices): {act[:60]!r}')
-        # stage 5: the summary card at the top of a company page
-        sm = await pg.inner_text('section[aria-label="At a glance summary"]')
+        # the company hero: verdict and halal chips with confidence, and the four key bars (replaces the old summary card)
+        sm = await pg.inner_text('.co .vh-chips') + '\n' + await pg.inner_text('.co .vh-bars')
         sml = sm.lower()
-        check('halal screen' in sml and 'passes the screen' in sml and '88/100' in sm and 'financial health' in sml and 'under' in sm and 'High confidence' in sm, f'summary card shows halal, quality, health, fair value and confidence: {sm[:200]!r}')
+        check('halal' in sml and 'tool\u2019s screen' in sml and 'Quality' in sm and '88/100' in sm and 'financial health' in sml and 'under' in sm and 'High confidence' in sm, f'hero shows the verdict, halal status, quality, health, fair value and confidence: {sm[:250]!r}')
         tr = await pg.inner_text('section[aria-label="Data trail"]')
         check('Data trail and confidence' in tr and 'Price' in tr and 'Financial statements' in tr and 'end-of-day, not live' in tr, f'data trail card shows price and statement age: {tr[:400]!r}')
         check('changes no score or limit' in tr and not any(w in tr for w in ['BUY', 'SELL', 'WAIT']), 'data trail card: no verdict words, no number changes')
@@ -420,7 +420,7 @@ async def main():
         cs = await pg.inner_text('section[aria-label="Case for and against"]')
         check('Quality score 88/100' in cs and 'Financial health 88/100' in cs and 'under the fair value estimate' in cs and 'Cash profit is 20% of sales' in cs and 'Growth 10% a year' in cs and 'Passes the tool’s halal screen' in cs, f'case for: each point shows its figure: {cs[:300]!r}')
         check('Case against' in cs and 'Nothing on these rules' in cs and 'Not a call to buy or sell' in cs and 'undefined' not in cs and 'NaN' not in cs, 'case against: empty on these rules, education wording, no stray values')
-        check('Not a call to buy or sell' in sm and 'null' not in sm and 'undefined' not in sm and 'NaN' not in sm, 'summary card: education wording and no stray null')
+        check('null' not in sm and 'undefined' not in sm and 'NaN' not in sm, 'hero: no stray null, undefined or NaN')
         rf0 = await pg.inner_text('section[aria-label="Accounting red flags"]')
         pc0 = await pg.inner_text('section[aria-label="Compared with peers"]')
         check('Too few similar companies' in pc0, f'peers card: says so when there are too few peers: {pc0[:120]!r}')
@@ -434,8 +434,7 @@ async def main():
           const turn = { marketCap: 3e9, price: 10, labels: { quality: { score: 60 }, growth: { rate: 0.05 } }, keyNumbers: { netIncome: -1e8, fcf: -5e7 }, history: [{ netIncome: 2e8 }, { netIncome: -1e8 }] };
           return [tags(big), tags(loss), tags(turn), tags({}), tags({ verdict: { code: 'UNRELIABLE' }, marketCap: 9e10 })]; }""")
         check(pf == [['Blue chip', 'Growth', 'Value', 'Dividend / income'], ['Cyclical', 'Speculative'], ['Turnaround'], [], []], f'profile tags follow the fixed rules and give nothing for missing or unreliable data: {pf}')
-        pt = await pg.inner_text('.profile summary') if await pg.query_selector('.profile') else ''
-        check(pt.startswith('Profile') and await pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'profile line shows on the company page without sideways scroll: {pt!r}')
+        check(not await pg.query_selector('.profile') and await pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'profile tags are folded into the hero chips: no separate profile row, no sideways scroll')
         await pg.close()
         # live price: headline and lists use the Finnhub relay only while it is fresh; scores stay on the close
         import time as _time

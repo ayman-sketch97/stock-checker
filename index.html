@@ -200,7 +200,7 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 @media (min-width: 1024px) {
   /* desktop: a 1120px column; reading pages stay at 820px and centred, list pages and the dashboard use the full width */
   .wrap { max-width: var(--wrap-wide); }
-  .wrap > #page-stock, .wrap > #page-record, .wrap > #page-journal, .wrap > #page-advisor,
+  .wrap > #page-record, .wrap > #page-journal, .wrap > #page-advisor,
   .wrap > #page-shariah, .wrap > #page-thesis, .wrap > #page-pfledger, .wrap > #how,
   .wrap > #healthBanner, .wrap > #dataStatus.ds-narrow { max-width: var(--wrap); margin-inline: auto; }
 }
@@ -990,6 +990,28 @@ body { background: var(--bg); isolation: isolate; }
 .is-down .sf-a, .is-down .sf-b { stop-color: var(--bad); }
 .spark-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
 .is-down + .spark-dot { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 25%, transparent); }
+.vh-chips { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.vh-chips .tag { font-size: 13px; padding: 6px 12px; border-radius: 999px; }
+.vh-conf { font-size: 12px; color: var(--muted); margin-left: auto; }
+.vh-bars { flex-basis: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+.vh-bar .bl { font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.vh-bar .bv { font-size: 15px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.vh-bar .bv span { font-size: 11px; font-weight: 500; color: var(--muted); }
+.vh-bar .tr { height: 6px; border-radius: 3px; background: var(--surface-3); margin-top: 6px; overflow: hidden; }
+.vh-bar .fl { height: 6px; border-radius: 3px; }
+.vh-fl-good { background: var(--accent); } .vh-fl-warn { background: #d97706; } .vh-fl-bad { background: #dc2626; }
+.vh-rets b { font-weight: 650; }
+.spark-range { flex-basis: 100%; display: flex; gap: 6px; justify-content: flex-end; }
+.spark-range button { border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; min-height: 28px; }
+.spark-range button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.spark-fv { stroke: var(--ink-2); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.55; }
+.spark-fvl { position: absolute; right: 2px; transform: translateY(-115%); font-size: 10px; font-weight: 600; color: var(--muted); background: color-mix(in srgb, var(--surface) 82%, transparent); padding: 1px 6px; border-radius: 6px; pointer-events: none; }
+.vh-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.vh-stat { font-size: 12.5px; color: var(--muted); }
+.vh-stat b { color: var(--ink); font-weight: 650; margin-left: 4px; }
+@media (max-width: 640px) { .vh-bars { grid-template-columns: 1fr 1fr; gap: 12px; } .vh-conf { margin-left: 0; } }
+.wrap:has(#page-stock:not([hidden])) > #dataStatus .stamp { border: none; background: none; padding: 1px 0; box-shadow: none; }
+.wrap:has(#page-stock:not([hidden])) > #dataStatus .stamp + .stamp::before { content: "\00b7"; margin: 0 8px 0 4px; color: var(--muted); }
 .r52 { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .r52 .bar { position: relative; height: 6px; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--bad) 35%, var(--ring-track)), var(--ring-track) 50%, color-mix(in srgb, var(--good) 35%, var(--ring-track))); }
 .r52 .bar i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--surface); border: 3px solid var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
@@ -2244,8 +2266,12 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     return { ok: false, pending: false, title: 'Not eligible for a new purchase now', text: 'Review the analysis, but this stock is not currently eligible for a new purchase.' + why, needs };
   }
   // ASSESS:END
-  function decisionBanner(d, px, stale) {
+  function verdictHead(d, px, stale) {
     const v = d.verdict || {};
+    const a = stale ? { tone: 'warn', title: 'Advice paused', text: 'The nightly update is late, so wait for the next one before acting.' } : guardBuy(longTermNow(d, px), d, SCR_NOW) || {};
+    return { tone: a.tone === 'good' ? 'good' : a.tone === 'bad' ? 'bad' : a.tone === 'warn' ? 'warn' : 'neutral', title: a.title || (VERDICT_SHORT[v.code] || 'Verdict'), text: a.text ? firstSentence(a.text) : '' };
+  }
+  function decisionBanner(d, px, stale) {
     const unrel = isUnreliable(d);
     const sh = d.labels && d.labels.shariah && d.labels.shariah.status;
     let tone = 'neutral', title, text, ic = 'na';
@@ -2254,10 +2280,8 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       title = 'No decision from this tool';
       text = 'The numbers behind it do not hold together. Do not buy or sell on the scores below. Read the latest annual report first.';
     } else {
-      const a = stale ? { tone: 'warn', title: 'Advice paused', text: 'The nightly update is late, so wait for the next one before acting.' } : guardBuy(longTermNow(d, px), d, SCR_NOW) || {};
-      tone = a.tone === 'good' ? 'good' : a.tone === 'bad' ? 'bad' : a.tone === 'warn' ? 'warn' : 'neutral';
-      title = a.title || (VERDICT_SHORT[v.code] || 'Verdict');
-      text = a.text ? firstSentence(a.text) : '';
+      const hd = verdictHead(d, px, stale);
+      tone = hd.tone; title = hd.title; text = hd.text;
       ic = tone === 'good' ? 'good' : tone === 'bad' ? 'bad' : tone === 'warn' ? 'ok' : 'na';
     }
     const halal = sh === 'fail' ? ['bad', 'Not halal (tool\u2019s screen)'] : unrel ? ['warn', 'Halal status unverified: confirm on Zoya or Musaffa'] : sh === 'pass' ? ['good', 'Likely halal, not confirmed: check Zoya or Musaffa'] : ['warn', 'Halal status needs checking'];
@@ -2615,7 +2639,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     destroyChart();
     result.replaceChildren();
     const L = d.labels, f = d.fairValue, v = d.verdict;
-    tech = { d, data: d.technical && d.technical.ok !== undefined ? d.technical : null, promise: null, rendered: false, chart: null, refit: null, rebuild: null, glance: null, row: null };
+    tech = { d, data: d.technical && d.technical.ok !== undefined ? d.technical : null, promise: null, rendered: false, chart: null, refit: null, rebuild: null, glance: null, row: null, range: '6M', ext: null, extP: null };
 
     // company header
     result.append(h('div', { class: 'co' },
@@ -2626,11 +2650,13 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
         (tech.pxEl = h('div', { class: 'p', text: price(d.price) })),
         (tech.pxSub = h('div', { class: 'm' })),
         (tech.rtEl = h('div', { class: 'm rt-line', hidden: true })),
-        h('div', { class: 'm', text: isNum(d.marketCap) ? `Market value ${money(d.marketCap)}` : '' })),
+        h('div', { class: 'm', text: isNum(d.marketCap) ? `Market value ${money(d.marketCap)}` : '' }),
+        (tech.retEl = h('div', { class: 'm vh-rets', hidden: true }))),
+      (tech.heroChips = h('div', { class: 'vh-chips' })),
+      (tech.heroBars = h('div', { class: 'vh-bars' })),
       (tech.spark = h('div', { class: 'spark', hidden: true }))));
-    { const pe = profileEl(d); if (pe) result.append(pe); }
-    const sumCard = summaryCard(d); result.append(sumCard);
-    result.append(caseCard(d));
+    const caseC = caseCard(d);
+    result.append(caseC);
     { const rf = redflagCard(d); if (rf) result.append(rf); }
     if (HAS_SITE) result.append(peerCard(d));
     result.append(firstView(d));
@@ -2640,6 +2666,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     const own = ownRow(d);
     if (own) result.append(own);
     paintSpark();
+    paintHero();
     riseIn(result);
     // at a glance: the verdict, halal status, chart signal and dates, each a shortcut to its section
     tech.glance = h('div', { class: 'glance', 'aria-label': 'At a glance' });
@@ -2677,9 +2704,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     // the Fundamental/Technical switch and a row of shortcuts to the sections sit right under the
     // company header, and the bar stays in reach while you scroll
     const jumps = h('nav', { class: 'jumps', 'aria-label': 'Sections on this page' });
-    result.insertBefore(h('div', { class: 'jumpbar' }, tabs, jumps), sumCard);
-    // the verdict leads the page: directly under the shortcuts, before every other card
-    result.insertBefore(tech.banner, sumCard);
+    result.insertBefore(h('div', { class: 'jumpbar' }, tabs, jumps), caseC);
     result.append(fund, techPanel);
     new MutationObserver(() => { clearTimeout(buildJumps.t); buildJumps.t = setTimeout(buildJumps, 120); }).observe(result, { childList: true, subtree: true });
 
@@ -3363,15 +3388,34 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     trend: 'Uptrend, between entries', range: 'Range', downtrend: 'Downtrend', weakening: 'Weakening trend',
   };
   // the quote card's last six months and 52-week range, from the chart data (data/tech/<ticker>.json)
+  const SPARK_RANGES = [['1M', 21, 'Last month'], ['3M', 63, 'Last 3 months'], ['6M', 126, 'Last 6 months'], ['1Y', 252, 'Last year'], ['All', null, 'All']];
   function paintSpark() {
     const t = tech;
     if (!t || !t.spark) return;
     const T = t.data;
-    const c = T && T.ok && T.chart && Array.isArray(T.chart.candles) ? T.chart.candles : null;
-    const pts = c ? c.slice(-126).map((x) => x[4]).filter((x) => isNum(x) && x > 0) : [];
-    if (pts.length < 30) { t.spark.hidden = true; return; }
-    const lo = Math.min(...pts);
-    const hi = Math.max(...pts);
+    const d = t.d;
+    const daily = T && T.ok && T.chart && Array.isArray(T.chart.candles) ? T.chart.candles : null;
+    const rng = SPARK_RANGES.find((r) => r[0] === t.range) || SPARK_RANGES[2];
+    let pts = [], label = rng[2];
+    if (rng[0] === 'All') {
+      const wc = t.ext && t.ext.weekly && Array.isArray(t.ext.weekly.candles) ? t.ext.weekly.candles : null;
+      if (wc && wc.length >= 10) {
+        pts = wc.map((x) => x[4]).filter((x) => isNum(x) && x > 0);
+        label = `Since ${niceMonth(wc[0][0].slice(0, 7))} · weekly`;
+      } else if (daily) {
+        pts = daily.map((x) => x[4]).filter((x) => isNum(x) && x > 0);
+        label = `Since ${niceMonth(daily[0][0].slice(0, 7))}`;
+      }
+      if (!t.ext && MODE === 'static') loadExt(d).then((x) => { if (t === tech) { t.ext = x; if (t.range === 'All') paintSpark(); } });
+    } else if (daily) {
+      pts = daily.slice(-rng[1]).map((x) => x[4]).filter((x) => isNum(x) && x > 0);
+    }
+    if (pts.length < 10) { t.spark.hidden = true; return; }
+    // the fair-value estimate drawn on the chart, when the page has one
+    const f = d.fairValue;
+    const fv = f && isNum(f.base) && f.base > 0 ? f.base : null;
+    const lo = Math.min(...pts, ...(fv ? [fv] : []));
+    const hi = Math.max(...pts, ...(fv ? [fv] : []));
     const W = 300;
     const H = 56;
     const X = (i) => (i / (pts.length - 1)) * W;
@@ -3383,9 +3427,15 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       s('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', class: up ? 'is-up' : 'is-down', 'aria-hidden': 'true' },
         s('defs', null, s('linearGradient', { id: 'spark-fill', x1: '0', y1: '0', x2: '0', y2: '1' }, s('stop', { offset: '0', class: 'sf-a' }), s('stop', { offset: '1', class: 'sf-b' }))),
         s('path', { d: `${line}L${W},${H}L0,${H}Z`, fill: 'url(#spark-fill)', stroke: 'none' }),
+        fv ? s('line', { x1: 0, y1: Y(fv).toFixed(1), x2: W, y2: Y(fv).toFixed(1), class: 'spark-fv', 'vector-effect': 'non-scaling-stroke' }) : null,
         s('path', { d: line, class: 'spark-line', 'vector-effect': 'non-scaling-stroke' })),
+      fv ? h('span', { class: 'spark-fvl', style: `top:${((Y(fv) / H) * 100).toFixed(1)}%`, text: `Fair value ${price(fv)} est.` }) : null,
       h('span', { class: 'spark-dot', style: `left:100%;top:${((Y(last) / H) * 100).toFixed(1)}%` }));
-    const kids = [h('div', { class: 'spark-head' }, h('span', { text: 'Last 6 months' }), h('b', { class: up ? 'up' : 'down', text: pctS(last / pts[0] - 1, 1) })), plot];
+    // range buttons: only the ranges the data on the device actually covers
+    const avail = SPARK_RANGES.filter(([k, n]) => k === 'All' || (daily && daily.length >= Math.min(n, Math.max(10, n * 0.6))));
+    const btnRow = h('div', { class: 'spark-range', role: 'group', 'aria-label': 'Chart range' },
+      avail.map(([k]) => h('button', { type: 'button', 'aria-pressed': String(k === rng[0]), text: k, onclick: () => { if (t.range !== k) { t.range = k; paintSpark(); } } })));
+    const kids = [btnRow, h('div', { class: 'spark-head' }, h('span', { text: label }), h('b', { class: up ? 'up' : 'down', text: pctS(last / pts[0] - 1, 1) })), plot];
     const L = T.levels || {};
     if (isNum(L.low52) && isNum(L.high52) && L.high52 > L.low52 && isNum(T.close)) {
       const at = Math.max(0, Math.min(1, (T.close - L.low52) / (L.high52 - L.low52)));
@@ -3393,11 +3443,35 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
         h('span', { class: 'lbl', text: '52-week range' }),
         h('span', { text: price(L.low52) }), h('span', { class: 'bar' }, h('i', { style: `left:${(at * 100).toFixed(1)}%` })), h('span', { text: price(L.high52) })));
     }
+    // key stats beside the chart: all figures the page already shows in the sections below
+    const pp = d.pricePlan || {};
+    const stats = [];
+    if (fv) stats.push(['Fair value', `${price(fv)} est.`]);
+    if (isNum(pp.buyBelow)) stats.push(['Buy below', price(pp.buyBelow)]);
+    if (isNum(pp.trimAbove)) stats.push(['Trim level', price(pp.trimAbove)]);
+    if (isNum(L.low52) && isNum(L.high52)) stats.push(['52 weeks', `${price(L.low52)} – ${price(L.high52)}`]);
+    if (d.dividends && d.dividends.pays && isNum(d.dividends.yield)) stats.push(['Dividend yield', pct(d.dividends.yield, 1)]);
+    if (stats.length) kids.push(h('div', { class: 'vh-stats' }, stats.map(([k, v]) => h('span', { class: 'vh-stat' }, k, h('b', { text: v })))));
     t.spark.replaceChildren(...kids);
     t.spark.hidden = false;
+    // 1D / 7D / 1Y returns from the same daily closes
+    if (t.retEl) {
+      const closes = daily ? daily.map((x) => x[4]).filter((x) => isNum(x) && x > 0) : [];
+      const ret = (back) => (closes.length > back && closes[closes.length - 1 - back] > 0 ? closes[closes.length - 1] / closes[closes.length - 1 - back] - 1 : null);
+      const parts = [['1D', ret(1)], ['7D', ret(5)], ['1Y', closes.length >= 250 ? ret(252) : null]]
+        .filter(([, v]) => v !== null)
+        .map(([k, v]) => h('span', null, `${k} `, h('b', { class: v >= 0 ? 'up' : 'down', text: pctS(v, 1) })));
+      if (parts.length) {
+        const box = [];
+        parts.forEach((p, i) => { if (i) box.push(' · '); box.push(p); });
+        t.retEl.replaceChildren(...box);
+        t.retEl.hidden = false;
+      } else t.retEl.hidden = true;
+    }
   }
   function updateTechTab() {
     paintSpark();
+    paintHero();
     const el = document.querySelector('#tab-tech .ts');
     const T = tech && tech.data;
     if (!el || !T) return;
@@ -10136,7 +10210,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
   // One stamp for where the numbers come from and how old they are, in the same words on every page, and one notice when advice is
   // paused. It reads what the pages already use (the nightly screen's price date, the delayed quotes, the nightly health report) and
   // decides nothing: advice is paused only as staleOf() says, as before.
-  const NARROW_PAGES = new Set(['stock', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask']);
+  const NARROW_PAGES = new Set(['record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask']);
   const stampEl = (tone, k, v, extra, onclick) => h(onclick ? 'button' : 'span', { class: 'stamp' + (tone === 'late' ? ' s-late' : tone === 'warn' ? ' s-warn' : ''), type: onclick ? 'button' : null, onclick: onclick || null },
     h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: k + ': ' }), v, extra ? ` · ${extra}` : ''));
   const pausedText = (s) => `The nightly update is ${s.missed} trading days late (last full update ${niceDates(s.priceDate)}). Buy, sell and trim suggestions are hidden on every page until the next update. The numbers are shown for reference only.`;
@@ -11452,6 +11526,46 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
   }
 
   // ------------------------------------------------------------------ stock page: at a glance, dividends, peers
+  // the company hero: verdict and halal chips, and the four key scores as bars. Every value is one the
+  // page already computes elsewhere (the old banner strip and the At a glance card); nothing recalculated.
+  function paintHero() {
+    const t = tech;
+    if (!t || !t.heroChips) return;
+    const d = t.d;
+    const L = d.labels || {};
+    const T = t.data && t.data.ok ? t.data : null;
+    const unrel = isUnreliable(d);
+    const hd = verdictHead(d, d.price, staleOf(SCR_NOW));
+    const vtone = unrel ? 't-warn' : hd.tone === 'good' ? 't-good' : hd.tone === 'bad' ? 't-bad' : hd.tone === 'warn' ? 't-warn' : 't-accent';
+    const vtitle = unrel ? 'No decision from this tool' : hd.title;
+    const sh = L.shariah && L.shariah.status;
+    const halal = sh === 'fail' ? ['t-bad', 'Not halal · tool’s screen']
+      : (unrel && sh !== 'fail') || !sh ? ['t-warn', 'Halal: unverified']
+      : sh === 'pass' ? ['t-good', 'Likely halal · tool’s screen'] : ['t-warn', 'Halal: check'];
+    const conf = d.verdict && d.verdict.confidence ? `${d.verdict.confidence} confidence` : '';
+    t.heroChips.replaceChildren(
+      h('span', { class: 'tag ' + vtone, text: vtitle }),
+      h('span', { class: 'tag ' + halal[0], text: halal[1] }),
+      conf ? h('span', { class: 'vh-conf', text: conf }) : null);
+    const q = !unrel && L.quality && isNum(L.quality.score) ? L.quality : null;
+    const hl = !unrel && L.health && isNum(L.health.score) ? L.health : null;
+    const f = d.fairValue;
+    const fvPct = !unrel && f && isNum(f.base) && f.base > 0 && isNum(d.price) && d.price > 0
+      ? Math.round((d.price / f.base - 1) * 100) : null;
+    const cls = (n) => n >= 70 ? 'vh-fl-good' : n >= 40 ? 'vh-fl-warn' : 'vh-fl-bad';
+    const bar = (label, valNodes, fillPct, klass) => h('div', { class: 'vh-bar' },
+      h('div', { class: 'bl', text: label }),
+      h('div', { class: 'bv' }, valNodes),
+      h('div', { class: 'tr' }, h('div', { class: 'fl ' + klass, style: `width:${Math.max(0, Math.min(100, fillPct))}%` })));
+    const scoreVal = (n) => [String(n), h('span', { text: '/100' })];
+    t.heroBars.replaceChildren(
+      q ? bar('Quality', scoreVal(q.score), q.score, cls(q.score)) : bar('Quality', ['Unknown'], 0, 'vh-fl-warn'),
+      hl ? bar('Financial health', scoreVal(hl.score), hl.score, cls(hl.score)) : bar('Financial health', ['Unknown'], 0, 'vh-fl-warn'),
+      fvPct !== null
+        ? bar('Price vs fair value', [`${Math.abs(fvPct)}% ${fvPct >= 0 ? 'above' : 'under'}`], Math.abs(fvPct), fvPct >= 0 ? 'vh-fl-bad' : 'vh-fl-good')
+        : bar('Price vs fair value', ['Unknown'], 0, 'vh-fl-warn'),
+      T ? bar(`Technical · ${T.label}`, scoreVal(T.score), T.score, cls(T.score)) : bar('Technical', [t.data ? 'Not available' : 'Loading…'], 0, 'vh-fl-warn'));
+  }
   function paintGlance() {
     const t = tech;
     if (!t || !t.glance) return;
