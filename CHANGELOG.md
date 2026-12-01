@@ -3,6 +3,12 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 2 December 2026: unseen-data labels on the Tested ideas page
+
+Display only. Every label restates a result already in VALIDATION.md or studies/.
+
+- Each idea carries a label saying whether it was tried on years or periods its rules were not written on, and how that went. Only the all-halal-signals result is positive there; the strength-and-market filter and the scanner ranking score did worse. The summary counts ideas that passed an unseen-data test separately from ideas that passed all the tool's bars (none).
+
 ## 2 December 2026: two more position-size alerts
 
 Alerts only. Nothing is sold or ordered, and no limit changed.
