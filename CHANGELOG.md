@@ -8,6 +8,7 @@ checked is in `VALIDATION.md`.
 Display only. No score, verdict, formula or threshold changed.
 
 - A short card of past-tense sentences written by fixed rules from the filed figures: sales, net income and profit per share over the last years, years of positive free cash flow, share count, debt against cash, and dividend record. No forecasts and no advice.
+
 ## 1 December 2026: terminal look, and the last two accessibility faults
 
 Display only. No score, verdict, formula, threshold, risk limit, Shariah rule or stored record changed. Both same-advice
