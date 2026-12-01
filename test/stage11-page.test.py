@@ -141,6 +141,10 @@ async def main():
         await pg.close()
 
         # ---- 6. your records card and the storage message
+        # stub the storage API so the wording checks do not depend on whether this browser happens to grant
+        # persistence (Chrome on some machines says yes, which drops the "only safe copy" line); the accepted
+        # and unsupported cases get their own contexts below
+        await ctx.add_init_script("(() => { const s = { persisted: async () => false, persist: async () => false }; Object.defineProperty(navigator, 'storage', { value: s, configurable: true }); })()")
         pg, errs = await page_with(ctx, base, fresh, {}, '&p=dashboard')
         t = await pg.evaluate("document.querySelector('.rec-box').innerText.replace(/\\s+/g, ' ')")
         check('Nothing is recorded yet' in t, 'records card: says so when nothing is recorded')
