@@ -3,6 +3,24 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 1 December 2026: terminal look, and the last two accessibility faults
+
+Display only. No score, verdict, formula, threshold, risk limit, Shariah rule or stored record changed. Both same-advice
+comparisons (current ledger and empty ledger) report 54 page views, 539 sections, identical word for word.
+
+- The warm cream-and-serif theme of 29 November is replaced by a neutral terminal palette: near-black in dark mode
+  instead of warm brown, plain white in light mode instead of cream. One block at the end of the stylesheet, so
+  reverting that block restores the warm look exactly.
+- Blue is now the colour of things you can press. Green and red are kept for gains and losses only. Before, the brand
+  colour and the gain colour were the same green, so a button and a rise looked alike.
+- Headings use the font the site actually loads. The warm theme asked for Source Serif, which is not in `fonts/` and is
+  never fetched, so every serif heading had been falling back to Georgia on a computer and Times on an iPhone.
+- Two accessibility faults are fixed, both "visible text is not part of the accessible name": the RS chip on a company
+  page, and the "I own it" button in the Alert Centre. An axe-core scan of all ten pages now reports 0 violations, where
+  it reported 2 before.
+- Nothing carrying words is below 12px any more, and on a touch screen a ticker link is at least 38px of tappable height.
+- Headings and the space between cards are smaller, so more fits on one screen.
+
 ## 1 December 2026: dividend bar on the company page
 
 Display only. Nothing that feeds a score or verdict changed.

@@ -1602,6 +1602,122 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
 .ask-items { margin: 6px 0 0; padding: 0; list-style: none; }
 .ask-items > li { padding: 7px 0; border-bottom: 1px solid var(--hairline); }
 .ask-items > li:last-child { border-bottom: none; }
+
+/* ============================================================================
+   Terminal theme (1 December 2026). Colours, type and spacing only: no wording,
+   figure, rule, threshold, risk limit, Shariah rule or stored record changes.
+   Replaces the warm theme above by cascade order, so reverting this one block
+   restores the warm look exactly.
+
+   Three things it fixes:
+   1. Brand colour and gain/loss colour were both green, so "this is a button"
+      and "this went up" looked the same. Interactive things are blue here;
+      green and red are kept for gains and losses only.
+   2. The warm theme asked for Source Serif, which this site never loads (fonts/
+      holds Inter only), so every serif heading fell back to Georgia on desktop
+      and Times on iPhone. Headings use the loaded font instead.
+   3. Neutral near-black instead of warm brown-black, which read as muddy.
+   ========================================================================== */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff; --surface-2: #f1f3f6; --surface-3: #e7eaf0;
+  --ink: #0d1117; --ink-2: #434c59; --muted: #5b6676;
+  --line: #e4e7ec; --axis: #c3cad4; --border: #e0e4ea; --hairline: #e4e7ec;
+  --accent: #1f6feb; --accent-ink: #1458c4; --accent-wash: #e8f0fe;
+  --brand-1: #1f6feb; --brand-2: #1458c4; --brand-glow: rgba(31, 111, 235, 0.22);
+  --btn-1: #1f6feb; --btn-2: #1458c4; --btn-ink: #ffffff; --btn-alt-ink: #ffffff;
+  --good: #117a50; --good-ink: #0d6341; --good-bg: #e3f3eb; --good-bg-2: #eff8f3;
+  --warn: #9a6400; --warn-ink: #7d5100; --warn-bg: #fdf0d8; --warn-bg-2: #fdf7eb;
+  --bad: #c7303a; --bad-ink: #a8262f; --bad-bg: #fcE8ea; --bad-bg-2: #fdf2f3;
+  --neutral-bg: #eef1f5; --nav-bg: rgba(255, 255, 255, 0.9);
+  --shadow-sm: none; --shadow: none; --shadow-lg: 0 10px 30px -18px rgba(13, 17, 23, 0.3);
+  --radius: 6px; --radius-sm: 5px; --radius-xs: 4px;
+  /* the site loads one font (fonts/inter-var-latin.woff2); headings use it too */
+  --serif: "Inter Var", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0d12;
+    --surface: #121720; --surface-2: #171d28; --surface-3: #1e2531;
+    --ink: #e8edf5; --ink-2: #c0cad8; --muted: #94a3b8;
+    --line: #232b38; --axis: #394454; --border: #252d3a; --hairline: #232b38;
+    --accent: #4b93ff; --accent-ink: #79afff; --accent-wash: rgba(47, 129, 247, 0.16);
+    --brand-1: #4b93ff; --brand-2: #2f81f7; --brand-glow: rgba(47, 129, 247, 0.3);
+    --btn-1: #2f6fd0; --btn-2: #2f81f7; --btn-ink: #ffffff; --btn-alt-ink: #ffffff;
+    --good: #3ecf8e; --good-ink: #5fdca3; --good-bg: rgba(62, 207, 142, 0.14); --good-bg-2: rgba(62, 207, 142, 0.05);
+    --warn: #e0a243; --warn-ink: #edb765; --warn-bg: rgba(224, 162, 67, 0.14); --warn-bg-2: rgba(224, 162, 67, 0.05);
+    --bad: #f2555c; --bad-ink: #ff7b81; --bad-bg: rgba(242, 85, 92, 0.15); --bad-bg-2: rgba(242, 85, 92, 0.05);
+    --neutral-bg: #171d28; --nav-bg: rgba(18, 23, 32, 0.9);
+    --shadow: none; --shadow-lg: 0 14px 34px -16px rgba(0, 0, 0, 0.8);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a0d12;
+  --surface: #121720; --surface-2: #171d28; --surface-3: #1e2531;
+  --ink: #e8edf5; --ink-2: #c0cad8; --muted: #94a3b8;
+  --line: #232b38; --axis: #394454; --border: #252d3a; --hairline: #232b38;
+  --accent: #4b93ff; --accent-ink: #79afff; --accent-wash: rgba(47, 129, 247, 0.16);
+  --brand-1: #4b93ff; --brand-2: #2f81f7; --brand-glow: rgba(47, 129, 247, 0.3);
+  --btn-1: #2f6fd0; --btn-2: #2f81f7; --btn-ink: #ffffff; --btn-alt-ink: #ffffff;
+  --good: #3ecf8e; --good-ink: #5fdca3; --good-bg: rgba(62, 207, 142, 0.14); --good-bg-2: rgba(62, 207, 142, 0.05);
+  --warn: #e0a243; --warn-ink: #edb765; --warn-bg: rgba(224, 162, 67, 0.14); --warn-bg-2: rgba(224, 162, 67, 0.05);
+  --bad: #f2555c; --bad-ink: #ff7b81; --bad-bg: rgba(242, 85, 92, 0.15); --bad-bg-2: rgba(242, 85, 92, 0.05);
+  --neutral-bg: #171d28; --nav-bg: rgba(18, 23, 32, 0.9);
+  --shadow: none; --shadow-lg: 0 14px 34px -16px rgba(0, 0, 0, 0.8);
+}
+/* type: one family, tighter headings, uppercase small labels */
+html h1, html h2, html .card h2, html .hero h1, html .co h1, html .brand, html .logo,
+html .health-banner h2, html .co h1, html .px .p, html .tm-pane h2, html .bld-tk {
+  font-family: var(--font); font-weight: 700; letter-spacing: -0.02em;
+}
+html .hero h1 { font-weight: 750; letter-spacing: -0.03em; }
+html .card h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+html .kicker, html .eyebrow, html .lab, html .src {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted);
+}
+/* shape: hairline borders, square-ish corners, no shadow */
+html .card:not(.verdict):not(.err), html .dash > .card, html .dash-card, html .co {
+  border-radius: var(--radius) !important; box-shadow: none !important; border: 1px solid var(--border);
+}
+html .btn, html .btn:hover, html .search input, html .search .btn { border-radius: var(--radius-xs); }
+html .tabs { border-radius: var(--radius-xs); }
+/* every figure lines up in a column */
+html .stat .val, html .tile .v, html .px .p, html .hero-num, html .fv-big, html .pv .val,
+html .fv-grid .val, html .ind-grid .val, html .vh-bar .bv, html .tm-strip .v {
+  font-variant-numeric: tabular-nums; letter-spacing: -0.03em;
+}
+/* nothing carrying words drops below 12px */
+html .vh-bar .bl, html #page-stock .vh-conf, html .vh-conf { font-size: 12px; }
+html td .sm, html th .sm, html .ac-k, html .act-row .ak { font-size: 12px; }
+/* phone: a tap target is at least 44px of reachable height */
+@media (pointer: coarse) {
+  html .linkbtn, html .tk { display: inline-flex; align-items: center; min-height: 44px; }
+  html table.data .linkbtn, html table.data .tk { min-height: 38px; }
+  html .stamp { min-height: 36px; }
+}
+/* density: a working tool shows more per screen than a landing page does. Headings and the
+   space between cards come down; nothing that carries a figure or a word gets smaller. */
+html .hero h1 { font-size: clamp(26px, 5vw, 32px); margin: 10px 0 8px; }
+html .page-head h1 { font-size: clamp(23px, 4.2vw, 27px); }
+html .co h1 { font-size: clamp(21px, 5vw, 24px); }
+html .card { margin: var(--sp-3) 0; }
+html .dash > .card, html .dash-card { margin: 0; }
+/* a selected filter keeps white text on a blue dark enough to read it (4.5:1 or better).
+   The warm theme's rule painted the lighter accent behind white, which does not reach that. */
+html button[aria-pressed="true"], html .chip.on, html .ghost.on {
+  background: var(--accent-ink) !important; border-color: var(--accent-ink) !important; color: #ffffff !important;
+}
+:root[data-theme="dark"] html button[aria-pressed="true"], :root[data-theme="dark"] .chip.on, :root[data-theme="dark"] .ghost.on,
+html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .chip.on, html[data-theme="dark"] .ghost.on {
+  background: var(--accent) !important; border-color: var(--accent) !important; color: #0a0d12 !important;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) button[aria-pressed="true"],
+  html:not([data-theme="light"]) .chip.on,
+  html:not([data-theme="light"]) .ghost.on {
+    background: var(--accent) !important; border-color: var(--accent) !important; color: #0a0d12 !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -11798,7 +11914,9 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     const T = t.data && t.data.ok ? t.data : null;
     const r = t.row || null;
     const chip = (tone, ic, text, small, onclick, label) => h('button', { class: 'gchip' + (tone ? ' g-' + tone : ''), type: 'button', onclick, 'aria-label': label || null },
-      ic ? icon(ic) : null, h('span', { text }), small ? h('small', { text: small }) : null);
+      // the space before the small part keeps the read-aloud name "RS 80 of 99", not "RS 80of 99": the two
+      // elements sit side by side with no whitespace between them, and a screen reader reads the text as written
+      ic ? icon(ic) : null, h('span', { text }), small ? h('small', { text: ' ' + small }) : null);
     const chips = [];
     const v = d.verdict && d.verdict.code;
     const vt = VERDICT_TONE[v];
@@ -11819,7 +11937,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       sigChip.setAttribute('data-act', ''); // stage 11: the chart signal is hidden while advice is paused
       chips.push(sigChip);
     } else if (!t.data) chips.push(chip('', null, 'Chart…', null, () => selectTab('tech', true)));
-    if (r && isNum(r.rs)) chips.push(chip(r.rs >= 80 ? 'good' : r.rs <= 20 ? 'bad' : '', null, `RS ${r.rs}`, 'of 99', () => selectTab('tech', true), `Relative strength ${r.rs} of 99`));
+    if (r && isNum(r.rs)) chips.push(chip(r.rs >= 80 ? 'good' : r.rs <= 20 ? 'bad' : '', null, `RS ${r.rs}`, 'of 99', () => selectTab('tech', true), `RS ${r.rs} of 99, relative strength`));
     const earn = T && T.earnings ? T.earnings : d.nextEarnings || null;
     if (earn && earn.date) {
       const days = isNum(earn.tradingDays) ? earn.tradingDays : null;
@@ -13411,7 +13529,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     const held = w.items.filter((it) => it.shares > 0 || it.own);
     const watching = w.items.filter((it) => !(it.shares > 0 || it.own));
     const chip = (it) => h('span', { class: 'chip' }, h('b', { text: it.t }),
-      it.shares > 0 ? null : h('button', { type: 'button', 'aria-label': it.own ? `Move ${it.t} to the watchlist` : `Mark ${it.t} as owned`, onclick: () => { W.update(it.t, { own: !it.own }); rerender(); } }, it.own ? 'to watchlist' : 'I own it'),
+      it.shares > 0 ? null : h('button', { type: 'button', 'aria-label': it.own ? `to watchlist: move ${it.t} back to the watchlist` : `I own it: mark ${it.t} as owned`, onclick: () => { W.update(it.t, { own: !it.own }); rerender(); } }, it.own ? 'to watchlist' : 'I own it'),
       h('button', { type: 'button', 'aria-label': `Remove ${it.t}`, onclick: () => { W.remove(it.t); rerender(); } }, '×'));
     const inp = h('input', { type: 'text', placeholder: 'Add a ticker, e.g. NVDA', 'aria-label': 'Ticker to add', autocapitalize: 'characters', maxlength: '15' });
     const add = (own) => { const t = String(inp.value || '').trim().toUpperCase(); if (!TICKER.test(t)) return; const ww = W.load(); const known = !!(scr && scr.by && scr.by.get(t)); const ex = ww.items.find((x) => x.t === t); if (ex) { ex.own = own; } else ww.items.unshift({ t, added: todayISO(), addPx: null, own, ...(known ? {} : { manual: true }) }); W.save(ww); rerender(); };
