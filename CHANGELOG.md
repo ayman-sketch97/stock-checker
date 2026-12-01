@@ -3,6 +3,12 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 2 December 2026: "Tested ideas" page
+
+Display only. Nothing computed on the page and no rule changed.
+
+- A page under Journal listing every idea the tool has tested on past prices (pullback, breakout, range and reversal setups, all halal signals, the strength-and-market filter, the scanner ranking score, five ways to build the long-term list, the Treasury-linked discount rate, and the live swing test), with what was tested, what happened, and why it failed or survived. Every figure is copied from VALIDATION.md or studies/.
+
 ## 2 December 2026: scanner: optional "tested mix" filter
 
 Display only. Off by default. No scanner rule, weight or threshold changed.

@@ -201,7 +201,7 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
   /* desktop: a 1120px column; reading pages stay at 820px and centred, list pages and the dashboard use the full width */
   .wrap { max-width: var(--wrap-wide); }
   .wrap > #page-record, .wrap > #page-journal, .wrap > #page-advisor,
-  .wrap > #page-shariah, .wrap > #page-thesis, .wrap > #page-pfledger, .wrap > #how,
+  .wrap > #page-shariah, .wrap > #page-thesis, .wrap > #page-pfledger, .wrap > #page-strategies, .wrap > #how,
   .wrap > #healthBanner, .wrap > #dataStatus.ds-narrow { max-width: var(--wrap); margin-inline: auto; }
 }
 header.top {
@@ -1013,6 +1013,13 @@ body { background: var(--bg); isolation: isolate; }
 .tp-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
 .tp-links a { text-decoration: none; }
 .tp-same { font-size: 12.5px; color: var(--muted); }
+.strat-sum { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 6px 0 0; font-size: 14px; }
+.strat-sum b { font-variant-numeric: tabular-nums; }
+.strat-card .strat-row { margin: 10px 0 0; font-size: 14px; line-height: 1.5; }
+.strat-card .strat-row b { display: block; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.strat-card .strat-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.strat-card h2 { margin: 0; }
+.strat-card .strat-src { font-size: 12px; color: var(--muted); margin-top: 10px; }
 .plainh { margin: 8px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
 .plainh li { margin: 4px 0; }
 .vh-bars.vh5 { grid-template-columns: repeat(5, 1fr); }
@@ -1785,6 +1792,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
   <section id="page-advisor" role="main" tabindex="-1" aria-label="Portfolio advisor" hidden></section>
   <section id="page-shariah" role="main" tabindex="-1" aria-label="Shariah ledger" hidden></section>
   <section id="page-thesis" role="main" tabindex="-1" aria-label="Thesis and decisions" hidden></section>
+  <section id="page-strategies" role="main" tabindex="-1" aria-label="Tested ideas" hidden></section>
   <section id="page-pfledger" role="main" tabindex="-1" aria-label="Portfolio ledger" hidden></section>
   <section id="page-builder" role="main" tabindex="-1" aria-label="Portfolio builder" hidden></section>
   <section id="page-ask" role="main" tabindex="-1" aria-label="Ask the tool" hidden></section>
@@ -10206,6 +10214,78 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
     return svg;
   }
 
+
+  // Tested ideas: every idea the tool has tested on past data, with what happened. Each entry is written from the repo's own
+  // published results (VALIDATION.md and studies/). Nothing here is computed on the page, nothing is a forecast, and no order is placed.
+  const STRATEGY_LEDGER = [
+    { name: 'Pullback setup', tone: 'bad', verdict: 'No edge after costs',
+      tested: 'Buying a pullback in an uptrend, with a stop and targets. 51,927 trades on 2,017 stocks, Oct 2021 to Oct 2026.',
+      result: 'Average result per trade: -0.002 R at a 0.2% cost, -0.056 R at 0.5%, -0.110 R at 0.8%. A separate check on the chart files (Sep to Oct 2026, one quarter) put pullbacks 1.5% behind the same-day average stock over 20 days.',
+      why: 'Past a trivial cost it loses money. Across all setups together, results followed the market: -0.34 R in 2021 and -0.28 R in 2022 at a 0.5% cost, then +0.12 R in 2024 and 2025.',
+      src: 'VALIDATION.md, Backtest: costs, periods and benchmark; studies/screener-forward-check-2026-11' },
+    { name: 'Breakout setup', tone: 'bad', verdict: 'No edge after costs',
+      tested: 'Buying a close above the 3-month high on strong volume. Same 51,927 trades.',
+      result: '+0.009 R at a 0.2% cost, -0.054 R at 0.5%, -0.118 R at 0.8%. The chart-file check put breakouts 1.1% behind the same-day average.',
+      why: 'It is flat before real-world costs and negative after them.',
+      src: 'VALIDATION.md, Backtest: costs, periods and benchmark; studies/screener-forward-check-2026-11' },
+    { name: 'Range setup', tone: 'bad', verdict: 'No edge at realistic costs',
+      tested: 'Buying near the bottom of a sideways range. Same 51,927 trades.',
+      result: '+0.071 R at a 0.2% cost, -0.005 R at 0.5%, -0.080 R at 0.8%. The chart-file check put it 0.7% behind the average.',
+      why: 'The small gain at the lowest cost disappears as soon as costs are realistic.',
+      src: 'VALIDATION.md, Backtest: costs, periods and benchmark' },
+    { name: 'Reversal setup', tone: 'warn', verdict: 'Positive so far, not proven',
+      tested: 'Buying a turn after a fall. Same 51,927 trades, and the chart-file check.',
+      result: '+0.082 R at a 0.2% cost, +0.051 R at 0.5%, +0.021 R at 0.8%. The chart-file check put reversals 4.2% ahead of the average over 20 days.',
+      why: 'The only setup that stayed positive at every cost level. But it has the fewest trades, the chart-file check covers one quarter in one market, and it has not been tested on years it was not built on. Treat it as a lead, not a result.',
+      src: 'VALIDATION.md, Backtest: costs, periods and benchmark; studies/screener-forward-check-2026-11' },
+    { name: 'All halal signals together', tone: 'warn', verdict: 'Makes money, but timing adds nothing',
+      tested: 'All setups on halal stocks, frozen rules, replayed on years the rules were never written on (Nov 2017 to Oct 2021) and on the years they were (Oct 2021 to Oct 2026).',
+      result: 'Unseen years: +0.284 R a trade after a 0.2% cost. Seen years: +0.083 R. At a 0.8% cost: +0.168 R unseen, -0.028 R seen. Buying the same stocks on a random day and holding as long made more per trade in both periods (before costs: 2.7% against 3.2% unseen, 1.1% against 2.2% seen).',
+      why: 'The gains come from owning stocks in a rising market, not from the entry timing. The portfolio replays did not beat holding the S&P 500 once dividends are counted.',
+      src: 'VALIDATION.md, Backtest out of sample' },
+    { name: 'Halal, strength 70+, market not falling', tone: 'bad', verdict: 'Probably fitted to one period',
+      tested: 'Adding two filters (relative strength 70 or more, and no market downtrend) to the halal signals.',
+      result: 'On the years the filters were chosen on (Oct 2021 to Oct 2026): +0.141 R at a 0.2% cost, +0.090 R at 0.5%, +0.039 R at 0.8%. On the unseen years before: +0.183 R, which is worse than plain halal signals (+0.284 R).',
+      why: 'A filter chosen while looking at the data looks good on that data. On years it never saw it did worse than no filter. It is an optional switch on the scanner, off by default, for that reason.',
+      src: 'VALIDATION.md, Backtest out of sample' },
+    { name: 'Scanner ranking score', tone: 'bad', verdict: 'No measurable edge',
+      tested: 'Does the scanner\u2019s evidence score pick better stocks? Rules written first (PREREGISTERED.md), then 125 dates from Dec 2016 to Oct 2026, the 10 best-ranked stocks each time, bought next open and sold 20 trading days later, 0.30% cost.',
+      result: 'Development period: -0.51% a trade against all stocks. Final out-of-sample period (2025 on): -0.74% a trade. Against random picks from the same listed stocks the gap was -0.09 and -0.03 points, with intervals that include zero. Rank correlation near zero in both.',
+      why: 'The ranking does no better than picking at random among the stocks the scanner already lists. That is why the scanner shows the score as an amount of evidence, not as a forecast.',
+      src: 'studies/screener-validation-2026-11/RESULTS.md' },
+    { name: 'Five other ways to build the long-term list', tone: 'bad', verdict: 'None passed',
+      tested: 'Momentum, quality, quality with momentum, quality with value, and the list limited to rising stocks, each against the average stock one year later. Pass bar set beforehand: t of 2.5 or more in both halves, and a portfolio that beats random picks.',
+      result: 'Momentum came closest (+4.3 points, t 1.7), then quality with momentum (+1.4, t 1.5) and quality with value (+1.4, t 1.0). Quality alone: +0.1 (t 0.1). All failed the bar.',
+      why: 'Each could be luck. The list stays as it was. One later finding (the 15 best-quality stocks, +4.8 points a year) was found by looking after the tests failed, so it counts as a lead to check on new data, not a result.',
+      src: 'VALIDATION.md, section 7, Five other ways to build the list' },
+    { name: 'Treasury-linked discount rate for fair value', tone: 'bad', verdict: 'Failed, study closed',
+      tested: 'Replacing the fixed 8%, 9% and 10% discount rates with a rate linked to the 10-year Treasury yield, across 2,634 companies from Dec 2016 to Nov 2026.',
+      result: 'It failed all six preset conditions. It won 12 of 59 five-year periods, beat random halal stocks in 29% of them (fixed rates: 63%), and its worst fall was 5.7 points deeper.',
+      why: 'The fixed rates did better on the tool\u2019s own bar, so they stay. Closed by the owner on 6 November 2026.',
+      src: 'studies/rate-study-2026-11/RESULTS.md' },
+    { name: 'Real-money test for swing signals', tone: 'warn', verdict: 'Waiting for live data',
+      tested: 'Every filled halal swing trade is followed for 20 trading days and compared with the S&P 500, month by month, after a 0.2% cost.',
+      result: 'Passing needs at least 6 months of results with a 95% lower bound above zero. The first trades reach 20 days in mid-November 2026, so the earliest possible pass is early April 2027.',
+      why: 'Until it passes, swing signals are labelled paper trades everywhere and the Portfolio plan gives swing trading no money.',
+      src: 'VALIDATION.md, The real-money test for swing signals' },
+  ];
+  function renderStrategies() {
+    const el = $('#page-strategies');
+    const head = pageHead('Tested ideas', 'Every idea the tool has tested on past prices, what happened, and why it failed or survived. Written from the published results. Nothing here is a forecast and nothing places an order.');
+    const L = STRATEGY_LEDGER;
+    const n = (t) => L.filter((x) => x.tone === t).length;
+    const sum = h('section', { class: 'card', 'aria-label': 'Summary' }, h('h2', { text: 'Where things stand' }),
+      h('p', { class: 'strat-sum' }, h('span', null, 'Ideas tested ', h('b', { text: String(L.length) })), h('span', null, 'No edge or fitted ', h('b', { text: String(n('bad')) })), h('span', null, 'Unproven or waiting ', h('b', { text: String(n('warn')) })), h('span', null, 'Passed ', h('b', { text: '0' }))),
+      h('p', { class: 'sub', text: 'Three lessons so far. Results follow the market: most good-looking numbers came from stocks rising. A filter chosen while looking at the data fails on data it has not seen. And costs matter: several setups are positive at a 0.2% cost and negative at 0.5%. This is why the site calls swing signals paper trades.' }));
+    const cards = L.map((x) => h('section', { class: 'card strat-card', 'aria-label': x.name },
+      h('div', { class: 'strat-top' }, h('h2', { text: x.name }), tagEl(x.verdict, x.tone)),
+      h('div', { class: 'strat-row' }, h('b', { text: 'What was tested' }), x.tested),
+      h('div', { class: 'strat-row' }, h('b', { text: 'What happened' }), x.result),
+      h('div', { class: 'strat-row' }, h('b', { text: 'Why it matters' }), x.why),
+      h('p', { class: 'strat-src', text: 'Source: ' + x.src })));
+    el.replaceChildren(head, sum, ...cards, h('p', { class: 'note', text: 'Past results on past prices. R is the result in units of the amount risked on a trade. Not advice, and no promise about the future.' }));
+  }
+
   // the ledger's own page
   async function renderPfLedger() {
     const el = $('#page-pfledger');
@@ -10448,14 +10528,14 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
       h('div', { class: 'row-actions' }, h('button', { class: 'btn btn-sm', type: 'button', onclick: () => navigate('pfledger') }, pic.cur.entries.length ? 'Open the ledger' : 'Start the ledger')));
   }
 
-  const PAGES = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask'];
+  const PAGES = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'strategies', 'builder', 'ask'];
   // Secondary pages are reached through a parent section: the parent's tab stays highlighted and a sub-navigation strip
   // above the page links the pages of the group. Page ids and ?p= addresses are unchanged.
-  const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor', builder: 'advisor', ask: 'dashboard' };
+  const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', strategies: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor', builder: 'advisor', ask: 'dashboard' };
   const SUBNAV = {
     dashboard: [['dashboard', 'Overview'], ['ask', 'Ask the tool'], ['alerts', 'Alert Centre']],
     stock: [['stock', 'Search'], ['terminal', 'Terminal'], ['shortlist', 'Shortlist'], ['scanner', 'Swing scanner']],
-    journal: [['journal', 'Paper trades'], ['record', 'Our track record']],
+    journal: [['journal', 'Paper trades'], ['record', 'Our track record'], ['strategies', 'Tested ideas']],
     advisor: [['advisor', 'Portfolio'], ['builder', 'Builder'], ['pfledger', 'Portfolio ledger'], ['thesis', 'Thesis and decisions'], ['shariah', 'Shariah ledger']],
   };
   function renderSubnav(p) {
@@ -10490,6 +10570,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
     else if (p === 'shariah') renderShariah();
     else if (p === 'thesis') renderThesis();
     else if (p === 'pfledger') renderPfLedger();
+    else if (p === 'strategies') renderStrategies();
     else if (p === 'builder') renderBuilder();
     else if (p === 'ask') renderAsk();
     window.scrollTo(0, 0);
@@ -10499,7 +10580,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
   }
   // Stage 11 (accessibility): each page has its own browser title, and moving to a page with the tabs or a button moves the keyboard and
   // screen-reader position to that page (the page container, which stays in place while its content loads).
-  const PAGE_TITLE = { dashboard: 'Dashboard', alerts: 'Alert Centre', stock: 'Search', shortlist: 'Shortlist', terminal: 'Terminal', scanner: 'Swing scanner', watchlist: 'Watchlist', record: 'Track record', journal: 'Journal', advisor: 'Portfolio', shariah: 'Shariah ledger', thesis: 'Thesis and decisions', pfledger: 'Portfolio ledger', builder: 'Portfolio builder', ask: 'Ask the tool' };
+  const PAGE_TITLE = { dashboard: 'Dashboard', alerts: 'Alert Centre', stock: 'Search', shortlist: 'Shortlist', terminal: 'Terminal', scanner: 'Swing scanner', watchlist: 'Watchlist', record: 'Track record', strategies: 'Tested ideas', journal: 'Journal', advisor: 'Portfolio', shariah: 'Shariah ledger', thesis: 'Thesis and decisions', pfledger: 'Portfolio ledger', builder: 'Portfolio builder', ask: 'Ask the tool' };
   function setTitle(p) {
     const co = p === 'stock' && current && !result.hidden ? `${current.ticker} ${current.name || ''}`.trim() : '';
     document.title = `${co || PAGE_TITLE[p] || 'Stock Checker'} · Stock Checker`;
@@ -10531,7 +10612,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
   // One stamp for where the numbers come from and how old they are, in the same words on every page, and one notice when advice is
   // paused. It reads what the pages already use (the nightly screen's price date, the delayed quotes, the nightly health report) and
   // decides nothing: advice is paused only as staleOf() says, as before.
-  const NARROW_PAGES = new Set(['record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask']);
+  const NARROW_PAGES = new Set(['record', 'strategies', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask']);
   const stampEl = (tone, k, v, extra, onclick) => h(onclick ? 'button' : 'span', { class: 'stamp' + (tone === 'late' ? ' s-late' : tone === 'warn' ? ' s-warn' : ''), type: onclick ? 'button' : null, onclick: onclick || null },
     h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: k + ': ' }), v, extra ? ` · ${extra}` : ''));
   const pausedText = (s) => `The nightly update is ${s.missed} trading days late (last full update ${niceDates(s.priceDate)}). Buy, sell and trim suggestions are hidden on every page until the next update. The numbers are shown for reference only.`;
