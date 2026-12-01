@@ -38,7 +38,7 @@ test('the weights add up to 100 and the rules are frozen', () => {
 
 test('the rules and weights are pinned: changing one fails this test until SCAN_VERSION and the docs change with it', () => {
   const h = crypto.createHash('sha256').update(JSON.stringify({ v: S.SCAN_VERSION, rules: S.SCAN_RULES, weights: S.SCAN_WEIGHTS })).digest('hex');
-  assert.equal(h, '70abc833a536b4aa98f81f95e5307a8a29f73d357affb5209abf0dadbbeb0bc2', 'PIN: ' + h);
+  assert.equal(h, '16a7bd4716d8d356386b6eb9c461733eeddd78959cb9f5bbf771cc15f9507a8a', 'PIN: ' + h);
 });
 
 // ---------------------------------------------------------------- Bollinger Bands

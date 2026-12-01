@@ -1898,7 +1898,7 @@ would make the setup wrong.
 - **Data gates (a stock failing any is left out and the reason is recorded).** Shariah screen passed; company data quality
   not insufficient; last price equal to the run's price date; at least 300 daily bars; enough weekly history; price at
   least $5; average daily dollar volume at least $10M; daily range (ATR) at most 8% of price; a complete entry, stop,
-  target and risk/reward; stop no more than 15% below the entry; RSI, EMA 21, SMA 50 and ATR present; earnings calendar
+  target and risk/reward; stop no more than 10% below the entry (15% until scanner version 1.0); RSI, EMA 21, SMA 50 and ATR present; earnings calendar
   readable; no earnings within 7 weekdays. A stock is never listed when a critical piece of data is missing or old.
 - **Ranking.** By evidence score, then by the number of checks met, then alphabetically. Never by a predicted or past
   return. The 11 checks and their weights add to 100:

@@ -3,6 +3,14 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 1 December 2026: swing scanner, tighter maximum stop and a clearer top of the page
+
+- Scanner rules version 1.1: a setup is left out when its stop is more than 10% below the entry (it was 15%). Chosen for a beginner's
+  risk, not tuned to results. Tonight's list would have been 156 setups instead of 193. No other rule or weight changed.
+- The scanner page now opens on the setups that are ready now, and starts with "Top 3 for tomorrow": entry set, stop within 8%,
+  no earnings in 15 days, one per sector. It is a sorted view of the same signals, not a new signal.
+- Every row can show a share count that fits the risk limit on the Portfolio page, capped at 10% of the portfolio per swing trade.
+
 ## 26 November 2026: price-data safety for the nightly build (proposed, not merged)
 
 Data reliability only. No recommendation, formula, threshold, risk limit, Shariah rule or stored record changed.
