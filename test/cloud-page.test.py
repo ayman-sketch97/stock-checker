@@ -47,7 +47,7 @@ async def main():
     base = f'http://127.0.0.1:{httpd.server_address[1]}/'
     fresh = weekday_back(1)
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': 1000, 'height': 1200})
         db, log = {}, []
         await mock_worker(ctx, db, log)

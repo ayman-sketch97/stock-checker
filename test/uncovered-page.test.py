@@ -20,7 +20,7 @@ async def main():
     httpd, tmp = serve()
     base = f'http://127.0.0.1:{httpd.server_address[1]}/'
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': 390, 'height': 844})
         pg, errs = await page_with(ctx, base, weekday_back(1), {}, '&p=stock')
         await pg.fill('#q', 'LWAY')
