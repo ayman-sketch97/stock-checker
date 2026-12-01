@@ -3,6 +3,13 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 1 December 2026: year-on-year change on the company page
+
+Display only. No score, verdict, formula or threshold changed.
+
+- Under the key stats, the latest fiscal year against the year before for sales, net income, free cash flow and profit per share, from the filings
+  the page already shows. A line is left out when last year's figure is zero or negative.
+
 ## 1 December 2026: swing scanner, tighter maximum stop and a clearer top of the page
 
 - Scanner rules version 1.1: a setup is left out when its stop is more than 10% below the entry (it was 15%). Chosen for a beginner's

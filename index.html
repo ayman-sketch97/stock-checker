@@ -3601,6 +3601,15 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     if (isNum(L.low52) && isNum(L.high52)) stats.push(['52 weeks', `${price(L.low52)} – ${price(L.high52)}`]);
     if (d.dividends && d.dividends.pays && isNum(d.dividends.yield)) stats.push(['Dividend yield', pct(d.dividends.yield, 1)]);
     if (stats.length) kids.push(h('div', { class: 'vh-stats' }, stats.map(([k, v]) => h('span', { class: 'vh-stat' }, k, h('b', { text: v })))));
+    // latest fiscal year against the year before, from the filings history the page already loads (no estimates)
+    const yh = (d.history || []).filter((r) => r && isNum(r.year)).sort((a, b) => a.year - b.year);
+    if (yh.length >= 2) {
+      const cur = yh[yh.length - 1], prev = yh[yh.length - 2];
+      const yoy = [['Sales', 'revenue', bigMoney], ['Net income', 'netIncome', bigMoney], ['Free cash flow', 'fcf', bigMoney], ['Profit per share', 'eps', (x) => '$' + x.toFixed(2)]]
+        .filter(([, k]) => isNum(cur[k]) && isNum(prev[k]) && prev[k] > 0)
+        .map(([lab, k, fmt]) => { const c = cur[k] / prev[k] - 1; return h('span', { class: 'vh-stat' }, lab, h('b', { text: fmt(cur[k]) }), ' ', h('b', { class: c >= 0 ? 'up' : 'down', text: pctS(c, 1) })); });
+      if (yoy.length) kids.push(h('div', { class: 'vh-stats vh-yoy', 'aria-label': `Fiscal ${cur.year} against ${prev.year}` }, h('span', { class: 'vh-stat' }, `FY${cur.year} vs ${prev.year}`), yoy));
+    }
     t.spark.replaceChildren(...kids);
     t.spark.hidden = false;
     // 1D / 7D / 1Y returns from the same daily closes
