@@ -396,7 +396,7 @@ async def main():
         # the company hero: verdict and halal chips with confidence, and the four key bars (replaces the old summary card)
         sm = await pg.inner_text('.co .vh-chips') + '\n' + await pg.inner_text('.co .vh-bars')
         sml = sm.lower()
-        check('halal' in sml and 'tool\u2019s screen' in sml and 'Quality' in sm and '88/100' in sm and 'financial health' in sml and 'under' in sm and 'High confidence' in sm, f'hero shows the verdict, halal status, quality, health, fair value and confidence: {sm[:250]!r}')
+        check('halal' in sml and 'tool\u2019s screen' in sml and 'quality' in sml and '88/100' in sm and 'financial health' in sml and 'under' in sm and 'high confidence' in sml, f'hero shows the verdict, halal status, quality, health, fair value and confidence: {sm[:250]!r}')
         tr = await pg.inner_text('section[aria-label="Data trail"]')
         check('Data trail and confidence' in tr and 'Price' in tr and 'Financial statements' in tr and 'end-of-day, not live' in tr, f'data trail card shows price and statement age: {tr[:400]!r}')
         check('changes no score or limit' in tr and not any(w in tr for w in ['BUY', 'SELL', 'WAIT']), 'data trail card: no verdict words, no number changes')

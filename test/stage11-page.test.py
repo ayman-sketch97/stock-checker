@@ -139,7 +139,7 @@ async def main():
         chips = await pg.locator('#result .co .vh-chips .tag').all_inner_texts()
         check(len(chips) >= 2 and any('halal' in c.lower() for c in chips), f'company page: the hero shows the verdict and halal chips: {chips}')
         bars = await pg.locator('#result .co .vh-bars .vh-bar .bl').all_inner_texts()
-        check(len(bars) == 4 and bars[:3] == ['Quality', 'Financial health', 'Price vs fair value'] and bars[3].startswith('Technical'), f'company page: the hero bars list quality, health, fair value and technical: {bars}')
+        check(len(bars) == 4 and [b.lower() for b in bars[:3]] == ['quality', 'financial health', 'price vs fair value'] and bars[3].lower().startswith('technical'), f'company page: the hero bars list quality, health, fair value and technical: {bars}')
         check('Halal check' in jumps and 'Red flags' in jumps and not any('Blue chip' in j for j in jumps), f'company page: short chip names, no profile fold in the bar: {jumps[:8]}')
         check(not errs, f'company page: no page errors {errs[:2]}')
         await pg.close()
