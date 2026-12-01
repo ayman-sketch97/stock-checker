@@ -11458,7 +11458,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
       sel('Evidence', [[0, 'Any evidence'], [55, 'Moderate or strong (55+)'], [75, 'Strong (75+)']], st.min, (v) => { st.min = Number(v); save(); paint(true); }),
       h('label', { class: 'chk' }, zoyaChk, 'Only with a current Zoya check'),
       h('label', { class: 'chk' }, mixChk, 'Tested mix: strength 70+, market not falling'),
-      h('p', { class: 'note mix-note', text: 'The scanner only lists companies that pass the tool\u2019s halal screen. In the published backtest (51,927 trades, Oct 2021 to Oct 2026), single setups such as pullback and breakout showed no edge after costs. Halal companies with relative strength of 70 or more, taken when the market was not falling, were the best mix tested: still positive at a 0.5% cost, but by a small margin (+0.09 R a trade, and only +0.04 at a 0.8% cost). Off by default. A past result, not a promise.' }));
+      h('p', { class: 'note mix-note', text: 'The scanner only lists companies that pass the tool\u2019s halal screen. In the published backtest (51,927 trades, Oct 2021 to Oct 2026), single setups such as pullback and breakout showed no edge after costs. Halal companies with relative strength of 70 or more, taken when the market was not falling, did best in that period (+0.09 R a trade at a 0.5% cost, +0.04 at 0.8%). But this mix was chosen while looking at that period, and on the earlier years it never saw it did worse than plain halal signals (+0.18 R against +0.28 R at a 0.2% cost). So it is probably fitted to that period. Off by default. A past result, not a promise.' }));
     function paint(reset) {
       if (reset) shown = 25;
       let rows = stale ? [] : sc.rows;
