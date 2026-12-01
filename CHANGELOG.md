@@ -3,6 +3,12 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 1 December 2026: "In plain words" card on the company page
+
+Display only. No score, verdict, formula or threshold changed.
+
+- A short card of past-tense sentences written by fixed rules from the filed figures: sales, net income and profit per share over the last years, years of positive free cash flow, share count, debt against cash, and dividend record. No forecasts and no advice.
+
 ## 1 December 2026: dividend bar on the company page
 
 Display only. Nothing that feeds a score or verdict changed.

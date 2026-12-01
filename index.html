@@ -1009,6 +1009,8 @@ body { background: var(--bg); isolation: isolate; }
 .vh-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 .vh-stat { font-size: 12.5px; color: var(--muted); }
 .vh-stat b { color: var(--ink); font-weight: 650; margin-left: 4px; }
+.plainh { margin: 8px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+.plainh li { margin: 4px 0; }
 .vh-bars.vh5 { grid-template-columns: repeat(5, 1fr); }
 @media (max-width: 640px) { .vh-bars, .vh-bars.vh5 { grid-template-columns: 1fr 1fr; gap: 12px; } .vh-bars.vh5 .vh-bar:nth-child(5) { grid-column: 1 / -1; } .vh-conf { margin-left: 0; } }
 .wrap:has(#page-stock:not([hidden])) > #dataStatus .stamp { border: none; background: none; padding: 1px 0; box-shadow: none; }
@@ -2624,6 +2626,45 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       h('ul', { class: 'pf-rules' }, P.map((x) => h('li', null, h('b', { text: x.tag + ': ' }), h('span', { text: x.rule })))),
       h('p', { class: 'note', text: 'A description of the company’s profile from fixed rules on the tool’s own numbers. Not advice and not a score. Tap to see each rule.' }));
   }
+  // The last years in plain words: sentences built only from the filed figures the page already holds. Past tense, no forecast, no advice.
+  function plainHistoryLines(d) {
+    const hs = (d.history || []).filter((r) => r && isNum(r.year)).sort((a, b) => a.year - b.year).slice(-6);
+    if (hs.length < 3) return [];
+    const a = hs[0], z = hs[hs.length - 1], n = z.year - a.year, out = [];
+    const both = (k) => isNum(a[k]) && isNum(z[k]) && a[k] > 0 && z[k] > 0;
+    const move = (k, fmt, what) => {
+      if (!both(k)) return;
+      const tot = z[k] / a[k] - 1, yr = (z[k] / a[k]) ** (1 / n) - 1;
+      out.push(`${what} ${tot >= 0 ? 'grew' : 'fell'} from ${fmt(a[k])} in ${a.year} to ${fmt(z[k])} in ${z.year}, ${tot >= 0 ? 'up' : 'down'} ${pct(Math.abs(tot), 0)} (${pct(Math.abs(yr), 1)} a year).`);
+    };
+    move('revenue', bigMoney, 'Sales');
+    move('netIncome', bigMoney, 'Net income');
+    move('eps', (x) => '$' + x.toFixed(2), 'Profit per share');
+    const fc = hs.filter((r) => isNum(r.fcf));
+    if (fc.length >= 3) { const pos = fc.filter((r) => r.fcf > 0).length; out.push(`Free cash flow was positive in ${pos} of the last ${fc.length} years.`); }
+    if (both('shares')) {
+      const c = z.shares / a.shares - 1;
+      if (Math.abs(c) >= 0.01) out.push(`The number of shares ${c < 0 ? 'fell' : 'rose'} ${pct(Math.abs(c), 1)} between ${a.year} and ${z.year}.`);
+      else out.push(`The number of shares stayed about the same between ${a.year} and ${z.year}.`);
+    }
+    if (isNum(a.debt) && isNum(z.debt)) out.push(`Debt went from ${bigMoney(a.debt)} to ${bigMoney(z.debt)}; at the end of ${z.year} cash and investments were ${bigMoney((isNum(z.cash) ? z.cash : 0) + (isNum(z.investments) ? z.investments : 0))}.`);
+    const dh = d.dividends && d.dividends.pays && Array.isArray(d.dividends.history) ? d.dividends.history.filter((r) => isNum(r.perShare) && r.perShare > 0).sort((p, q) => p.year - q.year) : [];
+    if (dh.length >= 3) {
+      let up = 0, cut = 0;
+      for (let i = 1; i < dh.length; i++) { if (dh[i].perShare > dh[i - 1].perShare * 1.001) up++; else if (dh[i].perShare < dh[i - 1].perShare * 0.999) cut++; }
+      out.push(`It paid a dividend in each of the ${dh.length} years on record, raised it in ${up} of ${dh.length - 1} years and cut it in ${cut}.`);
+    }
+    return out;
+  }
+  function plainHistoryCard(d) {
+    if (isUnreliable(d)) return null;
+    const lines = plainHistoryLines(d);
+    if (!lines.length) return null;
+    return h('section', { class: 'card', 'aria-label': 'In plain words' }, h('h2', { text: 'In plain words' }),
+      h('p', { class: 'sub', text: 'What the filings say happened over the last years. Past figures only.' }),
+      h('ul', { class: 'plainh' }, lines.map((t) => h('li', { text: t }))),
+      h('p', { class: 'note', text: 'Written by fixed rules from the same filed numbers shown below. They say nothing about what happens next.' }));
+  }
   function caseCard(d) {
     if (isUnreliable(d)) return h('section', { class: 'card', 'aria-label': 'Case for and against' }, h('h2', { text: 'Case for and against' }), h('p', { class: 'sub', text: 'The data check failed for this company, so no case is shown. Not a call to buy or sell.' }));
     const c = caseOf(d);
@@ -2782,6 +2823,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       (tech.spark = h('div', { class: 'spark', hidden: true }))));
     const caseC = caseCard(d);
     result.append(caseC);
+    { const ph = plainHistoryCard(d); if (ph) result.append(ph); }
     { const rf = redflagCard(d); if (rf) result.append(rf); }
     if (HAS_SITE) result.append(peerCard(d));
     result.append(firstView(d));
@@ -2933,7 +2975,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
 
   // the shortcuts row of the company page: one short button per visible section of the page and of the tab on screen
   const JUMP_SHORT = {
-    'At a glance summary': 'At a glance', 'Case for and against': 'Case for/against', 'Accounting red flags': 'Red flags',
+    'At a glance summary': 'At a glance', 'Case for and against': 'Case for/against', 'In plain words': 'In plain words', 'Accounting red flags': 'Red flags',
     'Compared with peers': 'Peers', 'Assessment and eligibility': 'Eligibility', 'What to do now': 'What to do',
     'Your thesis': 'Thesis', 'Investment report': 'Report', 'Rules-based verdict': 'Verdict rules',
     'Shariah screen': 'Halal check', 'Price vs. fair value': 'Fair value', 'Long-term entry and exit': 'Long-term plan',
