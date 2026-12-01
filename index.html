@@ -1169,6 +1169,16 @@ body { letter-spacing: -0.003em; }
 .db-chip.dbc-good { background: var(--good-bg); color: var(--good-ink); }
 .db-chip.dbc-warn { background: var(--warn-bg); color: var(--warn-ink); }
 .db-chip.dbc-bad { background: var(--bad-bg); color: var(--bad-ink); }
+.db-strip { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hairline); display: grid; gap: 7px 14px; }
+.db-sr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.db-sk { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); flex: none; }
+.db-sv { font-size: 13px; font-weight: 600; text-align: right; min-width: 0; }
+.db-ss { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.db-sq { border: 1px solid var(--hairline); background: transparent; color: var(--muted); width: 18px; height: 18px; border-radius: 50%; font-size: 11px; line-height: 1; margin-left: 6px; padding: 0; cursor: pointer; vertical-align: 1px; flex: none; }
+.db-sq:hover, .db-sq:focus-visible { color: var(--ink); border-color: var(--muted); }
+.db-risk { display: block; font-size: 12.5px; line-height: 1.45; }
+.db-risk .db-sk { margin-right: 6px; }
+.db-rv { color: var(--ink-2); }
 .db-good { border-left-color: var(--good); background: linear-gradient(100deg, var(--good-bg), var(--surface) 60%); } .db-good .db-ic { background: var(--good-bg-2); color: var(--good-ink); } .db-good .db-t { color: var(--good-ink); }
 .db-warn { border-left-color: var(--warn); background: linear-gradient(100deg, var(--warn-bg), var(--surface) 60%); } .db-warn .db-ic { background: var(--warn-bg-2); color: var(--warn-ink); } .db-warn .db-t { color: var(--warn-ink); }
 .db-bad { border-left-color: var(--bad); background: linear-gradient(100deg, var(--bad-bg), var(--surface) 60%); } .db-bad .db-ic { background: var(--bad-bg-2); color: var(--bad-ink); } .db-bad .db-t { color: var(--bad-ink); }
@@ -2248,16 +2258,85 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       ic = tone === 'good' ? 'good' : tone === 'bad' ? 'bad' : tone === 'warn' ? 'ok' : 'na';
     }
     const halal = sh === 'fail' ? ['bad', 'Not halal (tool\u2019s screen)'] : unrel ? ['warn', 'Halal status unverified: confirm on Zoya or Musaffa'] : sh === 'pass' ? ['good', 'Likely halal, not confirmed: check Zoya or Musaffa'] : ['warn', 'Halal status needs checking'];
-    return h('section', { class: 'dbanner db-' + tone, 'aria-label': 'Bottom line' },
+    return h('section', { class: 'dbanner db-' + tone, 'aria-label': 'Verdict', 'data-ticker': d.ticker || '' },
       h('div', { class: 'db-ic' }, icon(ic)),
       h('div', { class: 'db-body' },
-        h('div', { class: 'db-k', text: 'Bottom line' }),
+        h('div', { class: 'db-k', text: 'Verdict' }),
         h('div', { class: 'db-t', text: title }),
         text ? h('p', { class: 'db-p', text }) : null,
         !unrel && debtAssumption(d) ? h('p', { class: 'db-note', role: 'note', text: 'Debt assumption. ' + debtAssumption(d) }) : null,
         h('div', { class: 'db-chips' },
           h('span', { class: 'db-chip dbc-' + halal[0], text: halal[1] }),
-          unrel ? h('span', { class: 'db-chip dbc-warn', text: 'Data check failed' }) : (d.dataQuality && d.dataQuality.level === 'limited' ? h('span', { class: 'db-chip dbc-warn', text: 'Data limited' }) : null))));
+          unrel ? h('span', { class: 'db-chip dbc-warn', text: 'Data check failed' }) : (d.dataQuality && d.dataQuality.level === 'limited' ? h('span', { class: 'db-chip dbc-warn', text: 'Data limited' }) : null)),
+        bannerStrip(d, unrel)));
+  }
+  // the verdict strip: the key assessments in one glance, each with a "?" that jumps to the section explaining it.
+  // Every value is one the page already shows elsewhere; nothing here recalculates anything.
+  function bannerStrip(d, unrel) {
+    const L = d.labels || {};
+    const qBtn = (kind, label) => h('button', { class: 'db-sq', type: 'button', 'aria-label': 'Why: ' + label + '. Jump to the details.', title: 'Why? Jump to the details', onclick: () => stripJump(kind) }, '?');
+    const row = (kind, label, val, sub, attrs) => h('div', Object.assign({ class: 'db-sr', 'data-strip': kind }, attrs || {}),
+      h('span', { class: 'db-sk', text: label }),
+      h('span', { class: 'db-sv' }, h('span', { text: val }), sub ? h('span', { class: 'db-ss', text: ' \u00b7 ' + sub }) : null, qBtn(kind, label)));
+    const q = L.quality && isNum(L.quality.score) ? L.quality : null;
+    const hl = L.health && isNum(L.health.score) ? L.health : null;
+    const f = d.fairValue;
+    const fv = !unrel && f && isNum(f.base) && f.base > 0 && isNum(d.price)
+      ? (d.price <= f.base ? `${pct(1 - d.price / f.base, 0)} under` : `${pct(d.price / f.base - 1, 0)} above`) : null;
+    const dq = d.dataQuality && d.dataQuality.label ? d.dataQuality.label.replace(/ in the data$/, '') : null;
+    const risk = tech && tech.d && tech.d.ticker === d.ticker && tech.riskText ? tech.riskText : '';
+    return h('div', { class: 'db-strip' },
+      row('quality', 'Business quality', unrel || !q ? 'Unknown' : `${q.score}/100`, unrel || !q || !q.label ? '' : q.label),
+      row('health', 'Financial health', unrel || !hl ? 'Unknown' : `${hl.score}/100`, unrel || !hl || !hl.label ? '' : hl.label),
+      row('valuation', 'Valuation', fv || 'Unknown', fv ? 'estimate' : ''),
+      row('tech', 'Technical setup', 'Loading\u2026', '', { 'data-act': '' }),
+      row('data', 'Data reliability', dq || 'Unknown', ''),
+      h('div', { class: 'db-sr db-risk', 'data-strip': 'risk', hidden: !risk },
+        h('span', null, h('span', { class: 'db-sk', text: 'Main risk' }), qBtn('risk', 'Main risk')),
+        h('span', { class: 'db-rv', text: risk })));
+  }
+  function stripJump(kind) {
+    const go = (el) => { if (!el) return; const rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; el.scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'start' }); if (el.tagName === 'DETAILS') el.open = true; };
+    if (kind === 'tech') { selectTab('tech', true); setTimeout(() => go(document.querySelector('#panel-tech section.card')), 80); return; }
+    selectTab('fund', true);
+    setTimeout(() => {
+      let el = null;
+      if (kind === 'quality' || kind === 'health' || kind === 'valuation') {
+        const name = { quality: 'Quality', health: 'Balance sheet', valuation: 'Valuation' }[kind];
+        el = [...document.querySelectorAll('#panel-fund details.sec')].find((dt) => { const st = dt.querySelector('summary .st'); return st && st.textContent === name; }) || null;
+      } else if (kind === 'risk') {
+        el = document.querySelector('#panel-fund section[aria-label="Accounting red flags"]');
+      } else if (kind === 'data') {
+        el = document.querySelector('#panel-fund section[aria-label="Data trail"]');
+      }
+      go(el);
+    }, 80);
+  }
+  function paintStripTech(t, T) {
+    const el = t.banner && t.banner.isConnected ? t.banner.querySelector('[data-strip="tech"] .db-sv') : null;
+    if (!el) return;
+    const v = el.querySelector('span');
+    if (!v) return;
+    if (!T) { v.textContent = t.data ? 'No chart analysis' : 'Loading\u2026'; return; }
+    const st = T.setup && T.setup.status;
+    const paperSig = st === 'active' && !swingProven();
+    v.textContent = paperSig ? 'Paper signal' : st === 'active' ? 'Buy signal' : st === 'wait' ? 'Wait' : st === 'watch' ? 'Watch' : 'No trade';
+    const sn = SETUP_NAME[T.setup && T.setup.setup] || '';
+    let ss = el.querySelector('.db-ss');
+    if (!ss && sn) { ss = h('span', { class: 'db-ss' }); el.insertBefore(ss, el.querySelector('.db-sq')); }
+    if (ss) ss.textContent = sn ? ' \u00b7 ' + sn : '';
+  }
+  function paintStripRisk(text, ticker) {
+    if (!ticker) return;
+    if (tech && tech.d && tech.d.ticker === ticker) tech.riskText = text || '';
+    const b = document.querySelector('.dbanner[data-ticker="' + (window.CSS && CSS.escape ? CSS.escape(ticker) : ticker) + '"]');
+    const rowEl = b && b.querySelector('[data-strip="risk"]');
+    if (!rowEl) return;
+    const t2 = text && text.length > 170 ? text.slice(0, 167).replace(/\s\S*$/, '') + '\u2026' : text;
+    if (!t2) { rowEl.hidden = true; return; }
+    rowEl.hidden = false;
+    const rv = rowEl.querySelector('.db-rv');
+    if (rv) rv.textContent = t2;
   }
   function rulesCard(d) {
     const L = d.labels || {};
@@ -2422,13 +2501,16 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     const nullNote = { conv: 'Not meaningful: net profit was not positive over these years.', accruals: 'Not reported in the SEC filings, so unknown.', recGap: 'Receivables or sales not reported in the SEC filings, so unknown.' };
     const fill = (c) => {
       sec.append(h('p', { class: 'sub', text: `Latest filed year ending ${c.fyEnd}. ${c.peerLabel ? 'Peers: ' + c.peerLabel + '.' : ''}` }));
-      sec.append(h('ul', { class: 'alert-list' }, c.checks.map((k) => {
+      const ul = h('ul', { class: 'alert-list' }, c.checks.map((k) => {
         let peerTxt;
         if (k.value == null) peerTxt = k.note || nullNote[k.key];
         else if (k.unusual === null || k.unusual === undefined) peerTxt = 'Too few peers in this run to compare.';
         else peerTxt = k.unusual ? 'Unusual vs peers, read the filing.' : 'In line with peers.';
         return h('li', null, h('span', null, h('b', { text: k.title + ': ' }), k.value == null ? '' : fmt[k.key](k.value) + '. ', peerTxt));
-      })));
+      }));
+      sec.append(ul);
+      // the same first flag leads the verdict strip at the top of the page
+      paintStripRisk((ul.querySelector('li') ? ul.querySelector('li').textContent : '').replace(/\s+/g, ' ').trim(), d.ticker);
       if (c.benford) sec.append(h('p', { class: 'note', text: c.benford.note }));
       sec.append(h('p', { class: 'note', text: 'Fixed checks from the company’s annual SEC filings, the same for every company. A flag is a reason to read the filing, not a finding of wrongdoing. Not a call to buy or sell.' }));
     };
@@ -2436,9 +2518,9 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     sec.append(h('p', { class: 'sub', text: 'Loading…' }));
     getJson('data/redflags/' + encodeURIComponent(d.ticker) + '.json').then((c) => {
       sec.querySelector('p.sub') && sec.querySelector('p.sub').remove();
-      if (!c || !c.ok) { sec.append(h('p', { class: 'empty', text: c && c.reason ? c.reason : 'No accounting screen for this company yet.' })); return; }
+      if (!c || !c.ok) { sec.append(h('p', { class: 'empty', text: c && c.reason ? c.reason : 'No accounting screen for this company yet.' })); paintStripRisk('', d.ticker); return; }
       fill(c);
-    }).catch(() => { sec.append(h('p', { class: 'empty', text: 'Could not load this card. Try again later.' })); });
+    }).catch(() => { sec.append(h('p', { class: 'empty', text: 'Could not load this card. Try again later.' })); paintStripRisk('', d.ticker); });
     return sec;
   }
   // Compared with peers: where this company sits among the other companies of its industry (or sector) on the site, using the same
@@ -2550,7 +2632,6 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     if (HAS_SITE) result.append(peerCard(d));
     result.append(firstView(d));
     tech.banner = decisionBanner(d, d.price, null);
-    result.append(tech.banner);
     tech.assess = assessmentCard(d, d.price, null);
     result.append(tech.assess);
     const own = ownRow(d);
@@ -2594,6 +2675,8 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     // company header, and the bar stays in reach while you scroll
     const jumps = h('nav', { class: 'jumps', 'aria-label': 'Sections on this page' });
     result.insertBefore(h('div', { class: 'jumpbar' }, tabs, jumps), sumCard);
+    // the verdict leads the page: directly under the shortcuts, before every other card
+    result.insertBefore(tech.banner, sumCard);
     result.append(fund, techPanel);
     new MutationObserver(() => { clearTimeout(buildJumps.t); buildJumps.t = setTimeout(buildJumps, 120); }).observe(result, { childList: true, subtree: true });
 
@@ -2601,7 +2684,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     fund.append(rulesCard(d));
     // verdict
     const toneIcon = v.tone === 'good' ? 'good' : v.tone === 'bad' ? 'bad' : v.tone === 'warn' ? 'ok' : 'na';
-    fund.append(h('section', { class: `card verdict tone-${v.tone}`, 'aria-label': 'Verdict' },
+    fund.append(h('section', { class: `card verdict tone-${v.tone}`, 'aria-label': 'Verdict in detail' },
       h('div', { class: 'kicker' }, icon(toneIcon, 'Verdict'), 'Verdict'),
       h('div', { class: 'title', text: v.title }),
       h('p', { text: v.summary }),
@@ -6959,7 +7042,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     const halalFail = false;
     if (HAS_SITE && !swingProofDone) loadSwingProof().then(() => paintAction());
     if (HAS_SITE && !SCR_NOW) loadScreen().then((s) => { if (s) paintAction(); });
-    if (t.banner && t.banner.isConnected) { const nb = decisionBanner(d, px, staleOf(SCR_NOW)); t.banner.replaceWith(nb); t.banner = nb; }
+    if (t.banner && t.banner.isConnected) { const nb = decisionBanner(d, px, staleOf(SCR_NOW)); t.banner.replaceWith(nb); t.banner = nb; paintStripTech(t, t.data && t.data.ok ? t.data : null); }
     if (t.assess && t.assess.isConnected) { const na = assessmentCard(d, px, staleOf(SCR_NOW)); t.assess.replaceWith(na); t.assess = na; }
     const rows = [actionRow('Long term (years)', guardBuy(longTermNow(d, px), d, SCR_NOW), () => selectTab('fund', true))];
     const sw = T ? guardBuy(swingNow(T, L, halalFail), d, SCR_NOW) : null;
@@ -11408,6 +11491,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       }));
     }
     t.glance.replaceChildren(...chips);
+    paintStripTech(t, T);
     paintAction();
   }
   function dividendsCard(d) {
