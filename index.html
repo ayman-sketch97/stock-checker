@@ -2540,7 +2540,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
         h('div', { class: 'm', text: isNum(d.marketCap) ? `Market value ${money(d.marketCap)}` : '' })),
       (tech.spark = h('div', { class: 'spark', hidden: true }))));
     { const pe = profileEl(d); if (pe) result.append(pe); }
-    result.append(summaryCard(d));
+    const sumCard = summaryCard(d); result.append(sumCard);
     result.append(caseCard(d));
     { const rf = redflagCard(d); if (rf) result.append(rf); }
     if (HAS_SITE) result.append(peerCard(d));
@@ -2586,9 +2586,10 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       selectTab(next, true);
       document.getElementById('tab-' + next).focus();
     });
-    // stage 11: the Fundamental/Technical switch sits under the header, with a row of shortcuts to the sections, and both stay in reach while you scroll
+    // the Fundamental/Technical switch and a row of shortcuts to the sections sit right under the
+    // company header, and the bar stays in reach while you scroll
     const jumps = h('nav', { class: 'jumps', 'aria-label': 'Sections on this page' });
-    result.insertBefore(h('div', { class: 'jumpbar' }, tabs, jumps), tech.action);
+    result.insertBefore(h('div', { class: 'jumpbar' }, tabs, jumps), sumCard);
     result.append(fund, techPanel);
     new MutationObserver(() => { clearTimeout(buildJumps.t); buildJumps.t = setTimeout(buildJumps, 120); }).observe(result, { childList: true, subtree: true });
 
@@ -2690,7 +2691,16 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     else updateTechTab();
   }
 
-  // the shortcuts row of the company page: one button per visible section of the page and of the tab on screen
+  // the shortcuts row of the company page: one short button per visible section of the page and of the tab on screen
+  const JUMP_SHORT = {
+    'At a glance summary': 'At a glance', 'Case for and against': 'Case for/against', 'Accounting red flags': 'Red flags',
+    'Compared with peers': 'Peers', 'Assessment and eligibility': 'Eligibility', 'What to do now': 'What to do',
+    'Your thesis': 'Thesis', 'Investment report': 'Report', 'Rules-based verdict': 'Verdict rules',
+    'Shariah screen': 'Halal check', 'Price vs. fair value': 'Fair value', 'Long-term entry and exit': 'Long-term plan',
+    'Dividends and purification': 'Dividends', 'What the company filed (last 4 months)': 'Filings',
+    'Data trail and confidence': 'Data trail', 'Check it yourself': 'Check it yourself',
+    'Business check: what numbers alone can’t settle': 'Business check',
+  };
   function buildJumps() {
     const nav = result.querySelector('.jumps');
     if (!nav) return;
@@ -2700,9 +2710,11 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     const seen = new Set();
     const btns = [];
     for (const el of els) {
-      if (el.hidden || el.closest('[hidden]')) continue;
+      if (el.hidden || el.closest('[hidden]') || el.classList.contains('profile')) continue;
       const hd = el.querySelector(':scope > h2, :scope > summary, :scope > .kicker');
-      const name = String(el.getAttribute('aria-label') || (hd && hd.textContent) || '').replace(/\s+/g, ' ').trim().slice(0, 28);
+      const st = el.tagName === 'DETAILS' ? el.querySelector(':scope > summary .st') : null;
+      const raw = String(el.getAttribute('aria-label') || (st && st.textContent) || (hd && hd.textContent) || '').replace(/\s+/g, ' ').trim();
+      const name = (JUMP_SHORT[raw] || raw).slice(0, 20);
       if (!name || seen.has(name)) continue;
       seen.add(name);
       el.setAttribute('data-jump', '1');

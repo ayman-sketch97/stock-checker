@@ -134,6 +134,9 @@ async def main():
         check(len(jumps) >= 4, f'company page: the jump bar lists the sections: {jumps}')
         pos = await pg.evaluate("getComputedStyle(document.querySelector('#result .jumpbar')).position")
         check(pos == 'sticky', 'company page: the jump bar stays in reach while scrolling')
+        order = await pg.evaluate("(() => { const r = document.getElementById('result'); const kids = [...r.children]; const bar = kids.findIndex((e) => e.classList && e.classList.contains('jumpbar')); const glance = kids.findIndex((e) => e.getAttribute && e.getAttribute('aria-label') === 'At a glance summary'); const co = kids.findIndex((e) => e.classList && e.classList.contains('co')); return { bar, glance, co }; })()")
+        check(order['co'] == 0 and order['bar'] > 0 and order['glance'] > order['bar'], f'company page: the jump bar sits between the header and At a glance: {order}')
+        check('Halal check' in jumps and 'Red flags' in jumps and not any('Blue chip' in j for j in jumps), f'company page: short chip names, no profile fold in the bar: {jumps[:8]}')
         check(not errs, f'company page: no page errors {errs[:2]}')
         await pg.close()
 
