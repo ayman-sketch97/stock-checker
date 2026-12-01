@@ -1,0 +1,4 @@
+{"v":2,"date":"2026-11-30","built":"2026-12-01T21:28:15.381Z","prev":"d1eab85601ac3997f1bde4e165f18e3b5784b1a3bf5369371ccf51b60218ebce","n":3,"baseline":false}
+{"k":"halal","t":"MRVL","px":144.93,"v":"AVOID_WEAK","s":"pass","fair":45.17,"bb":38.39,"tr":61.59,"from":"review"}
+{"k":"verdict","t":"MDB","px":327.89,"v":"AVOID_WEAK","s":"pass","fair":null,"bb":null,"tr":null,"from":"UNRELIABLE"}
+{"k":"halal","t":"MDB","px":327.89,"v":"AVOID_WEAK","s":"pass","fair":null,"bb":null,"tr":null,"from":"review"}
