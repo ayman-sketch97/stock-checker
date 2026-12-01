@@ -18,13 +18,13 @@ def check(cond, msg):
         failures.append(msg)
 
 
-ALL = ['dashboard', 'alerts', 'ask', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder']
+ALL = ['dashboard', 'alerts', 'ask', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'strategies', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder']
 TABS = [('dashboard', 'Home'), ('watchlist', 'Watchlist'), ('stock', 'Discover'), ('advisor', 'Portfolio'), ('journal', 'Journal')]
-PARENT = {'alerts': 'dashboard', 'ask': 'dashboard', 'terminal': 'stock', 'shortlist': 'stock', 'scanner': 'stock', 'record': 'journal', 'shariah': 'advisor', 'thesis': 'advisor', 'pfledger': 'advisor', 'builder': 'advisor'}
+PARENT = {'alerts': 'dashboard', 'ask': 'dashboard', 'terminal': 'stock', 'shortlist': 'stock', 'scanner': 'stock', 'record': 'journal', 'strategies': 'journal', 'shariah': 'advisor', 'thesis': 'advisor', 'pfledger': 'advisor', 'builder': 'advisor'}
 GROUPS = {
     'dashboard': ['dashboard', 'ask', 'alerts'],
     'stock': ['stock', 'terminal', 'shortlist', 'scanner'],
-    'journal': ['journal', 'record'],
+    'journal': ['journal', 'record', 'strategies'],
     'advisor': ['advisor', 'builder', 'pfledger', 'thesis', 'shariah'],
 }
 HELD = {'watch': {'v': 1, 'items': [{'t': 'AAPL', 'added': '2026-01-01', 'shares': 10, 'cost': 200}, {'t': 'KO', 'added': '2026-01-01', 'shares': 3, 'cost': 50}, {'t': 'MSFT', 'added': '2026-01-01'}], 'snap': None, 'prev': None}}
