@@ -1009,7 +1009,8 @@ body { background: var(--bg); isolation: isolate; }
 .vh-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 .vh-stat { font-size: 12.5px; color: var(--muted); }
 .vh-stat b { color: var(--ink); font-weight: 650; margin-left: 4px; }
-@media (max-width: 640px) { .vh-bars { grid-template-columns: 1fr 1fr; gap: 12px; } .vh-conf { margin-left: 0; } }
+.vh-bars.vh5 { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 640px) { .vh-bars, .vh-bars.vh5 { grid-template-columns: 1fr 1fr; gap: 12px; } .vh-bars.vh5 .vh-bar:nth-child(5) { grid-column: 1 / -1; } .vh-conf { margin-left: 0; } }
 .wrap:has(#page-stock:not([hidden])) > #dataStatus .stamp { border: none; background: none; padding: 1px 0; box-shadow: none; }
 .wrap:has(#page-stock:not([hidden])) > #dataStatus .stamp + .stamp::before { content: "\00b7"; margin: 0 8px 0 4px; color: var(--muted); }
 .r52 { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -11775,13 +11776,20 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       h('div', { class: 'bv' }, valNodes),
       h('div', { class: 'tr' }, h('div', { class: 'fl ' + klass, style: `width:${Math.max(0, Math.min(100, fillPct))}%` })));
     const scoreVal = (n) => [String(n), h('span', { text: '/100' })];
+    // dividend: the yield, with the bar showing how much of the year's free cash flow the dividend uses (lower is safer). Only for payers.
+    const dv = !unrel && d.dividends && d.dividends.pays && isNum(d.dividends.yield) ? d.dividends : null;
+    const dvUse = dv ? (isNum(dv.payoutFcf) && dv.payoutFcf > 0 ? dv.payoutFcf : isNum(dv.payoutProfit) && dv.payoutProfit > 0 ? dv.payoutProfit : null) : null;
+    const dvBar = dv ? bar('Dividend', [pct(dv.yield, 1), h('span', { text: dvUse !== null ? ` · ${Math.round(dvUse * 100)}% of cash` : '' })],
+      dvUse !== null ? dvUse * 100 : 0, dvUse === null ? 'vh-fl-warn' : dvUse <= 0.6 ? 'vh-fl-good' : dvUse <= 0.9 ? 'vh-fl-warn' : 'vh-fl-bad') : null;
+    t.heroBars.classList.toggle('vh5', !!dvBar);
     t.heroBars.replaceChildren(
       q ? bar('Quality', scoreVal(q.score), q.score, cls(q.score)) : bar('Quality', ['Unknown'], 0, 'vh-fl-warn'),
       hl ? bar('Financial health', scoreVal(hl.score), hl.score, cls(hl.score)) : bar('Financial health', ['Unknown'], 0, 'vh-fl-warn'),
       fvPct !== null
         ? bar('Price vs fair value', [`${Math.abs(fvPct)}% ${fvPct >= 0 ? 'above' : 'under'}`], Math.abs(fvPct), fvPct >= 0 ? 'vh-fl-bad' : 'vh-fl-good')
         : bar('Price vs fair value', ['Unknown'], 0, 'vh-fl-warn'),
-      T ? bar(`Technical · ${T.label}`, scoreVal(T.score), T.score, cls(T.score)) : bar('Technical', [t.data ? 'Not available' : 'Loading…'], 0, 'vh-fl-warn'));
+      T ? bar(`Technical · ${T.label}`, scoreVal(T.score), T.score, cls(T.score)) : bar('Technical', [t.data ? 'Not available' : 'Loading…'], 0, 'vh-fl-warn'),
+      ...(dvBar ? [dvBar] : []));
   }
   function paintGlance() {
     const t = tech;

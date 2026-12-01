@@ -3,6 +3,12 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 1 December 2026: dividend bar on the company page
+
+Display only. Nothing that feeds a score or verdict changed.
+
+- A fifth bar for companies that pay a dividend: the yield, and how much of the year's free cash flow the dividend uses (green up to 60%, amber to 90%, red above).
+
 ## 1 December 2026: year-on-year change on the company page
 
 Display only. No score, verdict, formula or threshold changed.
