@@ -759,7 +759,7 @@ table.data.wrap1 td:first-child .sm { font-size: 12px; line-height: 1.4; margin-
 .mini-bar { height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-top: 8px; }
 .mini-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand-1), var(--series-1)); border-radius: 999px; }
 .alert-list { list-style: none; padding: 0; margin: 8px 0 0; }
-.alert-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.alert-list li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .alert-list li:first-child { border-top: 0; }
 .pf-list { list-style: none; padding: 0; margin: 8px 0 0; }
 .pf-list > li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
@@ -851,14 +851,16 @@ td.up, .stat .val.up { color: var(--good); } td.down, .stat .val.down { color: v
 .ac-grid .card { margin: 0; min-width: 0; }
 .ac-grid .alert-list li { flex-wrap: wrap; }
 .al-body { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
-.al-meta { display: block; font-size: var(--fs-xs); color: var(--muted); margin-top: 3px; }
+.al-meta { display: block; font-size: var(--fs-xs); color: var(--muted); margin-top: 1px; }
+.al-x { flex: none; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
+.al-x:hover { color: var(--ink); border-color: var(--muted); }
 .al-act { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
 .alert-kinds { display: grid; gap: 4px; margin-top: 8px; }
 .alert-kinds .chk { min-height: 32px; }
 .alert-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 12px 0; align-items: end; }
 @media (min-width: 640px) { .alert-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) auto; } }
 @media (min-width: 1024px) { .ac-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; } }
-@media (pointer: coarse) { .alert-kinds .chk { min-height: 44px; } .al-act .btn-sm { min-height: 44px; } }
+@media (pointer: coarse) { .alert-kinds .chk { min-height: 44px; } .al-act .btn-sm { min-height: 44px; } .al-x { width: 44px; height: 44px; } }
 @media (pointer: coarse) {
   .btn-sm, .sl-tools select, .sl-tools input[type="search"] { min-height: 44px; }
   .chip, .subnav button, .seg button, .links a { min-height: 40px; display: inline-flex; align-items: center; }
@@ -12892,7 +12894,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
         const items = shown.filter((e) => e.type === k).sort((a, b) => b.first - a.first);
         if (!items.length) continue;
         open.append(h('h3', { text: ALERT_TYPE_NAME[k] }), h('ul', { class: 'alert-list' }, items.map((e) => alertRow(e, scr, [
-          h('button', { class: 'btn btn-outline btn-sm', type: 'button', 'data-act': 'dismiss', onclick: () => save((c) => { c.hist = dismissAlert(c.hist, e.id); }) }, 'Dismiss')]))));
+          h('button', { class: 'al-x', type: 'button', 'data-act': 'dismiss', 'aria-label': 'Dismiss this alert', title: 'Dismiss', onclick: () => save((c) => { c.hist = dismissAlert(c.hist, e.id); }) }, '\u00d7')]))));
       }
       open.append(h('div', { class: 'ai' }, h('button', { class: 'btn btn-outline btn-sm', type: 'button', id: 'dismissAll', onclick: () => save((c) => { c.hist = dismissAll(c.hist); }) }, 'Dismiss all')));
     }
