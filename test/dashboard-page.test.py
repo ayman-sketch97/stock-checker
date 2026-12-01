@@ -27,6 +27,7 @@ PX = lambda t: ROW[t][5]
 KINDS = {'Your portfolio': 'you', 'Scanner candidates': 'scan', 'System alerts': 'sys'}
 HEALTH_OK = {'worst': 'ok', 'checks': [{'id': 'coverage', 'status': 'ok', 'label': 'Companies analysed', 'text': 'All.'}, {'id': 'record', 'status': 'ok', 'label': 'Permanent record', 'text': 'Intact.'}]}
 HEALTH_BAD = {'worst': 'bad', 'checks': [{'id': 'history', 'status': 'bad', 'label': 'Price history', 'text': 'Yesterday’s history file is missing.'}, {'id': 'coverage', 'status': 'warn', 'label': 'Companies analysed', 'text': 'Some missing.'}]}
+HEALTH_WARN = {'worst': 'warn', 'checks': [{'id': 'coverage', 'status': 'ok', 'label': 'Companies analysed', 'text': 'All.'}, {'id': 'pricedata', 'status': 'warn', 'label': 'Price data', 'text': '1 price moved more than 40% since the last build (SMMT); a split or a data error, so check before relying on it.'}]}
 
 
 def watch(items):
@@ -164,6 +165,10 @@ async def main():
         pg, errs = await dash(ctx, base, fresh, storage={}, extra={'data/health.json': HEALTH_BAD})
         al = await text_of(pg, 'System alerts')
         check('Price history unavailable' in al and '1 other warning' in al and 'every health check passed' not in al, f'failed and warning nightly checks are listed: {al[:260]!r}')
+        await pg.close()
+        pg, errs = await dash(ctx, base, fresh, storage={}, extra={'data/health.json': HEALTH_WARN})
+        pill = await pg.evaluate("(() => { const s = [...document.querySelectorAll('.stamp')].find((e) => /Nightly checks/.test(e.innerText)); return s ? s.innerText.replace(/\s+/g, ' ') + '|' + s.className : ''; })()")
+        check('passed, 1 note' in pill and 's-warn' in pill, f'a warn-only nightly run reads passed with a note count, not plain passed: {pill!r}')
         await pg.close()
         pg, errs = await dash(ctx, base, fresh, storage={})
         check('could not be loaded, so data problems cannot be ruled out' in await text_of(pg, 'System alerts'), 'a missing health report is not read as "all is well"')
