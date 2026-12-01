@@ -317,7 +317,10 @@ test('ledger push: a competing run lands between clone and push -> ours is added
   const hooks = tmp('hooks-'); const flag = path.join(hooks, 'once'); const rival = path.join(hooks, 'rival.mjs');
   fs.writeFileSync(rival, `import { appendEntry } from ${JSON.stringify(path.join(ROOT, 'tools/deploy-log.mjs'))};\nappendEntry(process.argv[2], { kind: 'run', run: { id: 500, attempt: 1 }, status: 'neither' });\n`);
   fs.writeFileSync(path.join(hooks, 'pre-push'), `#!/bin/sh\nif [ ! -e "${flag}" ]; then touch "${flag}"; d=$(mktemp -d); git clone -q "${bare}" "$d/c" && node "${rival}" "$d/c" && git -C "$d/c" add -A && git -C "$d/c" -c user.name=x -c user.email=x@x commit -qm rival && git -C "$d/c" push -q origin HEAD:deploy-log; fi\nexit 0\n`, { mode: 0o755 });
-  const r = runPush(bare, { push: true, env: { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.hooksPath', GIT_CONFIG_VALUE_0: hooks } });
+  // the hook path goes through GIT_CONFIG_PARAMETERS, appended last so it wins: some shells export their own
+  // GIT_CONFIG_PARAMETERS (e.g. core.hooksPath=/dev/null), which silently beats the GIT_CONFIG_COUNT form.
+  const gcp = (process.env.GIT_CONFIG_PARAMETERS ? process.env.GIT_CONFIG_PARAMETERS + ' ' : '') + `'core.hooksPath'='${hooks}'`;
+  const r = runPush(bare, { push: true, env: { GIT_CONFIG_PARAMETERS: gcp } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /starting again/);
   const check = tmp('check-'); git(check, 'clone', '-q', bare, 'c');
