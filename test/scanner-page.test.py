@@ -79,7 +79,7 @@ def bt_summary(proven):
     return bt
 
 
-async def page_with(ctx, base, price_date, storage=None, path='', stock=None, extra=None, proven=False, scanner='ok', chart=False, zoya=None):
+async def page_with(ctx, base, price_date, storage=None, path='', stock=None, extra=None, proven=False, scanner='ok', chart=False, zoya=None, open_default=False):
     screen = json.load(open(os.path.join(FIX, 'screen.json')))
     index = json.load(open(os.path.join(FIX, 'index.json')))
     screen['priceDate'] = index['priceDate'] = price_date
@@ -119,6 +119,9 @@ async def page_with(ctx, base, price_date, storage=None, path='', stock=None, ex
         await pg.evaluate('(s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); }', storage or {})
         if zoya:
             await pg.evaluate(SEED_LEDGER, list(zoya))
+    if 'p=scanner' in (path or '') and not (storage and 'scan' in storage) and not open_default:
+        # the page now opens on "ready now"; the older tests look at every row, so they start from "Entry set and watch"
+        await pg.evaluate("() => { const o = JSON.parse(localStorage.getItem('scan') || '{}'); o.status = ''; localStorage.setItem('scan', JSON.stringify(o)); }")
     await pg.goto(base + '?selftest=1' + (path or '&p=stock'))
     await pg.wait_for_timeout(1200)
     return pg, errs
@@ -135,7 +138,17 @@ async def main():
         ctx = await b.new_context()
 
         # ---- the scanner page: contents, order and the paper-only wording
-        pg, errs = await page_with(ctx, base, fresh, {}, '&p=scanner')
+        pg, errs = await page_with(ctx, base, fresh, {}, '&p=scanner', open_default=True)
+        check(await pg.locator('#page-scanner select[aria-label="Status"]').input_value() == 'ready', 'the scanner opens on the setups that are ready now')
+        top = await pg.inner_text('section[aria-label="Top picks for tomorrow"]')
+        check('Top 3 for tomorrow' in top and 'Buy only above' in top and 'Check Zoya first' in top and 'undefined' not in top and 'NaN' not in top, f'top picks card: plan, order and Zoya reminder: {top[:200]!r}')
+        check((await pg.locator('.tp-pick').count()) <= 3, 'top picks card: at most three')
+        await pg.fill('.tp-port input', '100000')
+        await pg.wait_for_timeout(200)
+        top2 = await pg.inner_text('section[aria-label="Top picks for tomorrow"]')
+        check('Size:' in top2 and 'of your portfolio' in top2, f'top picks card: share count appears once a portfolio is entered: {top2[:300]!r}')
+        await pg.select_option('#page-scanner select[aria-label="Status"]', '')
+        await pg.wait_for_timeout(200)
         txt = await pg.inner_text('#page-scanner')
         rows = await pg.locator('#page-scanner details.scan-row').all()
         check(len(rows) == 3, f'the scanner lists the three stocks the file lists: {len(rows)}')
@@ -289,7 +302,7 @@ async def main():
         await pg.click('#page-shortlist .strategies button:has-text("Swing trading")')
         await pg.click('#page-shortlist .presets button:has-text("Swing scanner")')
         await pg.wait_for_timeout(900)
-        check('p=scanner' in pg.url and await pg.locator('#page-scanner details.scan-row').count() == 3, 'the Swing scanner button opens the scanner')
+        check('p=scanner' in pg.url and await pg.locator('#page-scanner details.scan-row').count() >= 1, 'the Swing scanner button opens the scanner')
         check(await pg.locator('#nav button[aria-current="page"]').inner_text() == 'Discover', 'the scanner sits under the Discover tab')
         check(not errs, f'no page errors on the strategy filter {errs}')
         await pg.close()

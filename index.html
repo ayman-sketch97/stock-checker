@@ -1420,6 +1420,15 @@ table td, table th { padding-block: 11px; }
 :root[data-theme="dark"] .rv-label.rv-bad { background: #3a1613; color: #ff9d94; }
 @media (prefers-color-scheme: dark) { .rv-label.rv-good { background: #12331f; color: #7be0a4; } .rv-label.rv-bad { background: #3a1613; color: #ff9d94; } }
 .vd-sens th, .vd-sens td { padding: 6px 3px; font-size: 0.76rem; }
+.tp-port { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; color: var(--muted); margin: 8px 0; flex-wrap: wrap; }
+.tp-port input { padding: 6px 10px; border: 1px solid var(--line, #d6dbe6); border-radius: 8px; background: var(--surface); color: var(--ink); width: 11rem; max-width: 100%; }
+.tp-pick { border-top: 1px solid var(--line, #e2e6ee); padding: 10px 0; }
+.tp-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.tp-top .nm { color: var(--muted); font-size: 0.82rem; }
+.tp-px { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tp-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.tp-plan, .tp-size, .tp-do { font-size: 0.86rem; margin-top: 4px; }
+.tp-do { color: var(--muted); font-size: 0.8rem; }
 /* valuation range bar: where the price sits against the bear/base/bull band */
 .fvf { margin: 2px 0 14px; }
 .fvf-track { position: relative; height: 18px; border-radius: 999px; background: var(--surface-3); }
@@ -11096,7 +11105,63 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
   const SCAN_SETUP_NAME = { pullback: 'Pullback', breakout: 'Breakout', reversal: 'Trend reversal', momentum: 'Momentum' };
   const SCAN_FLAGS = { accumulation: 'Accumulation', unusualVolume: 'Unusual volume', rsRising: 'RS improving', squeeze: 'Bollinger squeeze' };
   const evBand = (s) => (s >= 75 ? 'Strong evidence' : s >= 55 ? 'Moderate evidence' : 'Thin evidence');
-  const SCAN_LS = { setup: '', status: '', flag: '', sector: '', min: 0, zoya: false };
+  const SCAN_LS = { setup: '', status: 'ready', flag: '', sector: '', min: 0, zoya: false };
+  // Beginner helpers for the scanner (display only: they read the nightly rows and change no signal, stop, target or score).
+  // Shares that fit the user's own per-trade risk limit: the stop loses at most limits().swingRisk of the portfolio.
+  function scanShares(c, P) {
+    if (!(P > 0) || !isNum(c.entry) || !isNum(c.stop) || !(c.stop < c.entry)) return null;
+    const perShare = c.entry - c.stop;
+    const byRisk = (P * limits().swingRisk) / perShare;
+    const byCash = (P * SCAN_POS_CAP) / c.entry; // a swing trade never takes more than 10% of the portfolio, whatever the stop
+    const n = Math.floor(Math.min(byRisk, byCash));
+    return { shares: n, cost: n * c.entry, loss: n * perShare, capped: byCash < byRisk };
+  }
+  const SCAN_POS_CAP = 0.1; // the swing limit already used on the Portfolio page (10%)
+  const SCAN_TIGHT = 0.08; // a stop within 8% of the entry counts as tight for the top picks
+  // Today's top picks: entry set, tight stop, earnings not close, at most one per sector, most evidence first, then most traded.
+  function scanTopPicks(sc, n = 3) {
+    const calOk = sc.earningsCalendar && sc.earningsCalendar.status === 'ok';
+    const rows = sc.rows.filter((r) => r.status === 'ready' && isNum(r.riskPct) && r.riskPct <= SCAN_TIGHT && isNum(r.entry) && isNum(r.stop)
+      && !(r.flags || []).includes('calendarPartial') && (r.earnDays == null ? calOk : r.earnDays > 15));
+    rows.sort((x, y) => (y.score - x.score) || ((y.advUsdM || 0) - (x.advUsdM || 0)) || (x.ticker < y.ticker ? -1 : 1));
+    const out = []; const seen = new Set();
+    for (const r of rows) {
+      const k = r.sector || r.ticker;
+      if (seen.has(k)) continue;
+      seen.add(k); out.push(r);
+      if (out.length >= n) break;
+    }
+    return out;
+  }
+  function scanTopCard(sc) {
+    const picks = scanTopPicks(sc);
+    const card = h('section', { class: 'card', 'aria-label': 'Top picks for tomorrow' }, h('h2', { text: 'Top 3 for tomorrow' }),
+      h('p', { class: 'sub', text: 'The clearest setups tonight: entry set, a stop no more than 8% away, no earnings in the next 15 days, and no two from the same sector. They are the same signals as below, only sorted for you. Paper trade ideas, not advice.' }));
+    if (!picks.length) { card.append(h('p', { class: 'empty', text: 'No setup is clean enough tonight. That is a fine answer: doing nothing is a position.' })); return card; }
+    const port = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'your portfolio, dollars', 'aria-label': 'Your whole portfolio, in dollars' });
+    const saved = store.get('calcPortfolio', 0);
+    if (isNum(saved) && saved > 0) port.value = String(saved);
+    const list = h('div', { class: 'tp-list' });
+    const draw = () => {
+      const P = Number(String(port.value).replace(/[^0-9.]/g, '')) || 0;
+      list.replaceChildren(...picks.map((c) => {
+        const z = scanShares(c, P);
+        const b = (x) => h('b', { text: x });
+        return h('div', { class: 'tp-pick' },
+          h('div', { class: 'tp-top' }, h('b', { class: 'tk', text: c.ticker }), h('span', { class: 'nm', text: c.name || '' }), h('span', { class: 'tp-px', text: price(c.close) })),
+          h('div', { class: 'tp-tags' }, tagEl((sc.setups && sc.setups[c.setup]) || c.setup, 'neutral'), tagEl(`${evBand(c.score)} · ${c.score}/100`, c.score >= 75 ? 'good' : 'neutral'), c.sector ? tagEl(c.sector, 'neutral') : null),
+          h('div', { class: 'tp-plan' }, 'Buy only above ', b(price(c.entry)), ' · stop ', b(price(c.stop)), ` (−${pct(c.riskPct, 1)}) · target 1 `, b(price(c.t1)), ' · target 2 ', b(price(c.t2))),
+          h('div', { class: 'tp-size' }, z && z.shares >= 1
+            ? ['Size: ', b(`${z.shares.toLocaleString('en-US')} share${z.shares === 1 ? '' : 's'}`), ` (about ${money0(z.cost)}). If the stop is hit you lose about ${money0(z.loss)}, ${pct(z.loss / P, 1)} of your portfolio.${z.capped ? ' Capped at 10% of your portfolio, because the stop is very close.' : ''}`]
+            : (P > 0 ? 'Your risk limit allows less than one share of this. Skip it or use a fractional share.' : 'Enter your portfolio above to see how many shares fit your risk limit.')),
+          h('div', { class: 'tp-do', text: `Tomorrow: place a stop-limit buy with trigger ${price(c.entry)}. If it does not fill, the idea lapses; nothing is lost. After a fill, place the stop at ${price(c.stop)} at once. Check Zoya first.` }));
+      }));
+    };
+    port.addEventListener('input', () => { const v = Number(String(port.value).replace(/[^0-9.]/g, '')); if (v > 0) store.set('calcPortfolio', v); draw(); });
+    card.append(h('label', { class: 'tp-port' }, 'Your portfolio size ', port), list);
+    draw();
+    return card;
+  }
   function scanRow(c, sc, saved) {
     const proven = swingProven();
     const lg = ledgerGate(c.ticker);
@@ -11108,6 +11173,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     else if (!proven) tags.push(tagEl('Zoya check current', 'good'));
     tags.push(tagEl(`${evBand(c.score)} · ${c.score}/100`, c.score >= 75 ? 'good' : c.score >= 55 ? 'neutral' : 'warn'));
     if (isNum(c.earnDays) && c.earnDays <= 30) tags.push(tagEl(c.earnDays <= 1 ? 'Earnings next session' : `Earnings in ${c.earnDays} days`, 'warn'));
+    if (isNum(c.riskPct) && c.riskPct > SCAN_TIGHT) tags.push(tagEl('Wide stop: use a small size', 'warn'));
     for (const f of c.flags || []) if (SCAN_FLAGS[f]) tags.push(tagEl(SCAN_FLAGS[f], 'neutral'));
     if ((c.flags || []).includes('calendarPartial')) tags.push(tagEl('Earnings calendar incomplete', 'warn'));
     const det = [];
@@ -11148,6 +11214,8 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
       c.trigger ? h('p', { class: 'note', text: c.trigger }) : null,
       h('h3', { text: `The evidence checklist (${c.metN} of ${c.checks.length} met)` }), h('div', { class: 'scan-wrap' }, checks),
       h('p', { class: 'note', text: `Facts: relative strength ${isNum(c.rs) ? c.rs : 'n/a'}${isNum(c.rsPrev) ? ` (was ${c.rsPrev} 21 sessions ago)` : ''} · RSI ${c.rsi} · daily range ${pct(c.atrPct, 1)} of price · average daily trading ${c.advUsdM >= 1000 ? '$' + (c.advUsdM / 1000).toFixed(1) + 'B' : '$' + Math.round(c.advUsdM) + 'M'} · weekly trend ${c.weekly} · last close ${price(c.close)} on ${niceDates(c.asOf)} (end of day).` }),
+      (() => { const P0 = store.get('calcPortfolio', 0); const z = scanShares(c, P0);
+        return h('p', { class: 'note', text: z ? (z.shares >= 1 ? `Size for your risk limit: ${z.shares.toLocaleString('en-US')} share${z.shares === 1 ? '' : 's'} (about ${money0(z.cost)}, capped at 10% of your portfolio); the stop would lose about ${money0(z.loss)}, ${pct(z.loss / P0, 1)} of your portfolio.` : 'Your risk limit allows less than one share of this setup.') : 'Enter your portfolio size in the Top 3 card above to see the share count for your risk limit here.' }); })(),
       !proven ? h('p', { class: 'note', text: 'Paper only: practise this in the Journal as a paper trade. Position size does not matter until the live record passes its gate.' })
         : h('p', { class: 'note', text: `If you trade it with real money, size it so the stop loses at most ${pct(limits().swingRisk, 1)} of your portfolio.` }),
       !lg.ok ? h('p', { class: 'note', text: `Not eligible for real money now: ${lg.reason}.` }) : null,
@@ -11232,7 +11300,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
         h('tbody', null, sc.weights.map((w) => h('tr', null, h('td', null, h('b', { text: w.label })), h('td', { text: String(w.weight) }), h('td', { text: w.rule })))))),
       h('p', { class: 'note', text: `Limits: prices are end-of-day closes, so the scanner sees yesterday’s picture. Earnings dates come from Nasdaq’s calendar and are often estimates. It does not know about macro events, news, or a company’s plans. Weekly bars use the same end-of-day data. Version ${sc.version}.` }));
     paint(true);
-    el.replaceChildren(head, status, filters, count, list, moreBtn, how);
+    el.replaceChildren(head, status, ...(stale ? [] : [scanTopCard(sc)]), filters, count, list, moreBtn, how);
   }
 
   async function renderWatchlist() {
