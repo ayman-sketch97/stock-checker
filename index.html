@@ -2684,7 +2684,7 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     fund.append(rulesCard(d));
     // verdict
     const toneIcon = v.tone === 'good' ? 'good' : v.tone === 'bad' ? 'bad' : v.tone === 'warn' ? 'ok' : 'na';
-    fund.append(h('section', { class: `card verdict tone-${v.tone}`, 'aria-label': 'Verdict' },
+    fund.append(h('section', { class: `card verdict tone-${v.tone}`, 'aria-label': 'Verdict in detail' },
       h('div', { class: 'kicker' }, icon(toneIcon, 'Verdict'), 'Verdict'),
       h('div', { class: 'title', text: v.title }),
       h('p', { text: v.summary }),
