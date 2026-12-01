@@ -3,6 +3,12 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 2 December 2026: scanner: same-sector note and Zoya link on the top picks
+
+Display only. No scanner rule, weight or threshold changed.
+
+- Each of the Top 3 picks has an "Open on Zoya" button and, when other ready setups share its sector, a note that they tend to move together. A line above the picks appears when one sector holds 30% or more of tonight's ready setups.
+
 ## 1 December 2026: "In plain words" card on the company page
 
 Display only. No score, verdict, formula or threshold changed.
