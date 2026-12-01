@@ -3,6 +3,12 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 2 December 2026: Journal: "why it lost" tag
+
+Display only. It decides nothing and feeds no score, rule or alert.
+
+- When you close a trade you can tag why it lost (stop hit as planned, market fell, earnings or news, chased the entry, broke my own rule, sold too early, other). The tag shows on the closed trade and in the CSV export as a last column.
+
 ## 2 December 2026: unseen-data labels on the Tested ideas page
 
 Display only. Every label restates a result already in VALIDATION.md or studies/.

@@ -9040,6 +9040,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
     const fees = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0' });
     const followed = h('select', { 'aria-label': 'Did you follow your plan?' },
       h('option', { value: '' }, 'Did you follow your plan?'), h('option', { value: 'yes' }, 'Yes, I followed it'), h('option', { value: 'no' }, 'No, I broke a rule'));
+    const lossSel = h('select', { 'aria-label': 'If it lost money, why?' }, h('option', { value: '' }, 'If it lost: why? (optional)'), LOSS_WHY.map(([k, t]) => h('option', { value: k }, t)));
     const notes = h('textarea', { rows: 2, placeholder: 'What happened, and the lesson' });
     const msg = h('p', { class: 'note', 'aria-live': 'polite' });
     const form = h('form', { class: 'editbox', autocomplete: 'off' },
@@ -9047,7 +9048,8 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
         h('label', { class: 'field left' }, h('span', { text: 'Date sold' }), date),
         h('label', { class: 'field' }, h('span', { text: 'Sell price ($)' }), px),
         h('label', { class: 'field' }, h('span', { text: 'Fees ($)' }), fees),
-        h('label', { class: 'field left' }, h('span', { text: 'Plan' }), followed)),
+        h('label', { class: 'field left' }, h('span', { text: 'Plan' }), followed),
+        h('label', { class: 'field', style: 'grid-column: 1 / -1' }, h('span', { text: 'Why it lost' }), lossSel)),
       h('label', { class: 'field left' }, h('span', { text: 'Notes' }), notes),
       h('div', { class: 'row-actions' }, h('button', { class: 'btn btn-sm', type: 'submit' }, 'Close the trade'),
         h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => onDone(false) }, 'Cancel')),
@@ -9058,25 +9060,28 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
       if (!exit) { msg.textContent = 'Enter the sell price.'; return; }
       const j = JR.load();
       const x = j.trades.find((y) => y.id === tr.id);
-      if (x) Object.assign(x, { closed: date.value || localISO(), exit, exitFees: num(fees.value) || 0, followed: followed.value === 'yes' ? true : followed.value === 'no' ? false : null, exitNotes: notes.value.trim() });
+      if (x) Object.assign(x, { closed: date.value || localISO(), exit, exitFees: num(fees.value) || 0, followed: followed.value === 'yes' ? true : followed.value === 'no' ? false : null, lossWhy: lossSel.value || null, exitNotes: notes.value.trim() });
       JR.save(j);
       onDone(true);
     });
     return form;
   }
+  // why a trade lost: the user's own tag on a closed trade, for learning. It decides nothing and feeds no score or rule.
+  const LOSS_WHY = [['stop', 'The stop was hit, as planned'], ['market', 'The market fell'], ['earnings', 'Earnings or news surprised'], ['chased', 'I chased the entry'], ['rule', 'I broke my own rule'], ['early', 'I sold too early out of fear'], ['other', 'Other']];
+  const lossWhyText = (k) => (LOSS_WHY.find((x) => x[0] === k) || [])[1] || '';
   function confirmBox(text, yes, onYes, onNo) {
     return h('div', { class: 'editbox' }, h('p', { class: 'sub', text }),
       h('div', { class: 'row-actions' }, h('button', { class: 'btn btn-sm btn-bad', type: 'button', onclick: onYes }, yes),
         h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: onNo }, 'Keep it')));
   }
   function journalCsv(j) {
-    const cols = ['ticker', 'setup', 'opened', 'entry', 'shares', 'stop', 'target', 'fees', 'closed', 'exit', 'exitFees', 'followedPlan', 'pnl', 'R', 'notes', 'exitNotes'];
+    const cols = ['ticker', 'setup', 'opened', 'entry', 'shares', 'stop', 'target', 'fees', 'closed', 'exit', 'exitFees', 'followedPlan', 'pnl', 'R', 'notes', 'exitNotes', 'lossReason'];
     const q = (v) => { const s = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     const lines = [cols.join(',')];
     for (const tr of j.trades) {
       const c = tradeCalc(tr);
       lines.push([tr.t, tr.setup, tr.opened, tr.entry, tr.shares, tr.stop, tr.target, tr.fees, tr.closed, tr.exit, tr.exitFees, tr.followed === null || tr.followed === undefined ? '' : tr.followed ? 'yes' : 'no',
-        tr.closed && isNum(c.pnl) ? c.pnl.toFixed(2) : '', tr.closed && isNum(c.R) ? c.R.toFixed(2) : '', tr.notes, tr.exitNotes].map(q).join(','));
+        tr.closed && isNum(c.pnl) ? c.pnl.toFixed(2) : '', tr.closed && isNum(c.R) ? c.R.toFixed(2) : '', tr.notes, tr.exitNotes, lossWhyText(tr.lossWhy)].map(q).join(','));
     }
     return lines.join('\n');
   }
@@ -9232,10 +9237,10 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
             h('div', { class: 'jr-top' }, h('span', { class: 'tk', text: tr.t }), tr.paper ? tagEl('Paper', 'paper') : null, tr.sim ? tagEl('Simulated exit', 'warn') : null,
               h('span', { class: 'nm', text: `${shortDate(tr.opened)} to ${shortDate(tr.closed)} · ${price(tr.entry)} → ${price(tr.exit)}` }),
               h('span', { class: 'pl ' + (c.pnl > 0 ? 'up' : c.pnl < 0 ? 'down' : ''), text: `${c.pnl >= 0 ? '+' : ''}${money0(c.pnl)}` })),
-            h('div', { class: 'det', text: [isNum(c.pct) ? pctS(c.pct, 1) : '', isNum(c.R) ? fmtR(c.R, 2) : '', tr.setup ? SETUP_NAME[tr.setup] || (tr.setup === 'longterm' ? 'Long term' : 'Other') : '', tr.followed === true ? 'followed the plan' : tr.followed === false ? 'broke a rule' : ''].filter(Boolean).join(' · ') }),
+            h('div', { class: 'det', text: [isNum(c.pct) ? pctS(c.pct, 1) : '', isNum(c.R) ? fmtR(c.R, 2) : '', tr.setup ? SETUP_NAME[tr.setup] || (tr.setup === 'longterm' ? 'Long term' : 'Other') : '', tr.followed === true ? 'followed the plan' : tr.followed === false ? 'broke a rule' : '', tr.lossWhy && lossWhyText(tr.lossWhy) ? 'why: ' + lossWhyText(tr.lossWhy) : ''].filter(Boolean).join(' · ') }),
             tr.notes || tr.exitNotes ? h('p', { class: 'note', text: [tr.notes, tr.exitNotes].filter(Boolean).join(' / ') }) : null,
             h('div', { class: 'row-actions' },
-              h('button', { class: 'linkbtn', type: 'button', onclick: () => { const k = JR.load(); const x = k.trades.find((y) => y.id === tr.id); if (x) { x.closed = null; x.exit = null; x.exitFees = 0; x.followed = null; if (x.sim) { x.sim = null; x.exitNotes = ''; x.noAuto = true; } JR.save(k); } rerender(); } }, 'Reopen'),
+              h('button', { class: 'linkbtn', type: 'button', onclick: () => { const k = JR.load(); const x = k.trades.find((y) => y.id === tr.id); if (x) { x.closed = null; x.exit = null; x.exitFees = 0; x.followed = null; x.lossWhy = null; if (x.sim) { x.sim = null; x.exitNotes = ''; x.noAuto = true; } JR.save(k); } rerender(); } }, 'Reopen'),
               h('button', { class: 'linkbtn', type: 'button', onclick: () => { sub.replaceChildren(confirmBox(`Delete this ${tr.t} trade? This cannot be undone.`, 'Delete', () => { const k = JR.load(); k.trades = k.trades.filter((x) => x.id !== tr.id); JR.save(k); rerender(); }, () => sub.replaceChildren())); } }, 'Delete')),
             sub);
         }));
