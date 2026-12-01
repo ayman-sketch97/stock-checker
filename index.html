@@ -1398,6 +1398,15 @@ table td, table th { padding-block: 11px; }
 .pf-k { color: var(--muted, #667); margin-right: 2px; }
 .pf-tag { border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; font-weight: 600; opacity: .85; }
 .pf-rules { margin: 6px 0 0; padding-left: 18px; }
+.alert-list li.ev { display: block; }
+.alert-list li.ev > details > summary { cursor: pointer; display: flex; gap: 8px; align-items: baseline; list-style: none; }
+.alert-list li.ev > details > summary::-webkit-details-marker { display: none; }
+.alert-list li.ev > details > summary::after { content: '\25BE'; margin-left: auto; flex: none; color: var(--muted, #667); font-size: 12px; }
+.alert-list li.ev > details[open] > summary::after { content: '\25B4'; }
+.ev-b { margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--neutral-bg, rgba(120,120,120,.08)); display: grid; gap: 5px; }
+.ev-r { display: flex; justify-content: space-between; gap: 14px; font-size: 13px; line-height: 1.35; }
+.ev-r .ev-k { color: var(--muted, #667); }
+.ev-r b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .pfg-total { font-size: 32px; font-weight: 800; letter-spacing: -.5px; margin: 2px 0 4px; }
 .reb-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line, #e3e8f0); }
 .reb-set { display: inline-flex; gap: 6px; align-items: center; }
@@ -2433,41 +2442,97 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
   function caseOf(d) {
     const R = CASE_RULES, L = d.labels || {}, K = d.keyNumbers || {}, f = d.fairValue;
     const pf = [], ag = [], unk = [];
+    const hist = Array.isArray(d.history) ? d.history : [];
+    const lastY = hist.length ? hist[hist.length - 1] : null;
+    // every figure below is already in the company file (labels, keyNumbers, history, fairValue, shariah); nothing is recalculated
     const q = L.quality && isNum(L.quality.score) ? L.quality.score : null;
+    const qEv = () => {
+      const rows = [['Score', `${q}/100`]];
+      if (lastY) {
+        if (isNum(lastY.roic)) rows.push([`Return on capital, ${lastY.year}`, pct(lastY.roic, 1)]);
+        if (isNum(lastY.opMargin)) rows.push([`Operating margin, ${lastY.year}`, pct(lastY.opMargin, 1)]);
+        if (isNum(lastY.grossMargin)) rows.push([`Gross margin, ${lastY.year}`, pct(lastY.grossMargin, 1)]);
+      }
+      if (hist.length) rows.push(['Profitable years', `${hist.filter((y) => isNum(y.netIncome) && y.netIncome > 0).length} of ${hist.length} filed`]);
+      return rows;
+    };
     if (q === null) unk.push('Quality score');
-    else if (q >= R.qualityStrong) pf.push(`Quality score ${q}/100 (${R.qualityStrong} or more counts as strong).`);
-    else if (q < R.qualityWeak) ag.push(`Quality score ${q}/100 (under ${R.qualityWeak} counts as weak).`);
+    else if (q >= R.qualityStrong) pf.push({ t: `Quality score ${q}/100 (${R.qualityStrong} or more counts as strong).`, ev: qEv() });
+    else if (q < R.qualityWeak) ag.push({ t: `Quality score ${q}/100 (under ${R.qualityWeak} counts as weak).`, ev: qEv() });
     const hl = L.health && isNum(L.health.score) ? L.health.score : null;
+    const hEv = () => {
+      const rows = [['Score', `${hl}/100`]];
+      if (isNum(K.cash)) rows.push(['Cash', money(K.cash)]);
+      if (isNum(K.debt)) rows.push(['Debt', money(K.debt)]);
+      if (isNum(K.equity)) rows.push(['Equity', money(K.equity)]);
+      if (f && f.inputs && f.inputs.balanceSheetDate) rows.push(['Balance sheet as of', String(f.inputs.balanceSheetDate)]);
+      return rows;
+    };
     if (hl === null) unk.push('Financial health score');
-    else if (hl >= R.healthStrong) pf.push(`Financial health ${hl}/100 (${R.healthStrong} or more counts as strong).`);
-    else if (hl < R.healthWeak) ag.push(`Financial health ${hl}/100 (under ${R.healthWeak} counts as weak).`);
+    else if (hl >= R.healthStrong) pf.push({ t: `Financial health ${hl}/100 (${R.healthStrong} or more counts as strong).`, ev: hEv() });
+    else if (hl < R.healthWeak) ag.push({ t: `Financial health ${hl}/100 (under ${R.healthWeak} counts as weak).`, ev: hEv() });
+    const fvEv = (gap) => {
+      const rows = [['Price', price(d.price)], ['Fair value estimate', price(f.base)], ['Gap to the estimate', `${pct(Math.abs(gap), 0)} ${gap >= 0 ? 'above' : 'under'}`]];
+      if (isNum(f.bear) && isNum(f.bull)) rows.push(['Estimate range', `${price(f.bear)} to ${price(f.bull)}`]);
+      if (isNum(f.buyBelow)) rows.push(['Buy below', price(f.buyBelow)]);
+      if (isNum(f.impliedGrowth)) rows.push(['Growth the price implies', pct(f.impliedGrowth, 1)]);
+      if (isNum(f.historicalGrowth)) rows.push(['Growth it achieved', pct(f.historicalGrowth, 1)]);
+      return rows;
+    };
     if (f && isNum(f.base) && f.base > 0 && isNum(d.price)) {
       const gap = d.price / f.base - 1;
-      if (gap <= -R.valueGap) pf.push(`Price ${price(d.price)} is ${pct(-gap, 0)} under the fair value estimate ${price(f.base)} (a gap of ${pct(R.valueGap, 0)} or more counts).`);
-      else if (gap >= R.valueGap) ag.push(`Price ${price(d.price)} is ${pct(gap, 0)} above the fair value estimate ${price(f.base)} (a gap of ${pct(R.valueGap, 0)} or more counts).`);
+      if (gap <= -R.valueGap) pf.push({ t: `Price ${price(d.price)} is ${pct(-gap, 0)} under the fair value estimate ${price(f.base)} (a gap of ${pct(R.valueGap, 0)} or more counts).`, ev: fvEv(gap) });
+      else if (gap >= R.valueGap) ag.push({ t: `Price ${price(d.price)} is ${pct(gap, 0)} above the fair value estimate ${price(f.base)} (a gap of ${pct(R.valueGap, 0)} or more counts).`, ev: fvEv(gap) });
     } else unk.push('Fair value estimate');
     const rev = isNum(K.revenue) && K.revenue > 0 ? K.revenue : null;
     if (rev !== null && isNum(K.fcf)) {
       const m = K.fcf / rev;
-      if (m >= R.cashMargin) pf.push(`Cash profit is ${pct(m, 0)} of sales (${pct(R.cashMargin, 0)} or more counts as strong).`);
-      else if (m < R.thinMargin) ag.push(`Cash profit is ${pct(m, 0)} of sales (under ${pct(R.thinMargin, 0)} counts as thin).`);
+      const mEv = [['Cash profit (free cash flow)', money(K.fcf)], ['Sales', money(rev)], ['Cash profit as a share of sales', pct(m, 1)]];
+      if (m >= R.cashMargin) pf.push({ t: `Cash profit is ${pct(m, 0)} of sales (${pct(R.cashMargin, 0)} or more counts as strong).`, ev: mEv });
+      else if (m < R.thinMargin) ag.push({ t: `Cash profit is ${pct(m, 0)} of sales (under ${pct(R.thinMargin, 0)} counts as thin).`, ev: mEv });
     } else unk.push('Cash profit margin');
     if (isNum(K.debt) && isNum(K.cash)) {
-      if (K.debt <= 0 || K.cash >= K.debt) pf.push(`Cash ${money(K.cash)} covers debt ${money(K.debt)}.`);
-      else if (isNum(K.fcf) && K.fcf > 0 && K.debt / K.fcf > R.debtYears) ag.push(`Debt ${money(K.debt)} is ${(K.debt / K.fcf).toFixed(1)} years of cash profit (over ${R.debtYears} years counts as heavy).`);
-      else if (isNum(K.fcf) && K.fcf <= 0) ag.push(`Debt ${money(K.debt)} against cash ${money(K.cash)}, and no positive cash profit.`);
+      if (K.debt <= 0 || K.cash >= K.debt) pf.push({ t: `Cash ${money(K.cash)} covers debt ${money(K.debt)}.`, ev: [['Cash', money(K.cash)], ['Debt', money(K.debt)]] });
+      else if (isNum(K.fcf) && K.fcf > 0 && K.debt / K.fcf > R.debtYears) ag.push({ t: `Debt ${money(K.debt)} is ${(K.debt / K.fcf).toFixed(1)} years of cash profit (over ${R.debtYears} years counts as heavy).`, ev: [['Debt', money(K.debt)], ['Cash', money(K.cash)], ['Cash profit (free cash flow)', money(K.fcf)], ['Years of cash profit to repay the debt', (K.debt / K.fcf).toFixed(1)]] });
+      else if (isNum(K.fcf) && K.fcf <= 0) ag.push({ t: `Debt ${money(K.debt)} against cash ${money(K.cash)}, and no positive cash profit.`, ev: [['Debt', money(K.debt)], ['Cash', money(K.cash)], ['Cash profit (free cash flow)', money(K.fcf)]] });
     } else unk.push('Debt and cash');
     const g = L.growth && isNum(L.growth.rate) ? L.growth.rate : null;
+    const gEv = () => {
+      const rows = [['Growth a year', pct(g, 1)]];
+      if (isNum(L.growth.recent)) rows.push(['Most recent year', pct(L.growth.recent, 1)]);
+      if (hist.length >= 2 && isNum(hist[0].revenue) && isNum(lastY.revenue)) {
+        rows.push([`Sales, ${hist[0].year}`, money(hist[0].revenue)]);
+        rows.push([`Sales, ${lastY.year}`, money(lastY.revenue)]);
+      }
+      return rows;
+    };
     if (g === null) unk.push('Growth rate');
-    else if (g >= R.growthStrong) pf.push(`Growth ${pct(g, 0)} a year (${pct(R.growthStrong, 0)} or more counts as strong).`);
-    else if (g < R.growthWeak) ag.push(`Growth ${pct(g, 0)} a year (under ${pct(R.growthWeak, 0)} counts as weak).`);
+    else if (g >= R.growthStrong) pf.push({ t: `Growth ${pct(g, 0)} a year (${pct(R.growthStrong, 0)} or more counts as strong).`, ev: gEv() });
+    else if (g < R.growthWeak) ag.push({ t: `Growth ${pct(g, 0)} a year (under ${pct(R.growthWeak, 0)} counts as weak).`, ev: gEv() });
     const sh = d.shariah && d.shariah.status;
-    if (sh === 'pass') pf.push('Passes the tool’s halal screen (confirm on Zoya).');
-    else if (sh === 'fail') ag.push('Fails the tool’s halal screen.');
-    else if (sh === 'review') ag.push('The halal screen needs checking.');
+    const shEv = (confirm) => {
+      const S = d.shariah || {};
+      const rows = [];
+      if (S.headline) rows.push(['Screen', String(S.headline)]);
+      (Array.isArray(S.checks) ? S.checks : []).forEach((c) => {
+        const val = c.fmt === 'pct' && isNum(c.value) ? pct(c.value, 1) : String(c.value);
+        rows.push([String(c.label), `${val} · ${c.pass ? 'passes' : 'fails'}`]);
+      });
+      if (confirm) rows.push(['Note', 'The tool\u2019s own screen. Confirm on Zoya or Musaffa.']);
+      return rows;
+    };
+    if (sh === 'pass') pf.push({ t: 'Passes the tool\u2019s halal screen (confirm on Zoya).', ev: shEv(false) });
+    else if (sh === 'fail') ag.push({ t: 'Fails the tool\u2019s halal screen.', ev: shEv(true) });
+    else if (sh === 'review') ag.push({ t: 'The halal screen needs checking.', ev: shEv(true) });
     else unk.push('Halal status');
     const dq = d.dataQuality && d.dataQuality.level;
-    if (dq && dq !== 'high') ag.push(`Confidence in the data is ${dq}, so read every figure with care.`);
+    if (dq && dq !== 'high') {
+      const dqEv = [['Confidence in the data', String(dq)]];
+      const DQ = d.dataQuality || {};
+      (Array.isArray(DQ.reasons) ? DQ.reasons : []).forEach((r) => dqEv.push(['Reason', String(r)]));
+      (Array.isArray(DQ.limits) ? DQ.limits : []).forEach((r) => dqEv.push(['Limit', String(r)]));
+      ag.push({ t: `Confidence in the data is ${dq}, so read every figure with care.`, ev: dqEv });
+    }
     return { pf, ag, unk };
   }
   // Profile tags: a plain description of what kind of company this is, from fixed rules on numbers the tool already has. Not advice,
@@ -2509,12 +2574,19 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
   function caseCard(d) {
     if (isUnreliable(d)) return h('section', { class: 'card', 'aria-label': 'Case for and against' }, h('h2', { text: 'Case for and against' }), h('p', { class: 'sub', text: 'The data check failed for this company, so no case is shown. Not a call to buy or sell.' }));
     const c = caseOf(d);
+    const item = (x) => typeof x === 'string'
+      ? h('li', null, h('span', { text: x }))
+      : h('li', { class: 'ev' }, h('details', null,
+          h('summary', null, h('span', { text: x.t })),
+          h('div', { class: 'ev-b' }, x.ev.map((r) => h('div', { class: 'ev-r' }, h('span', { class: 'ev-k', text: r[0] }), h('b', { text: r[1] }))))));
     const list = (title, items, empty) => h('div', null, h('h3', { class: 'sub', style: 'margin:12px 0 4px', text: title }),
-      items.length ? h('ul', { class: 'alert-list' }, items.map((x) => h('li', null, h('span', { text: x })))) : h('p', { class: 'empty', text: empty }));
+      items.length ? h('ul', { class: 'alert-list' }, items.map(item)) : h('p', { class: 'empty', text: empty }));
+    const anyEv = c.pf.concat(c.ag).some((x) => typeof x !== 'string');
     return h('section', { class: 'card', 'aria-label': 'Case for and against' }, h('h2', { text: 'Case for and against' }),
+      anyEv ? h('p', { class: 'note', text: 'Tap a point for the numbers behind it.' }) : null,
       list('Case for', c.pf, 'Nothing on these rules.'), list('Case against', c.ag, 'Nothing on these rules.'),
       c.unk.length ? h('p', { class: 'note', text: `Not known: ${c.unk.join(', ')}.` }) : null,
-      h('p', { class: 'note', text: 'Fixed rules on the tool’s own numbers, each shown with its figure and its limit. They are the same for every company and never tuned to a result. Not a call to buy or sell.' }));
+      h('p', { class: 'note', text: 'Fixed rules on the tool\u2019s own numbers, each shown with its figure and its limit. They are the same for every company and never tuned to a result. Not a call to buy or sell.' }));
   }
   // Accounting red-flag screen: three ratios from the company's own SEC filings, compared with peers of the same SIC group in the same
   // nightly run. Own file (data/redflags/<ticker>.json), no effect on any score, limit or Shariah result. Not a claim about the company.
