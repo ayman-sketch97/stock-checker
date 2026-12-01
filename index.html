@@ -823,7 +823,7 @@ td .sm, th .sm { display: block; font-size: 11.5px; font-weight: 500; color: var
 .dash-card.k-you { --dash-k: var(--accent); }
 .dash-card.k-scan { --dash-k: var(--series-1); }
 .dash-card.k-sys { --dash-k: var(--muted); }
-.dash > .dash-card.card:not(.verdict):not(.err) { box-shadow: inset 0 3px 0 var(--dash-k), var(--lift), var(--shadow); }
+.dash > .dash-card.card:not(.verdict):not(.err) { box-shadow: inset 0 2px 0 var(--dash-k); }
 .src { display: inline-block; font-size: var(--fs-xs); font-weight: 750; letter-spacing: 0.07em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: var(--sp-2); }
 .src-you { background: var(--accent-wash); color: var(--accent-ink); }
 .src-scan { background: color-mix(in srgb, var(--series-1) 14%, transparent); color: color-mix(in srgb, var(--series-1) 70%, var(--ink)); }
@@ -844,9 +844,9 @@ td .sm, th .sm { display: block; font-size: 11.5px; font-weight: 500; color: var
 td.up, .stat .val.up { color: var(--good); } td.down, .stat .val.down { color: var(--bad); }
 .dash-pf .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 639px) { .dash-pf .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.dash-pf .stat:first-child { background: linear-gradient(135deg, var(--accent-wash), var(--surface-2)); border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
-.dash-pf .stat:first-child .val { font-size: 28px; }
-.dash > .dash-card.card:not(.verdict):not(.err) { background-image: linear-gradient(180deg, color-mix(in srgb, var(--dash-k) 7%, transparent), transparent 120px); }
+.dash-pf .stat:first-child { background: var(--surface-2); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.dash-pf .stat:first-child .val { font-size: clamp(17px, 5.2vw, 23px); letter-spacing: 0; }
+.dash > .dash-card.card:not(.verdict):not(.err) { background-image: none; }
 .dash h2 { letter-spacing: -0.02em; }
 .dash .alert-list li, .dash .al-list li { border-radius: var(--radius-sm); }
 .dash-market { background-image: linear-gradient(120deg, color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--series-1) 7%, transparent) 60%, transparent) !important; }
@@ -1426,6 +1426,97 @@ table.data td, .tm-tbl td, .lvl td, .how table td { padding: 7px 8px; border-bot
   .co { padding: 14px 12px; border-radius: var(--radius); }
   #page-dashboard .card:first-of-type { padding: var(--sp-4); }
 }
+
+/* ------------------------------------------------------------------ the second pass
+   The first pass set the palette and the density. This one is about what a tool looks like when someone
+   is deciding whether to trust it: the data starts near the top of the screen, colour is spent only where
+   it means something, and nothing is shaped like a consumer app's chrome. */
+
+/* the page opener was a third of a screen before any data: a rule, a 34px title and a 15.5px paragraph.
+   The title now sits at reading size and the standfirst is a single quiet line. */
+.page-head { margin: var(--sp-3) 0 var(--sp-2); }
+.page-head h1 { font-size: clamp(20px, 3.2vw, 24px); font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+.page-head h1::before { content: none; }
+.page-head p { margin: 5px 0 0; font-size: var(--fs-sm); color: var(--muted); max-width: 78ch; }
+
+/* where the numbers came from: a line of plain statements, not a row of badges */
+.data-status { margin: var(--sp-2) 0 0; display: flex; flex-wrap: wrap; gap: 0 var(--sp-4); align-items: baseline; }
+.data-status > * { background: none; border: 0; border-radius: 0; padding: 0; font-size: var(--fs-xs); color: var(--muted); font-family: var(--font-data); }
+.data-status > * b, .data-status > * strong { color: var(--ink-2); font-weight: 600; }
+
+/* the masthead: the wordmark stops competing with the data */
+.brand { font-size: 15px; font-weight: 700; gap: 8px; }
+.brand svg { width: 24px; height: 24px; }
+header.top { padding-block: 10px; }
+@media (min-width: 1024px) {
+  .nav { border: 0; background: none; }
+  .nav button { padding: 7px 12px; font-size: 12.5px; }
+  .nav button svg { width: 15px; height: 15px; }
+}
+
+/* one way of showing which view is open, used by the sub-navigation and the jump chips alike:
+   the accent on the text and the edge, never a filled block */
+.subnav button, .jumps button { border-radius: var(--radius-sm); padding: 5px 11px; font-size: var(--fs-xs); font-weight: 600; }
+.subnav button[aria-current="page"], .jumps button[aria-current="true"] {
+  background: transparent; color: var(--accent-ink); border-color: var(--accent);
+}
+
+/* tags: the state is in the colour of the text and its edge. Filled tags turned every scanner row into a
+   row of coloured lozenges, which is the thing that made the page look like an app rather than a tool. */
+.tag { background: transparent; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); font-weight: 600; font-size: 11px; padding: 2px 7px; }
+.tag.t-good { color: var(--good-ink); }
+.tag.t-warn { color: var(--warn-ink); }
+.tag.t-bad { color: var(--bad-ink); }
+.tag:not([class*="t-"]) { color: var(--ink-2); }
+
+/* figures carry the weight instead of the labels */
+.card h2 { font-size: var(--fs-md); font-weight: 600; letter-spacing: -0.01em; }
+.stat .l, .tile .l, .th, .thl { letter-spacing: 0.06em; }
+.verdict .title { font-size: 20px; font-weight: 650; }
+.co h1 { font-size: 19px; }
+.px .p { font-size: 26px; font-weight: 650; }
+
+@media (max-width: 700px) {
+  .page-head h1 { font-size: 21px; }
+  .brand svg { width: 22px; height: 22px; }
+}
+
+/* the data stamps: a line of statements with a status dot, not a row of bordered capsules */
+.stampbar { gap: 2px var(--sp-5); }
+.stamp { background: none; border: 0; border-radius: 0; padding: 0; font-size: var(--fs-xs); font-family: var(--font-data); font-weight: 400; color: var(--muted); gap: 6px; }
+.stamp b { font-weight: 600; color: var(--ink-2); }
+.stamp i { width: 6px; height: 6px; }
+.stamp.s-late { background: none; border: 0; color: var(--bad-ink); }
+button.stamp:hover { color: var(--ink); }
+
+/* form controls at tool scale: a filter row should not be taller than the rows it filters */
+.filters { gap: 6px; margin-top: var(--sp-3); }
+.filters select, .filters input[type="search"], .field input, .field select, .sl-tools select, .sl-tools input {
+  height: 32px; border-radius: var(--radius-sm); font-size: var(--fs-sm); padding-inline: 9px;
+}
+.field textarea, .editbox select, .promptbox { border-radius: var(--radius-sm); font-size: var(--fs-sm); }
+.filters label, .filters .chk { font-size: var(--fs-sm); color: var(--ink-2); }
+
+/* the source labels: which data a block is built from is worth saying, but it is a label, not a badge.
+   The colour still separates your own data from the scanner's and the system's. */
+.src { padding: 0; border-radius: 0; background: none; font-weight: 600; font-size: 10.5px; letter-spacing: 0.09em; margin-bottom: var(--sp-2); }
+.src-you { color: var(--accent-ink); }
+.src-scan { color: color-mix(in srgb, var(--series-1) 72%, var(--ink)); }
+.src-sys { color: var(--muted); }
+
+/* the lead card on the dashboard is a card like the others: the market is not more important than
+   the holdings, and sizing it as a hero said that it was */
+#page-dashboard .card:first-of-type { padding: var(--sp-4) var(--sp-5); background-image: none; }
+#page-dashboard .card:first-of-type h2 { font-size: var(--fs-md); }
+.dash { gap: var(--sp-3); }
+
+/* figures scale down on a narrow screen: a monospace digit is wider than the proportional one these
+   sizes were chosen for, and a clipped number is worse than a smaller one */
+.pv .val { font-size: clamp(15px, 4.2vw, 19px); letter-spacing: 0; }
+.stat .val { font-size: clamp(15px, 4vw, 19px); letter-spacing: 0; }
+.px .p { font-size: clamp(19px, 5.4vw, 26px); letter-spacing: 0; }
+.fv-big { font-size: clamp(18px, 5vw, 24px); letter-spacing: 0; }
+.db-t { font-size: clamp(17px, 4.4vw, 21px); }
 </style>
 <script>
 /* the saved look goes on before the first paint, so the page never flashes the other theme */
