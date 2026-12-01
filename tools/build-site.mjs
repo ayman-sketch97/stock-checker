@@ -477,6 +477,19 @@ if (!ONLY.length && !LIMIT) {
     console.log('last published prices unavailable for the jump check:', e.message);
   }
   console.log(`price safety: ${lateDays === null ? 'no price date' : lateDays + ' trading day(s) late'}, backup source used for ${fallbackUsed.size}, refused for ${fallbackRefused.length}, ${jumps.length} price move(s) over ${PS.JUMP_FLAG * 100}%`);
+  // put each price jump on the company it names: the flag used to live only in the run-wide health card, so a
+  // company page gave no sign its price had leapt since the last build. Data notes now carry it too.
+  for (const j of jumps) {
+    try {
+      const f = path.join(dataDir, `${j.t}.json`);
+      const c = JSON.parse(fs.readFileSync(f, 'utf8'));
+      if (!c.ok) continue;
+      const w = `The price moved ${Math.abs(Math.round(j.move * 100))}% ${j.move >= 0 ? 'up' : 'down'} since the previous nightly build (was $${j.was}, now $${j.now}): likely a split or a data error, so check before relying on it.`;
+      c.warnings = Array.isArray(c.warnings) ? c.warnings : [];
+      if (!c.warnings.includes(w)) { c.warnings.push(w); fs.writeFileSync(f, JSON.stringify(c)); }
+    } catch { /* one company's note never stops the build */ }
+  }
+  if (jumps.length) console.log(`price jump flags written to ${jumps.length} company page(s): ${jumps.slice(0, 8).map((j) => j.t).join(', ')}`);
   if (lateDays !== null && lateDays >= Number(process.env.STALE_FAIL_DAYS || PS.LATE_FAIL_DAYS)) {
     console.error(`::error::Price data is ${lateDays} trading days late (latest close ${priceDate}). Not publishing; the live site keeps its last good version.`);
     process.exit(1);
