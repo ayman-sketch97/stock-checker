@@ -281,6 +281,7 @@ async def main():
         rk = await rows(pg, 'open', 'risk')
         texts = ' | '.join(r['text'] for r in rk)
         check(any('KO' in r['text'] and 'At or below your stop ($95.00): the plan says sell.' in r['text'] for r in rk), f'a held swing stock at its stop is a risk alert, worded as on the Watchlist: {texts[:300]}')
+        check(any('KO' in r['text'] and 'above your 10% swing limit' in r['text'] and 'alert only' in r['text'].lower() for r in rk), f'a swing position over the 10% swing limit is a risk alert, alert only: {texts[:400]}')
         check(any('AAPL' in r['text'] and 'At or below your stop ($345.00)' in r['text'] and 'open trade in your Journal' in r['text'] for r in rk), 'an open real Journal trade at its stop is a risk alert')
         check(not any('MSFT' in r['text'] and '560' in r['text'] for r in rk), 'a paper trade in the Journal is not a portfolio risk')
         check(not any('Fails the Shariah' in r['text'] for r in rk), 'a Shariah failure is never listed twice: it is not a risk alert')

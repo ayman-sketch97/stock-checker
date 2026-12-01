@@ -3,6 +3,13 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 2 December 2026: two more position-size alerts
+
+Alerts only. Nothing is sold or ordered, and no limit changed.
+
+- A swing position above the 10% swing limit (the one the scanner and Portfolio page already use) now raises the same kind of size alert long-term stocks had.
+- A long-term holding whose sector is at or above your sector limit (40% by default, measured on your long-term stocks, from 3 stocks up) now raises a sector alert.
+
 ## 2 December 2026: "Tested ideas" page
 
 Display only. Nothing computed on the page and no rule changed.

@@ -11242,6 +11242,10 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
     if (held && it.swing) {
       if (isNum(it.stop) && r.price <= it.stop) a.push(['bad', `At or below your stop (${price(it.stop)}): the plan says sell.`]);
       else if (isNum(it.t1) && r.price >= it.t1) a.push(['good', `Reached target 1 (${price(it.t1)}): sell half and move your stop up to your entry price.`]);
+      // size: a swing trade may use at most 10% of everything you own (the swing limit the scanner and the Portfolio page already use)
+      const ss = holdingsSnapshot(scr);
+      const sw = ss.total > 0 ? (ss.byT.get(it.t) || 0) / ss.total : 0;
+      if (sw > SCAN_POS_CAP + 1e-9) a.push(['warn', `${pct(sw, 1)} of everything you own, above your ${pct(SCAN_POS_CAP, 0)} swing limit. This is an alert only; nothing is sold for you.`]);
     }
     if (held && !it.swing) {
       if (['AVOID_WEAK', 'SPECULATIVE'].includes(r.verdict)) a.push(['bad', `The business got worse (now “${VERDICT_SHORT[r.verdict]}”): your rule says sell.`]);
@@ -11249,6 +11253,10 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
       const s = holdingsSnapshot(scr);
       const sale = sizeTrim(s.byT.get(it.t) || 0, s.total);
       if (sale) a.push(['warn', `${pct((s.byT.get(it.t) || 0) / s.total, 1)} of everything you own, above your ${pct(limits().trimAt, 0)} limit. Back to ${pct(limits().buyCap, 0)} would mean selling about ${money0(sale)}.`]);
+      // sector: your own sector limit, on the long-term stocks (needs 3 or more stocks, otherwise one sector is always most of it)
+      const secName = r.sector || 'Other';
+      const secVal = s.bySector.get(secName) || 0;
+      if (s.n >= 3 && s.usVal > 0 && secVal / s.usVal >= limits().sectorMax - 1e-9) a.push(['warn', `Its sector (${secName}) is ${pct(secVal / s.usVal, 0)} of your long-term stocks, at or above your ${pct(limits().sectorMax, 0)} sector limit. No new money there until it falls below. Alert only.`]);
     }
     // buy alerts only for a clear halal pass, and only if the risk check allows a buy (a "review" already warns above)
     if (!held && r.shariah === 'pass') {
@@ -11295,6 +11303,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
     ['weak', /^The business (itself )?got worse/],
     ['trim', /^Above (the trim level|its trim price)/],
     ['size', /of everything you own, above your/],
+    ['sector', /^Its sector \(.*\) is \d+% of your long-term stocks/],
     ['earn', /^(Earnings in|Reports results)/],
     ['filing', / \(filed [A-Z][a-z]{2} \d/],
   ];
