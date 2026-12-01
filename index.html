@@ -1420,6 +1420,19 @@ table td, table th { padding-block: 11px; }
 :root[data-theme="dark"] .rv-label.rv-bad { background: #3a1613; color: #ff9d94; }
 @media (prefers-color-scheme: dark) { .rv-label.rv-good { background: #12331f; color: #7be0a4; } .rv-label.rv-bad { background: #3a1613; color: #ff9d94; } }
 .vd-sens th, .vd-sens td { padding: 6px 3px; font-size: 0.76rem; }
+/* valuation range bar: where the price sits against the bear/base/bull band */
+.fvf { margin: 2px 0 14px; }
+.fvf-track { position: relative; height: 18px; border-radius: 999px; background: var(--surface-3); }
+.fvf-z { position: absolute; top: 0; bottom: 0; }
+.fvf-z1 { background: color-mix(in srgb, var(--bad) 14%, transparent); border-radius: 999px 0 0 999px; }
+.fvf-z2 { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.fvf-z3 { background: color-mix(in srgb, var(--good) 24%, transparent); border-radius: 0 999px 999px 0; }
+.fvf-m { position: absolute; top: -4px; bottom: -4px; width: 3px; border-radius: 2px; }
+.fvf-mpx { background: var(--ink); }
+.fvf-mbuy { background: var(--accent); top: 2px; bottom: 2px; opacity: 0.8; }
+.fvf-lbs { position: relative; height: 64px; margin-top: 6px; }
+.fvf-lb { position: absolute; transform: translateX(-50%); font-size: 0.72rem; line-height: 1.3; color: var(--muted); white-space: nowrap; text-align: center; }
+.fvf-lb b { display: block; color: var(--ink); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .vcases { display: grid; gap: 8px; }
 .vcase { border: 1px solid var(--line, #d8dee9); border-radius: 12px; padding: 8px 10px; }
 .vc-t { font-weight: 700; margin-bottom: 4px; }
@@ -3076,6 +3089,31 @@ html .bld-tk { font-family: var(--serif); font-weight: 600; font-size: 17px; }
     const val = (r, g, m = f.ownerMargin) => { try { return Math.max(dcfCopy({ ...p0, r, margin: m, g1: g }).perShare * scale, 0); } catch { return null; } };
     const card = h('section', { class: 'card', 'aria-label': 'Valuation detail' }, h('h2', { text: 'Valuation detail' }),
       h('p', { class: 'sub', text: 'A closer look at the fair value above: how it moves if the assumptions are a little different. The fair value itself is unchanged. These are estimates from the tool’s own model, not a forecast.' }));
+    // 0. where the price sits: the bear/base/bull band with the buy-below level and the current price marked on it
+    if (isNum(f.bear) && isNum(f.bull) && f.bull > f.bear) {
+      const span = f.bull - f.bear;
+      const pts = [f.bear, f.base, f.bull];
+      if (isNum(f.buyBelow)) pts.push(f.buyBelow);
+      if (isNum(px) && px > 0) pts.push(px);
+      const lo = Math.min(...pts) - span * 0.04;
+      const hi = Math.max(...pts) + span * 0.04;
+      const X = (v) => pct((v - lo) / (hi - lo), 2);
+      const track = h('div', { class: 'fvf-track' },
+        h('div', { class: 'fvf-z fvf-z1', style: `left:0%;width:${X(f.base)}` }),
+        h('div', { class: 'fvf-z fvf-z2', style: `left:${X(f.base)};width:${pct((f.bull - f.base) / (hi - lo), 2)}` }),
+        h('div', { class: 'fvf-z fvf-z3', style: `left:${X(f.bull)};width:${pct((hi - f.bull) / (hi - lo), 2)}` }));
+      if (isNum(f.buyBelow)) track.append(h('div', { class: 'fvf-m fvf-mbuy', style: `left:${X(f.buyBelow)}` }));
+      if (isNum(px) && px > 0) track.append(h('div', { class: 'fvf-m fvf-mpx', style: `left:${X(px)}` }));
+      const marks = [[f.bear, 'Bear'], [f.base, 'Estimate'], [f.bull, 'Bull']];
+      if (isNum(f.buyBelow)) marks.push([f.buyBelow, 'Buy below']);
+      if (isNum(px) && px > 0) marks.push([px, 'Price']);
+      marks.sort((a, b) => a[0] - b[0]);
+      const clampX = (v) => Math.min(Math.max(((v - lo) / (hi - lo)) * 100, 8), 92);
+      const lbs = h('div', { class: 'fvf-lbs' }, marks.map(([v, t], i) =>
+        h('div', { class: 'fvf-lb', style: `left:${clampX(v).toFixed(2)}%;top:${(i % 2) * 31}px` }, t, h('b', { text: price(v) }))));
+      const ariaTxt = `The price ${isNum(px) && px > 0 ? price(px) : 'unknown'} against the tool’s own estimate range: bear ${price(f.bear)}, estimate ${price(f.base)}, bull ${price(f.bull)}${isNum(f.buyBelow) ? `, buy below ${price(f.buyBelow)}` : ''}.`;
+      card.append(h('div', { class: 'fvf', role: 'img', 'aria-label': ariaTxt }, track, lbs));
+    }
     // 1. margin-of-safety selector
     const saved = store.get('mos', f.requiredMarginOfSafety);
     let mos = MOS_CHOICES.includes(saved) ? saved : 0.15;
