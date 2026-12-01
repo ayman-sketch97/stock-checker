@@ -197,6 +197,8 @@ async def main():
         found = [t for t in TODAY if await pg.locator(f'#page-stock section[aria-label="{t}"]').count()]
         check(not found, f'none of the Today cards is on the Search page: {found}')
         check(await pg.is_visible('#q') and await pg.is_visible('#go') and await pg.is_visible('.hero') and await pg.is_visible('#hint'), 'the Search page keeps the hero, the search box, the Analyze button and the hint')
+        order = await pg.evaluate("(() => { const kids = [...document.getElementById('page-stock').children].filter((e) => !e.hidden); const at = (sel) => kids.findIndex((e) => e.matches(sel)); return { search: at('section.search'), hero: at('.hero') }; })()")
+        check(order['search'] >= 0 and order['hero'] > order['search'], f'the search box comes before the hero on the Search page: {order}')
         await pg.fill('#q', 'KO')
         await pg.click('#go')
         await pg.wait_for_timeout(2500)
