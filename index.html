@@ -13614,8 +13614,10 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   // nothing is sent. Records on this device are never deleted: the account copy is JOINED into the device with the same no-overwrite rule
   // as the file restore and the cloud backup, then the joined result is saved to the account. The key below is the project's public "anon"
   // key (public by design); what a user can read is limited to their own row by row-level security (supabase/setup.sql).
-  const SUPABASE = { url: '', anonKey: '' }; /*CONFIG:SUPABASE*/
-  const acctOn = () => /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPABASE.url) && String(SUPABASE.anonKey).length > 20;
+  const SUPABASE = { url: 'https://khppixpnbgndldrgkcgl.supabase.co', anonKey: 'sb_publishable_8iC9KJk2UNmvDodn7YZvWA_cSlypCeT', show: false, flow: 'link' }; /*CONFIG:SUPABASE*/
+  // show: false keeps the sign-in hidden. flow: 'code' types the emailed 6-digit code; 'link' uses the emailed link (the project's Site URL must be this site's address).
+  const acctPreview = () => { try { if (/[?&]account=1\b/.test(location.search)) localStorage.setItem('acctPreview', '1'); return localStorage.getItem('acctPreview') === '1'; } catch { return false; } };
+  const acctOn = () => (SUPABASE.show !== false || acctPreview()) && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPABASE.url) && String(SUPABASE.anonKey).length > 20;
   const ACCT = {
     load() { const a = store.get('acct', null); return a && typeof a === 'object' && a.refresh && a.uid ? a : null; },
     save(a) { store.set('acct', a); },
@@ -13635,7 +13637,20 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     try { const j = await acctCall('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: a.refresh } }); const n = acctSession(j, a); ACCT.save(n); return n.access; }
     catch (e) { if (e.status === 400 || e.status === 401) { ACCT.clear(); } throw e; }
   }
-  const acctSendCode = (email) => acctCall('/auth/v1/otp', { body: { email, create_user: true } });
+  const acctSendCode = (email) => acctCall('/auth/v1/otp' + (SUPABASE.flow === 'link' ? '?redirect_to=' + encodeURIComponent(location.origin + location.pathname) : ''), { body: { email, create_user: true } });
+  // link flow: the emailed link returns here with the session in the address; read it, then clean the address
+  async function acctFromLink() {
+    if (!acctOn() || typeof location === 'undefined' || !/access_token=/.test(location.hash)) return;
+    const q = new URLSearchParams(location.hash.slice(1));
+    const at = q.get('access_token'), rt = q.get('refresh_token');
+    try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+    if (!at || !rt) return;
+    try {
+      const u = await acctCall('/auth/v1/user', { method: 'GET', token: at });
+      ACCT.save({ uid: u.id, email: u.email || '', access: at, refresh: rt, exp: Date.now() + (Number(q.get('expires_in')) || 3600) * 1000 - 60000, sync: false, last: '', rh: '', hash: '' });
+      store.set('acctWelcome', 1);
+    } catch { /* an old or used link: stay signed out */ }
+  }
   async function acctVerify(email, code) { const j = await acctCall('/auth/v1/verify', { body: { type: 'email', email, token: String(code).replace(/\s+/g, '') } }); const a = acctSession(j, null); a.sync = false; a.last = ''; a.rh = ''; a.hash = ''; ACCT.save(a); return a; }
   async function acctGet() {
     const tok = await acctToken(); const a = ACCT.load();
@@ -13669,6 +13684,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   }
   async function acctDelete() { const tok = await acctToken(); await acctCall('/rest/v1/rpc/delete_my_account', { token: tok, body: {} }); ACCT.clear(); }
   async function acctSignOut() { const a = ACCT.load(); try { if (a && a.access) await acctCall('/auth/v1/logout', { token: a.access, body: {} }); } catch { /* the device forgets the session either way */ } ACCT.clear(); }
+  acctFromLink();
   if (typeof document !== 'undefined') {
     const acctAuto = () => { if (acctOn() && ACCT.load() && ACCT.load().sync) acctSync(false).catch(() => {}); };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') acctAuto(); else acctAuto(); });
@@ -13693,17 +13709,17 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
         const em = email.value.trim().toLowerCase();
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('Enter a valid email address.'); return; }
         ev.target.disabled = true; say('Sending…');
-        try { await acctSendCode(em); say(`We sent a code to ${em}. It works for a few minutes. No email? Check spam.`); codeRow.hidden = false; codeIn.focus(); sendBtn.textContent = 'Send a new code'; }
+        try { await acctSendCode(em); if (SUPABASE.flow === 'link') { say(`We sent a sign-in link to ${em}. Open it on this device and you are signed in. The email can take a minute. No email? Check spam.`); } else { say(`We sent a code to ${em}. It works for a few minutes. The email can take a minute. No email? Check spam.`); codeRow.hidden = false; codeIn.focus(); } sendBtn.textContent = 'Send a new code'; }
         catch (e) { say((e && e.message) || 'That did not work.'); }
         ev.target.disabled = false;
-      } }, 'Email me a sign-in code');
+      } }, SUPABASE.flow === 'link' ? 'Email me a sign-in link' : 'Email me a sign-in code');
       codeRow.append(codeIn, h('button', { class: 'btn btn-sm', type: 'button', onclick: async (ev) => {
         if (!codeIn.value.trim()) { say('Enter the code from the email.'); return; }
         ev.target.disabled = true; say('Checking…');
         try { await acctVerify(email.value.trim().toLowerCase(), codeIn.value); say('Signed in.'); rerender(); } catch (e) { say((e && e.message) || 'That code did not work.'); }
         ev.target.disabled = false;
       } }, 'Sign in'));
-      box.append(h('p', { class: 'note', text: 'Optional. Sign in with your email to keep your holdings, watchlist and journal safe and the same on every device. No password: we email a code. This device keeps working without an account.' }),
+      box.append(h('p', { class: 'note', text: 'Optional. Sign in with your email to keep your holdings, watchlist and journal safe and the same on every device. No password: we email a '+(SUPABASE.flow==='link'?'link':'code')+'. This device keeps working without an account.' }),
         h('div', { class: 'ai' }, email, sendBtn), codeRow);
     } else if (!a.sync) {
       box.append(h('p', { class: 'rec-line' }, icon('ok', 'Signed in'), h('span', null, h('b', { text: 'Signed in as ' + a.email + '. ' }), 'Syncing is not on yet.')),

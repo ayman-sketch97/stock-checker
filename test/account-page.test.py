@@ -59,7 +59,8 @@ async def main():
     base = f'http://127.0.0.1:{httpd.server_address[1]}/'
     fresh = weekday_back(1)
     html_path = os.path.join(tmp, 'index.html')
-    dark = open(html_path, encoding='utf-8').read()
+    dark = re.sub(r"const SUPABASE = \{[^}]*\};", "const SUPABASE = { url: '', anonKey: '', show: true, flow: 'code' };", open(html_path, encoding='utf-8').read(), count=1)
+    open(html_path, 'w', encoding='utf-8').write(dark)
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': 1000, 'height': 1200})
@@ -71,7 +72,7 @@ async def main():
         check('Your account' not in await pg.inner_text('.rec-box'), 'with no project configured nothing about accounts shows')
         await pg.close()
         # 2. configured
-        live = dark.replace("const SUPABASE = { url: '', anonKey: '' };", f"const SUPABASE = {{ url: '{URL}', anonKey: '{KEY}' }};")
+        live = dark.replace("const SUPABASE = { url: '', anonKey: '', show: true, flow: 'code' };", f"const SUPABASE = {{ url: '{URL}', anonKey: '{KEY}', show: true, flow: 'code' }};")
         check(live != dark, 'config line found')
         open(html_path, 'w', encoding='utf-8').write(live)
         st['row'] = {'data': {'trades': [], 'extra': {'watch': lists(['KO', 'PEP'])}}, 'updated_at': '2026-11-01T00:00:00Z'}
@@ -114,6 +115,24 @@ async def main():
         check(st.get('deleted') and await pg.evaluate("!localStorage.getItem('acct')"), 'delete account removes it and forgets the session')
         check(len(json.loads(await pg.evaluate("localStorage.getItem('watch')"))['items']) == 4, 'records on this device stay after deleting the account')
         check(not errs and not errs2, f'no page errors {errs[:2]} {errs2[:2]}')
+        # link flow: the emailed link brings the session back in the address
+        open(html_path, 'w', encoding='utf-8').write(live.replace("flow: 'code' };", "flow: 'link' };"))
+        st['row'] = None
+        async def user(r):
+            await r.fulfill(status=200, headers=HDR, body=json.dumps({'id': 'u-2', 'email': 'c@d.co'}))
+        await ctx.route(URL + '/auth/v1/user', user)
+        pg3, errs3 = await page_with(ctx, base, fresh, storage={'watch': lists(['AAPL'])}, path='&p=dashboard#access_token=at2&refresh_token=rt2&expires_in=3600&token_type=bearer')
+        await pg3.wait_for_timeout(2500)
+        check('Signed in as c@d.co' in await pg3.inner_text('.acct-box'), 'link flow: opening the emailed link signs in')
+        check('access_token' not in pg3.url, 'link flow: the session is removed from the address bar')
+        # hidden by config
+        open(html_path, 'w', encoding='utf-8').write(live.replace("show: true,", "show: false,"))
+        pg4, errs4 = await page_with(ctx, base, fresh, storage={'watch': lists(['AAPL'])}, path='&p=dashboard')
+        await pg4.wait_for_timeout(1500)
+        check('Your account' not in await pg4.inner_text('.rec-box'), 'show:false hides the sign-in')
+        pg5, errs5 = await page_with(ctx, base, fresh, storage={'watch': lists(['AAPL'])}, path='&p=dashboard&account=1')
+        await pg5.wait_for_timeout(1500)
+        check('Your account' in await pg5.inner_text('.rec-box'), 'the ?account=1 preview link shows it while hidden')
         await b.close()
     sys.exit(1 if failures else 0)
 
