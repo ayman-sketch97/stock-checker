@@ -895,6 +895,13 @@ table.data tr.click:hover td { background: var(--surface-3); }
 .own-row .own-txt { font-size: 14px; min-width: 0; flex: 1 1 200px; }
 .own-row .own-txt.muted { color: var(--muted); }
 .own-row .own-form { flex: 1 1 100%; margin: 0; }
+.own-card { margin: 12px 0 2px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.own-card .oc-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
+.own-card .oc-h b { font: 700 17px var(--serif); }
+.own-card .oc-sub { font-size: 12.5px; color: var(--muted); }
+.own-card .oc-grid { margin-top: 10px; }
+.own-card .oc-f { display: flex; gap: 12px; align-items: center; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+.own-card .own-form { flex: 1 1 100%; margin: 0; }
 .own-add { margin-top: 12px; }
 .own-form .note:empty { display: none; }
 /* your split and the 10-year test's split, side by side (Portfolio page) */
@@ -3097,11 +3104,11 @@ html body .spark-range button[aria-pressed="true"] { background: #e2c887; color:
     {
       const mine = tech;
       livePainters.add(() => { if (mine !== tech || !mine.action.isConnected) return false; paintAction(); return true; });
-      loadQuotes().then(() => { if (mine === tech) paintAction(); });
+      loadQuotes().then(() => { if (mine === tech) { paintAction(); if (mine.ownPaint) mine.ownPaint(); } });
     }
     if (HAS_SITE) {
       const mine = tech;
-      loadScreen().then((scr) => { if (scr && mine === tech) { mine.row = scr.by.get(d.ticker) || null; paintGlance(); paintDip(); } });
+      loadScreen().then((scr) => { if (scr && mine === tech) { mine.row = scr.by.get(d.ticker) || null; paintGlance(); paintDip(); if (mine.ownPaint) mine.ownPaint(); } });
     }
 
     // tabs: fundamental (the business) and technical (the chart)
@@ -11954,29 +11961,65 @@ html body .spark-range button[aria-pressed="true"] { background: #e2c887; color:
     return form;
   }
   // the line under a company's quote card: what you own of it, and a button to record or edit it
+  // Your holding on a company's page (UI upgrade, stage 2): when you own the stock, the one-line note becomes a
+  // small detail card - shares, average cost, value now, the last day, and the gain or loss since you bought it.
+  // Display only: it reads the same Watchlist entry, journal trades and prices as the Portfolio page and changes
+  // no calculation. A figure that cannot be worked out from what you entered shows a dash, never an estimate.
   function ownRow(d) {
     if (!HAS_SITE) return null;
     const row = h('div', { class: 'own-row' });
+    const sgn = (n) => (n >= 0 ? '+' : '\u2212');
+    const editBtn = (done) => h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => {
+      const f = holdingForm(d.ticker, SCR_NOW && SCR_NOW.by.get(d.ticker) ? SCR_NOW.by.get(d.ticker) : { price: d.price }, (saved) => {
+        paint();
+        if (saved) {
+          const star = document.querySelector('.co-name .star');
+          if (star) { star.setAttribute('aria-pressed', 'true'); star.setAttribute('aria-label', 'Remove from watchlist'); star.title = 'On your watchlist'; }
+          paintAction();
+        }
+      });
+      row.replaceChildren(f);
+      const first = f.querySelector('input');
+      if (first) first.focus();
+    } }, done || 'Edit holding');
     const paint = () => {
       const it = W.get(d.ticker);
       const held = it && it.shares > 0;
+      const jh = !held ? holdingsFrom([], JR.load().trades).lt.find((x) => x.t === d.ticker) : null;
+      const src = held ? it : jh;
+      if (!src) {
+        row.className = 'own-row';
+        row.replaceChildren(
+          h('span', { class: 'own-txt muted', text: 'Do you own it? Record it so every limit check counts it.' }),
+          editBtn('I own it'));
+        return;
+      }
+      const shares = src.shares;
+      const cost = isNum(src.cost) && src.cost > 0 ? src.cost : null;
       const px = (tech && tech.liveQ && tech.liveQ.p) || d.price;
-      const gain = held && isNum(it.cost) && it.cost > 0 && isNum(px) ? ` (${pctS(px / it.cost - 1, 1)})` : '';
-      const label = held ? h('span', { class: 'own-txt', text: `You own ${fmtShares(it.shares)} shares${isNum(it.cost) ? ` at ${price(it.cost)} average` : ''}${gain}${it.swing ? ', as a swing trade' : ''}.` }) : h('span', { class: 'own-txt muted', text: 'Do you own it? Record it so every limit check counts it.' });
-      const btn = h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => {
-        const f = holdingForm(d.ticker, SCR_NOW && SCR_NOW.by.get(d.ticker) ? SCR_NOW.by.get(d.ticker) : { price: d.price }, (saved) => {
-          paint();
-          if (saved) {
-            const star = document.querySelector('.co-name .star');
-            if (star) { star.setAttribute('aria-pressed', 'true'); star.setAttribute('aria-label', 'Remove from watchlist'); star.title = 'On your watchlist'; }
-            paintAction();
-          }
-        });
-        row.replaceChildren(f);
-        const first = f.querySelector('input');
-        if (first) first.focus();
-      } }, held ? 'Edit holding' : 'I own it');
-      row.replaceChildren(label, btn);
+      const scrRow = SCR_NOW ? SCR_NOW.by.get(d.ticker) : null;
+      const chg = scrRow && isNum(scrRow.chg) ? scrRow.chg : null;
+      const value = isNum(px) ? px * shares : null;
+      const dayUsd = value !== null && chg !== null && chg > -1 ? (value * chg) / (1 + chg) : null;
+      const plUsd = value !== null && cost !== null ? (px - cost) * shares : null;
+      const plPct = cost !== null && isNum(px) ? px / cost - 1 : null;
+      const tone = (n) => (n > 0 ? 'hv-up' : n < 0 ? 'hv-dn' : '');
+      const dash = h('span', { class: 'hv-dash', text: '\u2014' });
+      const cell = (k, valEl, sub, cls) => h('div', { class: 'hv-card' }, h('div', { class: 'hv-k', text: k }), h('div', { class: 'hv-v ' + (cls || '') }, valEl), h('div', { class: 'hv-s', text: sub }));
+      row.className = 'own-card';
+      row.replaceChildren(
+        h('div', { class: 'oc-h' },
+          h('b', { text: 'Your holding' }),
+          h('span', { class: 'oc-sub', text: [jh ? 'worked out from your open journal trades' : '', src.swing ? 'held as a swing trade' : '', src.since ? `since ${src.since}` : ''].filter(Boolean).join(' \u00b7 ') })),
+        h('div', { class: 'hv-cards oc-grid' },
+          cell('Shares', fmtShares(shares), cost !== null ? `at ${price(cost)} on average` : 'add what you paid'),
+          cell('Value now', value !== null ? money0(value) : dash, isNum(px) ? `at ${price(px)} a share` : 'no price yet'),
+          dayUsd !== null ? cell('Last day', `${sgn(dayUsd)}${money0(Math.abs(dayUsd))}`, `${Math.abs(chg) < 0.0005 ? '0.0%' : `${sgn(chg)}${pct(Math.abs(chg), 1)}`} in the last session`, tone(dayUsd)) : cell('Last day', dash, 'no day change yet'),
+          plUsd !== null ? cell('Since you bought', `${sgn(plUsd)}${money0(Math.abs(plUsd))}`, `${sgn(plPct)}${pct(Math.abs(plPct), 1)} on what you paid`, tone(plUsd)) : cell('Since you bought', dash, cost === null ? 'add what you paid' : 'no price yet')),
+        h('div', { class: 'oc-f' },
+          h('button', { class: 'linkbtn', type: 'button', onclick: () => { selectTab('tech', true); const p = document.getElementById('panel-tech'); if (p) p.scrollIntoView({ block: 'start' }); }, text: 'See the chart' }),
+          jh ? null : editBtn()));
+      if (tech) tech.ownPaint = paint;
     };
     paint();
     return row;
