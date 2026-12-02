@@ -1813,6 +1813,12 @@ html h1, html .hero h1, html h2, html .card h2 { font-family: var(--serif); }
 .dp-tbl { min-width: 560px; }
 .acct-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 .acct-box h5 { margin: 12px 0 4px; font: 700 15px var(--serif); }
+.ac-form { display: grid; gap: 10px; margin-top: 8px; }
+.ac-form input { height: 40px; width: 100%; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 0 12px; font: 550 15px/1 inherit; }
+.ac-pw { display: flex; gap: 8px; } .ac-eye { flex: none; min-width: 64px; }
+.ac-tabs { display: flex; gap: 8px; }
+.ac-tab { flex: 1; height: 40px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: 600 14px inherit; }
+html .acct-box .ac-tab.ac-on { box-shadow: none; background-image: none; background: #ecd9a8; border-color: #cfae6f; color: #3f2f0a; font-weight: 700; }
 .ac-stats { display: grid; gap: 0; margin: 8px 0; }
 .ac-stat { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hairline); font-size: 14px; }
 .ac-stat:first-child { border-top: 0; }
@@ -13614,7 +13620,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   // nothing is sent. Records on this device are never deleted: the account copy is JOINED into the device with the same no-overwrite rule
   // as the file restore and the cloud backup, then the joined result is saved to the account. The key below is the project's public "anon"
   // key (public by design); what a user can read is limited to their own row by row-level security (supabase/setup.sql).
-  const SUPABASE = { url: 'https://khppixpnbgndldrgkcgl.supabase.co', anonKey: 'sb_publishable_8iC9KJk2UNmvDodn7YZvWA_cSlypCeT', show: false, flow: 'link' }; /*CONFIG:SUPABASE*/
+  const SUPABASE = { url: 'https://khppixpnbgndldrgkcgl.supabase.co', anonKey: 'sb_publishable_8iC9KJk2UNmvDodn7YZvWA_cSlypCeT', show: false }; /*CONFIG:SUPABASE*/
   // show: false keeps the sign-in hidden. flow: 'code' types the emailed 6-digit code; 'link' uses the emailed link (the project's Site URL must be this site's address).
   const acctPreview = () => { try { if (/[?&]account=1\b/.test(location.search)) localStorage.setItem('acctPreview', '1'); return localStorage.getItem('acctPreview') === '1'; } catch { return false; } };
   const acctOn = () => (SUPABASE.show !== false || acctPreview()) && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPABASE.url) && String(SUPABASE.anonKey).length > 20;
@@ -13637,21 +13643,21 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     try { const j = await acctCall('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: a.refresh } }); const n = acctSession(j, a); ACCT.save(n); return n.access; }
     catch (e) { if (e.status === 400 || e.status === 401) { ACCT.clear(); } throw e; }
   }
-  const acctSendCode = (email) => acctCall('/auth/v1/otp' + (SUPABASE.flow === 'link' ? '?redirect_to=' + encodeURIComponent(location.origin + location.pathname) : ''), { body: { email, create_user: true } });
-  // link flow: the emailed link returns here with the session in the address; read it, then clean the address
+  let acctRecovery = null; // a password-reset link was opened on this device: waiting for the new password
+  // emailed links (confirm email, reset password) return here with the session in the address; read it, then clean the address
   async function acctFromLink() {
     if (!acctOn() || typeof location === 'undefined' || !/access_token=/.test(location.hash)) return;
     const q = new URLSearchParams(location.hash.slice(1));
     const at = q.get('access_token'), rt = q.get('refresh_token');
     try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
     if (!at || !rt) return;
+    if (q.get('type') === 'recovery') { acctRecovery = { at, rt, exp: Date.now() + (Number(q.get('expires_in')) || 3600) * 1000 - 60000 }; return; }
     try {
       const u = await acctCall('/auth/v1/user', { method: 'GET', token: at });
       ACCT.save({ uid: u.id, email: u.email || '', access: at, refresh: rt, exp: Date.now() + (Number(q.get('expires_in')) || 3600) * 1000 - 60000, sync: false, last: '', rh: '', hash: '' });
       store.set('acctWelcome', 1);
     } catch { /* an old or used link: stay signed out */ }
   }
-  async function acctVerify(email, code) { const j = await acctCall('/auth/v1/verify', { body: { type: 'email', email, token: String(code).replace(/\s+/g, '') } }); const a = acctSession(j, null); a.sync = false; a.last = ''; a.rh = ''; a.hash = ''; ACCT.save(a); return a; }
   async function acctGet() {
     const tok = await acctToken(); const a = ACCT.load();
     const rows = await acctCall(`/rest/v1/backups?select=data,updated_at&user_id=eq.${encodeURIComponent(a.uid)}`, { method: 'GET', token: tok });
@@ -13684,6 +13690,22 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   }
   async function acctDelete() { const tok = await acctToken(); await acctCall('/rest/v1/rpc/delete_my_account', { token: tok, body: {} }); ACCT.clear(); }
   async function acctSignOut() { const a = ACCT.load(); try { if (a && a.access) await acctCall('/auth/v1/logout', { token: a.access, body: {} }); } catch { /* the device forgets the session either way */ } ACCT.clear(); }
+  const acctRedirect = () => '?redirect_to=' + encodeURIComponent(location.origin + location.pathname);
+  const acctPwProblem = (pw) => (String(pw).length < 8 ? 'Use at least 8 characters.' : !/[A-Za-z]/.test(pw) ? 'Add at least one letter.' : !/[0-9]/.test(pw) ? 'Add at least one number.' : '');
+  const acctNice = (e) => { const m = String((e && e.message) || ''); if (/invalid login/i.test(m)) return 'Wrong email or password.'; if (/not confirmed/i.test(m)) return 'Confirm your email first: open the message we sent you, then sign in.'; if (/rate limit|too many|seconds/i.test(m)) return 'Too many emails or tries just now. Wait a few minutes and try again.'; if (/already registered/i.test(m)) return 'That email already has an account. Use Sign in.'; return m || 'That did not work.'; };
+  async function acctSignUp(email, pw) {
+    const j = await acctCall('/auth/v1/signup' + acctRedirect(), { body: { email, password: pw } });
+    if (j && j.access_token && j.user) { const a = acctSession(j, null); a.sync = false; a.last = ''; a.rh = ''; a.hash = ''; ACCT.save(a); return 'in'; }
+    return 'confirm';
+  }
+  async function acctSignIn(email, pw) { const j = await acctCall('/auth/v1/token?grant_type=password', { body: { email, password: pw } }); const a = acctSession(j, null); a.sync = false; a.last = ''; a.rh = ''; a.hash = ''; ACCT.save(a); }
+  const acctReset = (email) => acctCall('/auth/v1/recover' + acctRedirect(), { body: { email } });
+  async function acctSetPassword(pw) {
+    const r = acctRecovery; if (!r) throw new Error('This reset link was not opened on this device.');
+    const u = await acctCall('/auth/v1/user', { method: 'PUT', token: r.at, body: { password: pw } });
+    ACCT.save({ uid: u.id, email: u.email || '', access: r.at, refresh: r.rt, exp: r.exp, sync: false, last: '', rh: '', hash: '' });
+    acctRecovery = null;
+  }
   acctFromLink();
   if (typeof document !== 'undefined') {
     const acctAuto = () => { if (acctOn() && ACCT.load() && ACCT.load().sync) acctSync(false).catch(() => {}); };
@@ -13702,25 +13724,40 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     const clearBox = h('div');
     box.append(h('h4', { text: 'Your account' }));
     if (!a) {
-      const email = h('input', { type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'you@example.com', 'aria-label': 'Email address', autocapitalize: 'none', autocorrect: 'off' });
-      const codeIn = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: '6-digit code', 'aria-label': 'Sign-in code', maxlength: '8' });
-      const codeRow = h('div', { class: 'ai' }); codeRow.hidden = true;
-      const sendBtn = h('button', { class: 'btn btn-sm', type: 'button', onclick: async (ev) => {
-        const em = email.value.trim().toLowerCase();
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('Enter a valid email address.'); return; }
-        ev.target.disabled = true; say('Sending…');
-        try { await acctSendCode(em); if (SUPABASE.flow === 'link') { say(`We sent a sign-in link to ${em}. Open it on this device and you are signed in. The email can take a minute. No email? Check spam.`); } else { say(`We sent a code to ${em}. It works for a few minutes. The email can take a minute. No email? Check spam.`); codeRow.hidden = false; codeIn.focus(); } sendBtn.textContent = 'Send a new code'; }
-        catch (e) { say((e && e.message) || 'That did not work.'); }
-        ev.target.disabled = false;
-      } }, SUPABASE.flow === 'link' ? 'Email me a sign-in link' : 'Email me a sign-in code');
-      codeRow.append(codeIn, h('button', { class: 'btn btn-sm', type: 'button', onclick: async (ev) => {
-        if (!codeIn.value.trim()) { say('Enter the code from the email.'); return; }
-        ev.target.disabled = true; say('Checking…');
-        try { await acctVerify(email.value.trim().toLowerCase(), codeIn.value); say('Signed in.'); rerender(); } catch (e) { say((e && e.message) || 'That code did not work.'); }
-        ev.target.disabled = false;
-      } }, 'Sign in'));
-      box.append(h('p', { class: 'note', text: 'Optional. Sign in with your email to keep your holdings, watchlist and journal safe and the same on every device. No password: we email a '+(SUPABASE.flow==='link'?'link':'code')+'. This device keeps working without an account.' }),
-        h('div', { class: 'ai' }, email, sendBtn), codeRow);
+      let mode = acctRecovery ? 'reset' : 'create';
+      const form = h('div', { class: 'ac-form' });
+      const draw = () => {
+        const email = h('input', { type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'you@example.com', 'aria-label': 'Email address', autocapitalize: 'none', autocorrect: 'off' });
+        const pw = h('input', { type: 'password', autocomplete: mode === 'signin' ? 'current-password' : 'new-password', placeholder: mode === 'reset' ? 'New password' : 'Password', 'aria-label': mode === 'reset' ? 'New password' : 'Password' });
+        const eye = h('button', { class: 'btn btn-outline btn-sm ac-eye', type: 'button', 'aria-label': 'Show password', 'aria-pressed': 'false', onclick: () => { const show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; eye.textContent = show ? 'Hide' : 'Show'; eye.setAttribute('aria-pressed', String(show)); eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); } }, 'Show');
+        const pwRow = h('div', { class: 'ac-pw' }, pw, eye);
+        const tab = (k, t) => h('button', { type: 'button', class: 'ac-tab' + (mode === k ? ' ac-on' : ''), 'aria-current': mode === k ? 'true' : 'false', onclick: () => { mode = k; say(''); draw(); } }, t);
+        const rules = h('p', { class: 'note', text: 'At least 8 characters, with a letter and a number.' });
+        const go = h('button', { class: 'btn btn-sm', type: 'button' }, mode === 'create' ? 'Create account' : mode === 'signin' ? 'Sign in' : mode === 'forgot' ? 'Email me a reset link' : 'Save new password');
+        go.onclick = async () => {
+          const em = email.value.trim().toLowerCase();
+          if (mode !== 'reset' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('Enter a valid email address.'); return; }
+          if ((mode === 'create' || mode === 'reset')) { const pr = acctPwProblem(pw.value); if (pr) { say(pr); return; } }
+          if (mode === 'signin' && !pw.value) { say('Enter your password.'); return; }
+          go.disabled = true; say('One moment…');
+          try {
+            if (mode === 'create') { const r = await acctSignUp(em, pw.value); if (r === 'in') { say('Account created. You are signed in.'); rerender(); } else say(`Almost done. We emailed a confirmation link to ${em}. It can take a minute. Open it on this device, then sign in. If you have not got it in a few minutes, check spam.`); }
+            else if (mode === 'signin') { await acctSignIn(em, pw.value); say('Signed in.'); rerender(); }
+            else if (mode === 'forgot') { await acctReset(em); say(`If ${em} has an account, a reset link is on its way. It can take a minute. Open it on this device.`); }
+            else { await acctSetPassword(pw.value); say('Your new password is saved and you are signed in.'); rerender(); }
+          } catch (e) { say(acctNice(e)); }
+          go.disabled = false;
+        };
+        const kids = [];
+        if (mode === 'reset') kids.push(h('h5', { text: 'Choose a new password' }), pwRow, rules);
+        else if (mode === 'forgot') kids.push(h('h5', { text: 'Reset your password' }), email);
+        else kids.push(h('div', { class: 'ac-tabs', role: 'group', 'aria-label': 'Account' }, tab('create', 'Create account'), tab('signin', 'Sign in')), email, pwRow, mode === 'create' ? rules : null);
+        kids.push(h('div', { class: 'ai' }, go, mode === 'forgot' ? h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => { mode = 'signin'; say(''); draw(); } }, 'Back') : null));
+        if (mode === 'signin') kids.push(h('div', { class: 'ai' }, h('button', { class: 'linkbtn', type: 'button', onclick: () => { mode = 'forgot'; say(''); draw(); } }, 'Forgot password?')));
+        form.replaceChildren(...kids.filter(Boolean));
+      };
+      draw();
+      box.append(h('p', { class: 'note', text: 'Optional. Make an account with your email and a password to keep your holdings, watchlist and journal safe and the same on every device. This device keeps working without an account.' }), form);
     } else if (!a.sync) {
       box.append(h('p', { class: 'rec-line' }, icon('ok', 'Signed in'), h('span', null, h('b', { text: 'Signed in as ' + a.email + '. ' }), 'Syncing is not on yet.')),
         h('h5', { text: 'Add what is saved on this device to your account?' }),
