@@ -1000,6 +1000,7 @@ body { background: var(--bg); isolation: isolate; }
 .vh-bar .tr { height: 6px; border-radius: 3px; background: var(--surface-3); margin-top: 6px; overflow: hidden; }
 .vh-bar .fl { height: 6px; border-radius: 3px; }
 .vh-fl-good { background: var(--good); } .vh-fl-warn { background: var(--warn); } .vh-fl-bad { background: var(--bad); }
+.sb-card .sb-bar { margin-top: 12px; } .sb-card .sb-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; } .sb-card .sb-top span { color: var(--muted); font-variant-numeric: tabular-nums; } .sb-card .tr { height: 8px; border-radius: 4px; background: var(--surface-3); margin-top: 4px; overflow: hidden; } .sb-card .fl { height: 8px; border-radius: 4px; } .sb-verdict { margin-top: 12px; }
 .vh-rets b { font-weight: 650; }
 .spark-range { flex-basis: 100%; display: flex; gap: 6px; justify-content: flex-end; }
 .spark-range button { border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; min-height: 28px; }
@@ -12320,7 +12321,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
         h('li', { text: 'Live recorded paper signals: signals logged on the day they appeared and followed with the same rules. No real money.' }),
         h('li', { text: 'Independently verified performance: none yet. No outside party has checked these results.' }),
         h('li', { text: 'Real-money performance: none is recorded here. Your broker statement is the record.' })));
-    el.replaceChildren(head, evKey, healthCard(hl, scrH, rec), recordCard(rec), rankingCard(lts), ltCard(lts), h('h2', { class: 'page-sec', text: 'The swing plan' }),
+    el.replaceChildren(head, scoreboardCard(log, bt), evKey, healthCard(hl, scrH, rec), recordCard(rec), rankingCard(lts), ltCard(lts), h('h2', { class: 'page-sec', text: 'The swing plan' }),
       h('div', { class: 'callout' }, h('b', { text: 'How it was tested. ' }),
         `Every trading day of the past ${bt.years} years, on ${bt.stocks.toLocaleString()} stocks, the rules looked only at prices up to that day, wrote the same plan this site shows, and followed it: the order for the next session, the stop, target 1, and the exit rule. One trade per stock at a time. Results are in R: +1R means you made as much as you risked, −1R means the stop was hit.`),
       controls, body, liveCard(log, bt), limitsCard(bt));
@@ -12541,6 +12542,31 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
         beat ? `Over the same period, this way of trading ${beat} simply holding the S&P 500${r.maxDrawdown > spy.maxDrawdown ? ', with a deeper worst fall' : ''}. ` : '',
         P.spy && !P.spy.total ? 'Dividends are counted on neither side; with them, SPY returned about 1.5 points a year more from October 2021 to October 2026 (checked separately). ' : '',
         'The worst fall counts trades at their entry price until they close, so falls inside open trades would make it deeper.'));
+  }
+  // Paper scoreboard: the top of the Track record page. Counts and progress only, read from the same live log as the card
+  // further down. It judges nothing: "proven" still comes from the log's own proof object.
+  function scoreboardCard(log, bt) {
+    const card = h('section', { class: 'card sb-card', 'aria-label': 'Paper scoreboard' }, h('h2', { text: 'Paper scoreboard' }),
+      h('p', { class: 'sub', text: 'Every swing signal on a halal stock is written down by the nightly build the day it appears and followed with fixed rules. You do nothing for this. No money is involved.' }));
+    if (!log || !Array.isArray(log.records) || !Array.isArray(log.fields)) { card.append(h('p', { class: 'sub', text: 'The live record is not available right now.' })); return card; }
+    const F = Object.fromEntries(log.fields.map((k, i) => [k, i]));
+    const rows = log.records.filter((r) => r[F.shariah] === 'pass');
+    const count = (k) => rows.filter((r) => r[F.status] === k).length;
+    const P = proofOf(log.proof) || proofOf(bt && bt.liveProof);
+    const needM = (P && P.needMonths) || 6;
+    const closedN = count('closed');
+    const bar = (label, now, need, text) => h('div', { class: 'sb-bar' }, h('div', { class: 'sb-top' }, h('b', { text: label }), h('span', { text })),
+      h('div', { class: 'tr', role: 'img', 'aria-label': `${label}: ${text}` }, h('div', { class: 'fl vh-fl-warn', style: `width:${Math.max(0, Math.min(100, need ? (now / need) * 100 : 0)).toFixed(0)}%` })));
+    card.append(h('div', { class: 'stats' },
+      stat('Signals logged', rows.length.toLocaleString(), `since ${niceDates(log.started)}`),
+      stat('Closed trades', String(closedN), 'stop or target hit'),
+      stat('Open now', String(count('open')), 'filled, not closed'),
+      stat('Waiting for entry', String(count('pending')), 'today’s signals')),
+      bar('Months of record before it can count', P ? P.months : 0, needM, `${P ? P.months : 0} of ${needM}`));
+    card.append(h('p', { class: P && P.proven ? 'note' : 'note sb-verdict', text: P && P.n
+      ? `${P.proven ? 'Passed the gate.' : 'Not proven yet.'} ${P.n} trades followed for ${P.horizon || 20} trading days are ${isNum(P.avgDiff) ? `${pct(Math.abs(P.avgDiff), 1)} a trade ${P.avgDiff >= 0 ? 'ahead of' : 'behind'}` : 'compared with'} the S&P 500, after costs. These trades overlap in time, so they are not independent, and one month is too short to tell skill from luck.`
+      : 'Not proven yet. No trade has been followed long enough to compare with the S&P 500.' }));
+    return card;
   }
   function liveCard(log, bt) {
     const card = h('section', { class: 'card', 'aria-label': 'Live record' }, h('h2', { text: 'Live record' }));
