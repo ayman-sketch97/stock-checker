@@ -1,0 +1,22 @@
+name: Account keep-alive
+# Supabase's free plan pauses a project after about a week with no activity. One tiny read a day keeps the account feature available.
+# It does nothing until the repository variables SUPABASE_URL and SUPABASE_ANON_KEY are set (the anon key is public by design).
+on:
+  schedule:
+    - cron: '25 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+    steps:
+      - name: Ping the account service
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then echo "Not configured, skipping."; exit 0; fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$SUPABASE_URL/rest/v1/backups?select=user_id&limit=1" -H "apikey: $SUPABASE_ANON_KEY")
+          echo "Account service answered $code"
+          case "$code" in 2*|401|403) exit 0;; *) exit 1;; esac

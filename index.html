@@ -1811,6 +1811,11 @@ html h1, html .hero h1, html h2, html .card h2 { font-family: var(--serif); }
 .dp-mix i { display: block; min-width: 3px; }
 .dp-mix .m0 { background: #b8924a; } .dp-mix .m1 { background: #cfae6f; } .dp-mix .m2 { background: #e0c994; } .dp-mix .m3 { background: #8b8f96; } .dp-mix .m4 { background: #b3b6bb; } .dp-mix .m5 { background: #d6d3cb; }
 .dp-tbl { min-width: 560px; }
+.acct-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.acct-box h5 { margin: 12px 0 4px; font: 700 15px var(--serif); }
+.ac-stats { display: grid; gap: 0; margin: 8px 0; }
+.ac-stat { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hairline); font-size: 14px; }
+.ac-stat:first-child { border-top: 0; }
 .hv-tick b { font-weight: 700; }
 .hv-tick .hv-logo { width: 26px; height: 26px; font-size: 10.5px; }
 .hv-tick .hv-pill { font-size: 12px; padding: 1px 7px; } .hv-tp { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 13.5px; }
@@ -13604,6 +13609,128 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     box.append(msg);
     return box;
   }
+  // ------------------------------------------------------------------ account sign-in (Supabase, free plan, email code only)
+  // Optional second copy of your records, tied to your email. It ships dark: with no project address and key below, nothing here shows and
+  // nothing is sent. Records on this device are never deleted: the account copy is JOINED into the device with the same no-overwrite rule
+  // as the file restore and the cloud backup, then the joined result is saved to the account. The key below is the project's public "anon"
+  // key (public by design); what a user can read is limited to their own row by row-level security (supabase/setup.sql).
+  const SUPABASE = { url: '', anonKey: '' }; /*CONFIG:SUPABASE*/
+  const acctOn = () => /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPABASE.url) && String(SUPABASE.anonKey).length > 20;
+  const ACCT = {
+    load() { const a = store.get('acct', null); return a && typeof a === 'object' && a.refresh && a.uid ? a : null; },
+    save(a) { store.set('acct', a); },
+    clear() { try { localStorage.removeItem('acct'); } catch { /* ignore */ } },
+  };
+  async function acctCall(path, { method = 'POST', body, token, headers } = {}) {
+    const r = await fetch(SUPABASE.url + path, { method, headers: { apikey: SUPABASE.anonKey, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(headers || {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const text = await r.text(); let j = null; try { j = text ? JSON.parse(text) : null; } catch { j = null; }
+    if (!r.ok) { const e = new Error((j && (j.msg || j.message || j.error_description || j.error)) || 'The account service did not accept that.'); e.status = r.status; throw e; }
+    return j;
+  }
+  const acctSession = (j, prev) => ({ ...(prev || {}), uid: j.user.id, email: j.user.email || (prev && prev.email) || '', access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000 - 60000 });
+  async function acctToken() {
+    const a = ACCT.load();
+    if (!a) throw new Error('Not signed in.');
+    if (Date.now() < (a.exp || 0) && a.access) return a.access;
+    try { const j = await acctCall('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: a.refresh } }); const n = acctSession(j, a); ACCT.save(n); return n.access; }
+    catch (e) { if (e.status === 400 || e.status === 401) { ACCT.clear(); } throw e; }
+  }
+  const acctSendCode = (email) => acctCall('/auth/v1/otp', { body: { email, create_user: true } });
+  async function acctVerify(email, code) { const j = await acctCall('/auth/v1/verify', { body: { type: 'email', email, token: String(code).replace(/\s+/g, '') } }); const a = acctSession(j, null); a.sync = false; a.last = ''; a.rh = ''; a.hash = ''; ACCT.save(a); return a; }
+  async function acctGet() {
+    const tok = await acctToken(); const a = ACCT.load();
+    const rows = await acctCall(`/rest/v1/backups?select=data,updated_at&user_id=eq.${encodeURIComponent(a.uid)}`, { method: 'GET', token: tok });
+    return Array.isArray(rows) && rows[0] ? rows[0] : null;
+  }
+  async function acctPut(text) {
+    const tok = await acctToken(); const a = ACCT.load();
+    await acctCall('/rest/v1/backups?on_conflict=user_id', { token: tok, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: a.uid, data: JSON.parse(text), updated_at: new Date().toISOString() } });
+  }
+  let acctBusy = false;
+  const acctCounts = (inc) => { const w = inc && inc.extra && inc.extra.watch && Array.isArray(inc.extra.watch.items) ? inc.extra.watch.items : []; return { trades: inc && Array.isArray(inc.trades) ? inc.trades.length : 0, owned: w.filter((x) => isNum(x.shares) && x.shares > 0).length, watch: w.length }; };
+  // joins what the account holds into this device (nothing here is replaced), then saves the joined result back
+  async function acctSync(force) {
+    const a = ACCT.load();
+    if (!a || !a.sync || acctBusy) return 'off';
+    acctBusy = true;
+    try {
+      const row = await acctGet();
+      let note = 'same';
+      if (row && row.data && Array.isArray(row.data.trades)) {
+        const rh = cloudHashOf(JSON.stringify(row.data));
+        if (force || rh !== a.rh) { applyBackup(row.data); note = 'merged'; }
+      }
+      if (recordCounts().n.any) {
+        const text = JSON.stringify(backupOf(JR.load())); const hash = cloudHashOf(text);
+        if (force || hash !== a.hash) { await acctPut(text); const row2 = await acctGet().catch(() => null); ACCT.save({ ...ACCT.load(), last: new Date().toISOString(), hash, rh: row2 && row2.data ? cloudHashOf(JSON.stringify(row2.data)) : '' }); note = 'saved'; }
+      }
+      return note;
+    } finally { acctBusy = false; }
+  }
+  async function acctDelete() { const tok = await acctToken(); await acctCall('/rest/v1/rpc/delete_my_account', { token: tok, body: {} }); ACCT.clear(); }
+  async function acctSignOut() { const a = ACCT.load(); try { if (a && a.access) await acctCall('/auth/v1/logout', { token: a.access, body: {} }); } catch { /* the device forgets the session either way */ } ACCT.clear(); }
+  if (typeof document !== 'undefined') {
+    const acctAuto = () => { if (acctOn() && ACCT.load() && ACCT.load().sync) acctSync(false).catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') acctAuto(); else acctAuto(); });
+    setInterval(() => { if (document.visibilityState === 'visible') acctAuto(); }, 90000);
+    setTimeout(acctAuto, 8000);
+  }
+  function accountBox(rerender) {
+    if (!acctOn()) return null;
+    const a = ACCT.load();
+    const box = h('div', { class: 'acct-box', 'aria-label': 'Your account' });
+    const msg = h('p', { class: 'note', role: 'status', text: '' });
+    const say = (t) => { msg.textContent = t; };
+    const { n } = recordCounts();
+    const stat = (k, v) => h('div', { class: 'ac-stat' }, h('span', { text: k }), h('b', { text: String(v) }));
+    const clearBox = h('div');
+    box.append(h('h4', { text: 'Your account' }));
+    if (!a) {
+      const email = h('input', { type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'you@example.com', 'aria-label': 'Email address', autocapitalize: 'none', autocorrect: 'off' });
+      const codeIn = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: '6-digit code', 'aria-label': 'Sign-in code', maxlength: '8' });
+      const codeRow = h('div', { class: 'ai' }); codeRow.hidden = true;
+      const sendBtn = h('button', { class: 'btn btn-sm', type: 'button', onclick: async (ev) => {
+        const em = email.value.trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('Enter a valid email address.'); return; }
+        ev.target.disabled = true; say('Sending…');
+        try { await acctSendCode(em); say(`We sent a code to ${em}. It works for a few minutes. No email? Check spam.`); codeRow.hidden = false; codeIn.focus(); sendBtn.textContent = 'Send a new code'; }
+        catch (e) { say((e && e.message) || 'That did not work.'); }
+        ev.target.disabled = false;
+      } }, 'Email me a sign-in code');
+      codeRow.append(codeIn, h('button', { class: 'btn btn-sm', type: 'button', onclick: async (ev) => {
+        if (!codeIn.value.trim()) { say('Enter the code from the email.'); return; }
+        ev.target.disabled = true; say('Checking…');
+        try { await acctVerify(email.value.trim().toLowerCase(), codeIn.value); say('Signed in.'); rerender(); } catch (e) { say((e && e.message) || 'That code did not work.'); }
+        ev.target.disabled = false;
+      } }, 'Sign in'));
+      box.append(h('p', { class: 'note', text: 'Optional. Sign in with your email to keep your holdings, watchlist and journal safe and the same on every device. No password: we email a code. This device keeps working without an account.' }),
+        h('div', { class: 'ai' }, email, sendBtn), codeRow);
+    } else if (!a.sync) {
+      box.append(h('p', { class: 'rec-line' }, icon('ok', 'Signed in'), h('span', null, h('b', { text: 'Signed in as ' + a.email + '. ' }), 'Syncing is not on yet.')),
+        h('h5', { text: 'Add what is saved on this device to your account?' }),
+        h('p', { class: 'note', text: 'Everything on this device is copied to your account, and nothing on this device is deleted. If your account already holds records from another device, the two are joined (nothing is replaced).' }),
+        h('div', { class: 'ac-stats' }, stat('Positions on this device', n.owned), stat('Watchlist on this device', n.watch), stat('Journal trades on this device', n.trades)));
+      const acct = ACCT.load();
+      acctGet().then((row) => { if (!row || !row.data) return; const c = acctCounts(row.data); clearBox.replaceChildren(h('div', { class: 'ac-stats' }, stat('Positions already in your account', c.owned), stat('Watchlist in your account', c.watch), stat('Journal trades in your account', c.trades))); }).catch(() => {});
+      box.append(clearBox, h('div', { class: 'ai' },
+        h('button', { class: 'btn btn-sm', type: 'button', onclick: async (ev) => { ev.target.disabled = true; say('Saving to your account…'); try { ACCT.save({ ...acct, sync: true }); const r = await acctSync(true); const c = recordCounts().n; say(`Done (${r}). This device now has ${c.owned} position${c.owned === 1 ? '' : 's'}, ${c.watch} watchlist stock${c.watch === 1 ? '' : 's'} and ${c.trades} trade${c.trades === 1 ? '' : 's'}, and your account holds the same.`); setTimeout(rerender, 1800); } catch (e) { ACCT.save({ ...acct, sync: false }); say((e && e.message) || 'That did not work. Nothing on this device was changed.'); ev.target.disabled = false; } } }, 'Copy to my account'),
+        h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: async () => { await acctSignOut(); rerender(); } }, 'Not now (sign out)')));
+    } else {
+      const when = a.last ? `${shortDate(a.last.slice(0, 10))}, ${new Date(a.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'not yet';
+      box.append(h('p', { class: 'rec-line' }, icon('good', 'On'), h('span', null, h('b', { text: 'Signed in as ' + a.email + '. ' }), `Syncing is on: saved after changes and each time you open the site. Last saved: ${when}.`)),
+        h('p', { class: 'note', text: 'Stored in your account: your email, holdings, watchlist, journal, limits and settings. Not stored: broker logins or any money. This tool never trades.' }),
+        h('div', { class: 'ai' },
+          h('button', { class: 'btn btn-sm', type: 'button', onclick: async (ev) => { ev.target.disabled = true; say('Saving…'); try { const r = await acctSync(true); say(r === 'off' ? 'Not signed in.' : 'Saved and joined with your account.'); setTimeout(rerender, 900); } catch (e) { say((e && e.message) || 'That did not work.'); ev.target.disabled = false; } } }, 'Sync now'),
+          h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: async () => { say('Preparing…'); try { const row = await acctGet(); const data = row && row.data ? row.data : backupOf(JR.load()); saveFile(`stock-checker-account-data-${localISO()}.json`, JSON.stringify(data, null, 2), 'application/json'); say('Downloaded the copy held in your account.'); } catch (e) { say((e && e.message) || 'That did not work.'); } } }, 'Download my data'),
+          h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: async () => { await acctSignOut(); rerender(); } }, 'Sign out of this device')),
+        h('div', { class: 'ai' }, h('button', { class: 'linkbtn', type: 'button', onclick: async () => {
+          if (!confirm('Delete your account and everything stored in it? The records on this device stay. This cannot be undone.')) return;
+          say('Deleting…'); try { await acctDelete(); say('Your account and its data are deleted. This device keeps its records.'); setTimeout(rerender, 1500); } catch (e) { say((e && e.message) || 'That did not work. Nothing was deleted.'); }
+        } }, 'Delete my account and data')));
+    }
+    box.append(msg);
+    return box;
+  }
   // ------------------------------------------------------------------ your records on this device (stage 11, display and one browser request)
   // What you record here lives in this browser only. This card says what is kept, when the last backup file was saved and whether the
   // browser has agreed to keep the data. It reads the same stores as the Journal page and writes nothing except the backup date the
@@ -13654,6 +13781,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
         ? 'This browser does not offer a way to ask it to keep this data, so it may clear it. A backup file is the only safe copy.'
         : 'The browser has not promised to keep this data and may clear it (Safari can clear a website you have not opened for about a week). A backup file is the only safe copy.';
     box.append(h('p', { class: 'rec-line', 'data-persist': persistState }, icon(persistState === 'yes' ? 'good' : 'ok', persistState === 'yes' ? 'Requested and accepted' : 'Not promised'), h('span', null, h('b', { text: 'Browser storage: ' }), ps)));
+    { const ab = accountBox(() => { const cur = document.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); }); if (ab) box.append(ab); }
     box.append(cloudBox(() => { const cur = document.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); }));
     const acts = h('div', { class: 'ai' });
     if (n.any) acts.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { const k = JR.load(); k.backup = localISO(); JR.save(k); saveFile(`stock-checker-backup-${localISO()}.json`, JSON.stringify(backupOf(k), null, 1), 'application/json'); setTimeout(() => { if (page === 'dashboard') renderDashboard(); }, 800); } }, 'Save a backup now'));
