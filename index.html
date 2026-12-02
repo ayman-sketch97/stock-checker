@@ -1811,6 +1811,29 @@ html h1, html .hero h1, html h2, html .card h2 { font-family: var(--serif); }
 .dp-mix i { display: block; min-width: 3px; }
 .dp-mix .m0 { background: #b8924a; } .dp-mix .m1 { background: #cfae6f; } .dp-mix .m2 { background: #e0c994; } .dp-mix .m3 { background: #8b8f96; } .dp-mix .m4 { background: #b3b6bb; } .dp-mix .m5 { background: #d6d3cb; }
 .dp-tbl { min-width: 560px; }
+
+.tc-card { display: grid; gap: 12px; }
+.tc-row1 { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.tc-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 560px) { .tc-form { grid-template-columns: 1fr 1fr; } }
+.tc-f { display: block; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+.tc-f em { text-transform: none; letter-spacing: 0; font-style: normal; font-weight: 400; }
+.tc-f input { display: block; width: 100%; margin-top: 4px; height: 40px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 0 12px; font: 550 15px/1 inherit; }
+.tc-row1 .tc-f { flex: 1 1 140px; }
+.tc-card .btn { height: 40px; align-self: flex-start; }
+.tc-h { margin: 18px 0 8px; font: 700 11px/1.2 inherit; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.tc-who { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 17px; }
+.tc-basis { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.tc-odds { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; }
+.tc-odds i { display: block; min-width: 2px; }
+.tc-odds .o1 { background: #2f7d5b; } .tc-odds .o2 { background: #cfc6b0; } .tc-odds .o3 { background: #a8324a; }
+.tc-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.tc-n { border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); padding: 10px 12px; }
+.tc-n b { display: block; font: 700 26px/1.15 var(--serif); } .tc-n span { font-size: 12px; color: var(--ink-2); }
+.tc-n.c1 b { color: #2f7d5b; } .tc-n.c3 b { color: #a8324a; }
+.tc-chart { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); padding: 6px; }
+.tc-plain { margin-top: 14px; border-left: 3px solid #b8924a; background: var(--surface-2); border-radius: 0 8px 8px 0; padding: 10px 14px; }
+.tc-plain p { margin: 4px 0 0; }
 .acct-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 .acct-box h5 { margin: 12px 0 4px; font: 700 15px var(--serif); }
 .ac-form { display: grid; gap: 10px; margin-top: 8px; }
@@ -1950,6 +1973,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   <section id="page-scanner" role="main" tabindex="-1" aria-label="Swing scanner" hidden></section>
   <section id="page-watchlist" role="main" tabindex="-1" aria-label="Watchlist" hidden></section>
   <section id="page-record" role="main" tabindex="-1" aria-label="Track record" hidden></section>
+  <section id="page-tradecheck" role="main" tabindex="-1" aria-label="Trade check" hidden></section>
   <section id="page-journal" role="main" tabindex="-1" aria-label="Trading journal" hidden></section>
   <section id="page-advisor" role="main" tabindex="-1" aria-label="Portfolio advisor" hidden></section>
   <section id="page-shariah" role="main" tabindex="-1" aria-label="Shariah ledger" hidden></section>
@@ -7237,6 +7261,127 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     };
   }
   // ---- intel.js (end)
+  // ---- tradecheck.js (start): a copy of lib/tradecheck.js, checked by test/tradecheck.test.mjs
+  // Trade check: suggest an entry, a reference stop and a target from a stock's own daily price history, then count how often
+  // its own past price paths reached the target before the stop. A starting point built from past price action, not a forecast:
+  // the site's own testing found no proven edge. Real candles only: with too little history it says so and suggests nothing.
+  // candles are [date, open, high, low, close, volume], oldest first (data/tech/<ticker>.json, chart.candles).
+  // index.html carries the same text between the tradecheck.js markers (without the export keywords), and
+  // test/tradecheck.test.mjs fails if the two copies differ in any way. This file imports nothing.
+  const TC_VERSION = 1;
+  const TC_RULES = Object.freeze({ minCandles: 120, window: 40, pivot: 5, swingLookback: 60, resistLookback: 250, atrN: 14, minStopAtr: 1, maxStopAtr: 3.5, minReward: 1.5, minStarts: 60 });
+  const tcNum = (x) => typeof x === 'number' && Number.isFinite(x);
+  const tcMoney = (x) => (x >= 100 ? x.toFixed(2) : x >= 1 ? x.toFixed(2) : x.toFixed(4));
+  const tcOk = (c) => Array.isArray(c) && c.length >= 6 && [1, 2, 3, 4].every((i) => tcNum(c[i]) && c[i] > 0) && c[2] >= c[3];
+
+  function tcClean(candles) {
+    return Array.isArray(candles) ? candles.filter(tcOk) : [];
+  }
+
+  // Wilder's ATR over the last n sessions (the same smoothing as the chart analysis)
+  function tcAtr(cs, n = 14) {
+    if (cs.length <= n) return null;
+    const tr = cs.map((c, i) => (i === 0 ? c[2] - c[3] : Math.max(c[2] - c[3], Math.abs(c[2] - cs[i - 1][4]), Math.abs(c[3] - cs[i - 1][4]))));
+    let a = tr.slice(0, n).reduce((s, v) => s + v, 0) / n;
+    for (let i = n; i < cs.length; i++) a = (a * (n - 1) + tr[i]) / n;
+    return a;
+  }
+
+  function tcSma(cs, n) {
+    if (cs.length < n) return null;
+    return cs.slice(-n).reduce((s, c) => s + c[4], 0) / n;
+  }
+
+  // pivot lows and highs: the lowest low (highest high) of the 2k+1 sessions around it
+  function tcPivots(cs, k, kind) {
+    const out = [];
+    for (let i = k; i < cs.length - k; i++) {
+      let ok = true;
+      for (let j = i - k; j <= i + k && ok; j++) {
+        if (j === i) continue;
+        if (kind === 'low' ? cs[j][3] < cs[i][3] : cs[j][2] > cs[i][2]) ok = false;
+      }
+      if (ok) out.push({ i, price: kind === 'low' ? cs[i][3] : cs[i][2], date: cs[i][0] });
+    }
+    return out;
+  }
+
+  // Suggested levels. Entry is the latest close (a starting point you can change). Returns { ok:false, why } when the history is too short.
+  function tcSuggest(candles) {
+    const cs = tcClean(candles);
+    if (cs.length < TC_RULES.minCandles) return { ok: false, why: `Only ${cs.length} days of price history are on file (at least ${TC_RULES.minCandles} are needed), so no levels are suggested.` };
+    const last = cs[cs.length - 1];
+    const entry = last[4];
+    const atr = tcAtr(cs, TC_RULES.atrN);
+    if (!tcNum(atr) || atr <= 0) return { ok: false, why: 'The price history could not give a usual daily range, so no levels are suggested.' };
+    const lows = tcPivots(cs, TC_RULES.pivot, 'low').filter((p) => p.i >= cs.length - TC_RULES.swingLookback && p.price < entry);
+    const swing = lows.length ? lows[lows.length - 1] : null;
+    // stop
+    let stop;
+    let stopBasis;
+    if (swing) {
+      const raw = swing.price - 0.25 * atr;
+      const d = (entry - raw) / atr;
+      if (d < TC_RULES.minStopAtr) { stop = entry - TC_RULES.minStopAtr * atr; stopBasis = `The last swing low (${tcMoney(swing.price)}, ${swing.date}) is closer than 1 usual daily range, so the stop is set 1.0 ATR below the entry instead.`; }
+      else if (d > TC_RULES.maxStopAtr) { stop = entry - TC_RULES.maxStopAtr * atr; stopBasis = `The last swing low (${tcMoney(swing.price)}, ${swing.date}) is far away, so the stop is capped at ${TC_RULES.maxStopAtr} ATR below the entry.`; }
+      else { stop = raw; stopBasis = `Just below the last swing low (${tcMoney(swing.price)}, ${swing.date}), ${d.toFixed(1)} ATR under the entry.`; }
+    } else {
+      stop = entry - 2 * atr;
+      stopBasis = 'No clear recent swing low under the price, so the stop is set 2.0 ATR below the entry.';
+    }
+    const risk = entry - stop;
+    // target: the nearest earlier peak at least 1.5 times the risk above the entry, else 2 times the risk
+    const highs = tcPivots(cs, TC_RULES.pivot, 'high').filter((p) => p.i >= cs.length - TC_RULES.resistLookback && p.price >= entry + TC_RULES.minReward * risk).sort((a, b) => a.price - b.price);
+    let target;
+    let targetBasis;
+    if (highs.length) {
+      target = highs[0].price;
+      targetBasis = `The nearest earlier peak (${tcMoney(highs[0].price)}, ${highs[0].date}) that is at least 1.5 times the stop distance above the entry: ${((target - entry) / atr).toFixed(1)} ATR up, ${((target - entry) / risk).toFixed(1)} times the risk.`;
+    } else {
+      target = entry + 2 * risk;
+      targetBasis = `No earlier peak sits that far above the price, so the target is 2.0 times the stop distance above the entry (${((target - entry) / atr).toFixed(1)} ATR up).`;
+    }
+    const s50 = tcSma(cs, 50);
+    const s200 = tcSma(cs, 200);
+    const trend = s50 && s200 ? (entry > s50 && s50 > s200 ? 'above both its 50-day and 200-day averages' : entry < s50 && s50 < s200 ? 'below both its 50-day and 200-day averages' : 'between its 50-day and 200-day averages') : s50 ? (entry > s50 ? 'above its 50-day average' : 'below its 50-day average') : null;
+    const r2 = (x) => Math.round(x * 100) / 100;
+    return {
+      ok: true, version: TC_VERSION, asOf: last[0], entry: r2(entry), stop: r2(stop), target: r2(target), atr: r2(atr), atrPct: atr / entry,
+      entryBasis: `The latest close (${last[0]}). Change it to the price you plan to pay.`,
+      stopBasis, targetBasis, trend,
+      caveat: 'These levels are a starting point from past price action, not a forecast. Our own testing found no proven edge in chart patterns. The stop is for reference only: this tool never places an order.',
+    };
+  }
+
+  // How often the stock's own past paths reached the target before the stop. Every past start day is used; the price move
+  // from that day is rescaled to start at the entry, so the levels are tested as distances. A day that touches both counts as
+  // the stop first (the cautious reading). Only start days with a full window of later days are counted.
+  function tcOdds(candles, entry, stop, target, window) {
+    const cs = tcClean(candles);
+    const W = tcNum(window) && window >= 5 ? Math.floor(window) : TC_RULES.window;
+    if (![entry, stop, target].every(tcNum) || !(stop < entry && entry < target)) return { ok: false, why: 'Check the levels: the stop must be below the entry and the target above it.' };
+    if (cs.length < TC_RULES.minCandles) return { ok: false, why: `Only ${cs.length} days of price history are on file, so no odds are shown.` };
+    let t = 0, s = 0, nth = 0, n = 0;
+    const ends = [];
+    for (let i = 0; i + W < cs.length; i++) {
+      const base = cs[i][4];
+      const k = entry / base;
+      let res = 'neither';
+      for (let j = i + 1; j <= i + W; j++) {
+        const hi = cs[j][2] * k, lo = cs[j][3] * k;
+        if (lo <= stop) { res = 'stop'; break; }
+        if (hi >= target) { res = 'target'; break; }
+      }
+      n++;
+      if (res === 'target') t++; else if (res === 'stop') s++; else nth++;
+      ends.push(res);
+    }
+    if (n < TC_RULES.minStarts) return { ok: false, why: `Only ${n} past start days fit a ${W}-day window, so no odds are shown.` };
+    const first = cs[0][0], lastD = cs[cs.length - 1][0];
+    const yr = cs[cs.length - 1][4] / cs[0][4] - 1;
+    return { ok: true, version: TC_VERSION, window: W, n, target: t / n, stop: s / n, neither: nth / n, counts: { target: t, stop: s, neither: nth }, first, last: lastD, stockChange: yr };
+  }
+  // ---- tradecheck.js (end)
   // ---- opportunity.js (start): a copy of lib/opportunity.js, checked by test/opportunity.test.mjs
   // Opportunity tracking (stage 8): keep a scanner idea as it stood the day you added it to the watchlist, and follow what the
   // price did afterwards, on paper.
@@ -10810,14 +10955,14 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       h('div', { class: 'row-actions' }, h('button', { class: 'btn btn-sm', type: 'button', onclick: () => navigate('pfledger') }, pic.cur.entries.length ? 'Open the ledger' : 'Start the ledger')));
   }
 
-  const PAGES = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'strategies', 'builder', 'ask'];
+  const PAGES = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'tradecheck', 'advisor', 'shariah', 'thesis', 'pfledger', 'strategies', 'builder', 'ask'];
   // Secondary pages are reached through a parent section: the parent's tab stays highlighted and a sub-navigation strip
   // above the page links the pages of the group. Page ids and ?p= addresses are unchanged.
-  const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', strategies: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor', builder: 'advisor', ask: 'dashboard' };
+  const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', tradecheck: 'journal', strategies: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor', builder: 'advisor', ask: 'dashboard' };
   const SUBNAV = {
     dashboard: [['dashboard', 'Overview'], ['ask', 'Ask the tool'], ['alerts', 'Alert Centre']],
     stock: [['stock', 'Search'], ['terminal', 'Terminal'], ['shortlist', 'Shortlist'], ['scanner', 'Swing scanner']],
-    journal: [['journal', 'Paper trades'], ['record', 'Our track record'], ['strategies', 'Tested ideas']],
+    journal: [['journal', 'Paper trades'], ['tradecheck', 'Trade check'], ['record', 'Our track record'], ['strategies', 'Tested ideas']],
     advisor: [['advisor', 'Portfolio'], ['builder', 'Builder'], ['pfledger', 'Portfolio ledger'], ['thesis', 'Thesis and decisions'], ['shariah', 'Shariah ledger']],
   };
   function renderSubnav(p) {
@@ -10848,6 +10993,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     else if (p === 'scanner') renderScanner();
     else if (p === 'record') renderRecord();
     else if (p === 'journal') renderJournal();
+    else if (p === 'tradecheck') renderTradeCheck();
     else if (p === 'advisor') renderAdvisor();
     else if (p === 'shariah') renderShariah();
     else if (p === 'thesis') renderThesis();
@@ -10894,7 +11040,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   // One stamp for where the numbers come from and how old they are, in the same words on every page, and one notice when advice is
   // paused. It reads what the pages already use (the nightly screen's price date, the delayed quotes, the nightly health report) and
   // decides nothing: advice is paused only as staleOf() says, as before.
-  const NARROW_PAGES = new Set(['record', 'strategies', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask']);
+  const NARROW_PAGES = new Set(['tradecheck', 'record', 'strategies', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask']);
   const stampEl = (tone, k, v, extra, onclick) => h(onclick ? 'button' : 'span', { class: 'stamp' + (tone === 'late' ? ' s-late' : tone === 'warn' ? ' s-warn' : ''), type: onclick ? 'button' : null, onclick: onclick || null },
     h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: k + ': ' }), v, extra ? ` · ${extra}` : ''));
   const pausedText = (s) => `The nightly update is ${s.missed} trading days late (last full update ${niceDates(s.priceDate)}). Buy, sell and trim suggestions are hidden on every page until the next update. The numbers are shown for reference only.`;
@@ -11780,6 +11926,98 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
         h('span', { class: 'top' }, h('span', { class: 'tk', text: c.ticker }), h('span', { class: 'nm', text: c.name || '' }), h('span', { class: 'pr', text: price(c.close) })),
         h('span', { class: 'tags' }, tags), detEl),
       body);
+  }
+  // ------------------------------------------------------------------ Trade check (lib/tradecheck.js)
+  async function renderTradeCheck() {
+    const el = $('#page-tradecheck');
+    const head = pageHead('Trade check', 'Type a stock. The tool suggests an entry, a reference stop and a target from that stock\u2019s own price history, then shows how often its past price paths reached the target before the stop.');
+    const out = h('div', { 'aria-live': 'polite' });
+    const tIn = h('input', { type: 'text', 'aria-label': 'Stock', placeholder: 'e.g. KO', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', maxlength: '10' });
+    const mk = (label, aria) => h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', 'aria-label': aria });
+    const eIn = mk('Entry', 'Entry price'), sIn = mk('Stop', 'Stop price (reference only)'), gIn = mk('Target', 'Target price');
+    const lab = (t, inp, extra) => h('label', { class: 'tc-f' }, h('span', null, t, extra ? h('em', { text: ' ' + extra }) : null), inp);
+    let candles = null, cur = '', suggestion = null;
+    const loadTech = async (t) => {
+      if (!HAS_SITE) return null;
+      const T = await getJson('data/tech/' + encodeURIComponent(t) + '.json');
+      return T && T.ok && T.chart && Array.isArray(T.chart.candles) ? T.chart.candles : null;
+    };
+    const pct = (x) => Math.round(x * 100) + '%';
+    const say = (node) => out.replaceChildren(node);
+    const fail = (t) => say(h('p', { class: 'hint stale', role: 'alert', text: t }));
+    async function suggest() {
+      const t = tIn.value.trim().toUpperCase();
+      if (!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t)) { fail('Type a stock symbol, for example KO.'); return; }
+      say(loadingBox('Reading the price history\u2026'));
+      candles = await loadTech(t);
+      if (!candles) { fail(`There is no price history on the site for ${t} yet, so no levels are suggested. Nothing was made up.`); return; }
+      cur = t;
+      suggestion = tcSuggest(candles);
+      if (!suggestion.ok) { fail(suggestion.why); return; }
+      eIn.value = suggestion.entry; sIn.value = suggestion.stop; gIn.value = suggestion.target;
+      show(true);
+    }
+    async function check() { if (!candles || !cur) { await suggest(); return; } show(false); }
+    function chart(cs, entry, stop, target) {
+      const view = cs.slice(-150);
+      const W = 640, H = 250, pad = 8, top = 22, bot = 22;
+      const lo = Math.min(...view.map((c) => c[3]), stop), hi = Math.max(...view.map((c) => c[2]), target);
+      const y = (v) => H - bot - ((v - lo) / (hi - lo || 1)) * (H - top - bot);
+      const x = (i) => pad + (i / (view.length - 1)) * (W - 2 * pad);
+      const NS = 'http://www.w3.org/2000/svg';
+      const el2 = (tag, a, txt) => { const n = document.createElementNS(NS, tag); Object.entries(a).forEach(([k, v]) => n.setAttribute(k, v)); if (txt) n.textContent = txt; return n; };
+      const svg = el2('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': `Daily closes for the last ${view.length} sessions with the entry, stop and target lines` });
+      svg.append(el2('polyline', { fill: 'none', stroke: 'currentColor', 'stroke-width': '2', points: view.map((c, i) => `${x(i).toFixed(1)},${y(c[4]).toFixed(1)}`).join(' ') }));
+      [[target, '#2f7d5b', 'Target'], [entry, '#8a7a55', 'Entry'], [stop, '#a8324a', 'Stop (reference)']].forEach(([v, col, name]) => {
+        svg.append(el2('line', { x1: pad, x2: W - pad, y1: y(v), y2: y(v), stroke: col, 'stroke-width': '1.5', 'stroke-dasharray': '6 5' }));
+        svg.append(el2('text', { x: pad + 2, y: name.startsWith('Stop') ? y(v) + 14 : y(v) - 5, 'text-anchor': 'start', 'font-size': '11', fill: col, 'font-weight': '600' }, `${name} ${tcMoney(v)}`));
+      });
+      return svg;
+    }
+    function show(fresh) {
+      const entry = parseFloat(eIn.value), stop = parseFloat(sIn.value), target = parseFloat(gIn.value);
+      const o = tcOdds(candles, entry, stop, target);
+      if (!o.ok) { fail(o.why); return; }
+      const r = screenRow(cur);
+      const halal = r && r.shariah === 'fail' ? shariahTag('fail') : null;
+      const nodes = [];
+      nodes.push(h('div', { class: 'tc-who' }, h('b', { text: cur }), r && r.name ? h('span', { class: 'note', style: 'margin:0', text: r.name }) : null, halal ? h('span', { class: 'tags' }, halal) : null, halal ? h('span', { class: 'note', style: 'margin:0', text: 'A flag only: it does not stop this check.' }) : null));
+      if (fresh && suggestion && suggestion.ok) {
+        nodes.push(h('h3', { class: 'tc-h', text: 'Where the levels come from' }),
+          h('ul', { class: 'tc-basis' },
+            h('li', null, h('b', { text: `Entry ${tcMoney(suggestion.entry)}. ` }), suggestion.entryBasis),
+            h('li', null, h('b', { text: `Stop ${tcMoney(suggestion.stop)} (reference only). ` }), suggestion.stopBasis),
+            h('li', null, h('b', { text: `Target ${tcMoney(suggestion.target)}. ` }), suggestion.targetBasis),
+            h('li', null, `A usual day moves about ${tcMoney(suggestion.atr)} (${(suggestion.atrPct * 100).toFixed(1)}%), the 14-day average true range (ATR).${suggestion.trend ? ' The price is ' + suggestion.trend + '.' : ''}`)),
+          h('p', { class: 'note', text: suggestion.caveat }));
+      } else {
+        nodes.push(h('p', { class: 'note', text: 'Using the levels you typed. The stop is for reference only.' }));
+      }
+      nodes.push(h('h3', { class: 'tc-h', text: `How ${cur}\u2019s own past paths ended` }),
+        h('div', { class: 'tc-odds', role: 'img', 'aria-label': `${pct(o.target)} reached the target first, ${pct(o.neither)} neither, ${pct(o.stop)} the stop first` },
+          h('i', { class: 'o1', style: `flex:${o.target * 1000}` }), h('i', { class: 'o2', style: `flex:${o.neither * 1000}` }), h('i', { class: 'o3', style: `flex:${o.stop * 1000}` })),
+        h('div', { class: 'tc-nums' },
+          h('div', { class: 'tc-n c1' }, h('b', { text: pct(o.target) }), h('span', { text: 'reached the target first' })),
+          h('div', { class: 'tc-n' }, h('b', { text: pct(o.neither) }), h('span', { text: `reached neither in ${o.window} trading days` })),
+          h('div', { class: 'tc-n c3' }, h('b', { text: pct(o.stop) }), h('span', { text: 'hit the stop first' }))),
+        h('h3', { class: 'tc-h', text: 'Price history and the three lines' }),
+        h('div', { class: 'tc-chart' }, chart(candles, entry, stop, target)),
+        h('div', { class: 'tc-plain' }, h('b', { text: 'In plain words' }), h('p', { text: `From ${o.n} different start days between ${niceDates(o.first)} and ${niceDates(o.last)}, the price reached your target before your stop ${o.counts.target} times, hit the stop first ${o.counts.stop} times and reached neither within ${o.window} trading days ${o.counts.neither} times. That is a record of the past, not a promise.` })),
+        h('p', { class: 'note', text: `Each past start day is replayed with the stock\u2019s real daily highs and lows, scaled to begin at your entry. A day that touches both lines counts as the stop first. The start days overlap, so they are fewer independent tries than ${o.n}. This is only about one year of history, and the stock moved ${o.stockChange >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(o.stockChange * 100))}% over it, which shapes the numbers. Not a forecast. Our own testing found no proven edge in chart-based ideas. The stop is for reference only: this tool never places a trade.` }));
+      out.replaceChildren(...nodes);
+    }
+    const screenRow = (t) => (screenData && screenData.by ? screenData.by.get(t) : null);
+    let screenData = null;
+    loadScreen().then((s2) => { screenData = s2; }).catch(() => {});
+    tIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') suggest(); });
+    const card = h('section', { class: 'card tc-card', 'aria-label': 'Trade check' },
+      h('div', { class: 'tc-row1' }, lab('Stock', tIn), h('button', { class: 'btn', type: 'button', onclick: suggest }, 'Suggest levels')),
+      h('div', { class: 'tc-form' }, lab('Entry', eIn), lab('Stop', sIn, '(reference only)'), lab('Target', gIn)),
+      h('button', { class: 'btn btn-outline', type: 'button', onclick: check }, 'Check this trade'),
+      h('p', { class: 'note', text: 'You only need to type the stock. The suggested numbers can be edited, then press Check this trade.' }), out);
+    el.replaceChildren(head, card);
+    const q = new URLSearchParams(location.search).get('t');
+    if (q && /^[A-Za-z][A-Za-z0-9.\-]{0,9}$/.test(q)) { tIn.value = q.toUpperCase(); suggest(); }
   }
   async function renderScanner() {
     const el = $('#page-scanner');
