@@ -1771,11 +1771,36 @@ html h1, html .hero h1, html h2, html .card h2 { font-family: var(--serif); }
 @keyframes hvin { from { opacity: 0; transform: translateY(6px); } }
 .hv-co { display: flex; gap: 10px; align-items: center; }
 .hv-co b { display: block; line-height: 1.15; } .hv-co span:not(.hv-logo) { display: block; font-size: 12px; color: var(--ink-2); max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
-.hv-logo { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--serif); color: #e6cf97; background: linear-gradient(160deg, #0a1424, #1a3a52); border: 1px solid #c9a45c; }
+.hv-logo { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--serif); color: #6f5318; background: #f4ecd8; border: 1px solid #d9c590; }
+:root[data-theme=dark] .hv-logo, html.dark .hv-logo { color: #e6cf97; background: #2b2619; border-color: #6b5a2e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .hv-logo { color: #e6cf97; background: #2b2619; border-color: #6b5a2e; } }
+@media (max-width: 700px) { .dp-tbl .hv-logo { width: 28px; height: 28px; font-size: 10.5px; } .dp-tbl th, .dp-tbl td { padding: 11px 8px !important; } }
 .hv-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-weight: 650; font-size: 13px; background: var(--neutral-bg); }
 .hv-pill.hv-up { background: var(--good-bg); } .hv-pill.hv-dn { background: var(--bad-bg); }
 .hv-val { font-weight: 750; font-family: var(--serif); font-size: 15.5px; }
 .hv-pl small { font-size: 12px; opacity: .85; }
+.hv-stripwrap { position: relative; margin-top: 14px; }
+.hv-stripwrap::before, .hv-stripwrap::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22px; z-index: 2; pointer-events: none; }
+.hv-stripwrap::before { left: 0; background: linear-gradient(90deg, var(--surface), transparent); }
+.hv-stripwrap::after { right: 0; background: linear-gradient(270deg, var(--surface), transparent); }
+.hv-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 14px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.hv-strip::-webkit-scrollbar { display: none; }
+.hv-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.hv-tick { flex: none; scroll-snap-align: start; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; transition: background .2s ease; }
+.hv-tick:hover { background: var(--accent-wash); }
+.hv-tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dash-pf.card:not(.verdict):not(.err), html .dash > .dash-pf.card { background-image: none !important; box-shadow: none !important; }
+.dp-total { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface-2); }
+.dp-k { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+.dp-v { font: 700 clamp(26px, 7vw, 34px)/1.15 var(--serif); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.dp-s { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; }
+.dp-mix { display: flex; gap: 2px; height: 8px; margin: 14px 0 2px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
+.dp-mix i { display: block; min-width: 3px; }
+.dp-mix .m0 { background: #b8924a; } .dp-mix .m1 { background: #cfae6f; } .dp-mix .m2 { background: #e0c994; } .dp-mix .m3 { background: #8b8f96; } .dp-mix .m4 { background: #b3b6bb; } .dp-mix .m5 { background: #d6d3cb; }
+.dp-tbl { min-width: 560px; }
+.hv-tick b { font-weight: 700; }
+.hv-tick .hv-logo { width: 26px; height: 26px; font-size: 10.5px; }
+.hv-tick .hv-pill { font-size: 12px; padding: 1px 7px; } .hv-tp { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 13.5px; }
 @media (prefers-reduced-motion: reduce) { .hv-row { animation: none; transition: none; } }
 /* v4 buttons: refined, 8px corners, medium weight, one height, quiet shadows. Gold only for the main action. */
 html body .btn, html body button.btn { border-radius: 8px; height: 40px; padding: 0 18px; font-weight: 550; font-size: 14px; letter-spacing: .005em; border: 1px solid #c4a55c; color: #241c0a; background: linear-gradient(180deg, #e8d29c, #d6b972); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 1px 2px rgba(60,45,15,.14); filter: none; transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .1s ease, color .18s ease; overflow: visible; }
@@ -8114,16 +8139,16 @@ html body .spark-range button[aria-pressed="true"] { background: #e2c887; color:
       const plBase = allCost ? rowsD.reduce((sm, q) => sm + q.x.cost * q.x.shares, 0) : null;
       const sgn = (n) => (n >= 0 ? '+' : '−');
       const tone = (n) => (n > 0 ? 'hv-up' : n < 0 ? 'hv-dn' : '');
-      const dash = h('span', { class: 'hv-dash', text: '—' });
+      const dashN = () => h('span', { class: 'hv-dash', text: '—' });
       const card = (k, valEl, sub, cls) => h('div', { class: 'hv-card ' + (cls || '') }, h('div', { class: 'hv-k', text: k }), h('div', { class: 'hv-v' }, valEl), h('div', { class: 'hv-s', text: sub }));
       const cashV = sumOf('cash');
       const cards = h('div', { class: 'hv-cards' },
         card('Total value', money0(total), 'stocks, funds and cash'),
-        dayRows.length ? card('Last day', `${sgn(dayUsd)}${money0(Math.abs(dayUsd))}`, `${sgn(dayUsd)}${pct(Math.abs(dayUsd) / (dayBase || 1), 2)} on your US stocks`, tone(dayUsd)) : card('Last day', dash, 'no price change yet'),
-        allCost ? card('Profit / loss', `${sgn(plUsd)}${money0(Math.abs(plUsd))}`, `${sgn(plUsd)}${pct(Math.abs(plUsd) / (plBase || 1), 1)} on what you paid`, tone(plUsd)) : card('Profit / loss', dash, 'add what you paid for every stock'),
-        card('Cash', cashV > 0 ? money0(cashV) : dash, cashV > 0 ? 'you entered' : 'none entered'));
+        dayRows.length ? card('Last day', `${sgn(dayUsd)}${money0(Math.abs(dayUsd))}`, `${sgn(dayUsd)}${pct(Math.abs(dayUsd) / (dayBase || 1), 2)} on your US stocks`, tone(dayUsd)) : card('Last day', dashN(), 'no price change yet'),
+        allCost ? card('Profit / loss', `${sgn(plUsd)}${money0(Math.abs(plUsd))}`, `${sgn(plUsd)}${pct(Math.abs(plUsd) / (plBase || 1), 1)} on what you paid`, tone(plUsd)) : card('Profit / loss', dashN(), 'add what you paid for every stock'),
+        card('Cash', cashV > 0 ? money0(cashV) : dashN(), cashV > 0 ? 'you entered' : 'none entered'));
       const logo = (t) => h('span', { class: 'hv-logo', 'aria-hidden': 'true', text: t.replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase() });
-      const pill = (c) => (c === null ? dash : h('span', { class: 'hv-pill ' + (Math.abs(c) < 0.0005 ? '' : c > 0 ? 'hv-up' : 'hv-dn'), text: Math.abs(c) < 0.0005 ? '0.0%' : `${sgn(c)}${pct(Math.abs(c), 1)}` }));
+      const pill = (c) => (c === null ? dashN() : h('span', { class: 'hv-pill ' + (Math.abs(c) < 0.0005 ? '' : c > 0 ? 'hv-up' : 'hv-dn'), text: Math.abs(c) < 0.0005 ? '0.0%' : `${sgn(c)}${pct(Math.abs(c), 1)}` }));
       const body = rowsD.map((q, i) => {
         const open = () => (q.r ? openStock(q.x.t) : navigate('watchlist'));
         const nm = q.r && q.r.name ? q.r.name : 'Not on the site\u2019s list';
@@ -8133,10 +8158,18 @@ html body .spark-range button[aria-pressed="true"] { background: #e2c887; color:
           h('td', null, pill(q.chg)),
           h('td', { text: isNum(q.x.shares) ? String(q.x.shares) : '—' }),
           h('td', { class: 'hv-val', text: money0(q.v) }),
-          h('td', null, q.pl === null ? dash : h('span', { class: 'hv-pl ' + tone(q.pl) }, `${sgn(q.pl)}${money0(Math.abs(q.pl))}`, h('small', { text: ` ${sgn(q.plp)}${pct(Math.abs(q.plp), 1)}` }))));
+          h('td', null, q.pl === null ? dashN() : h('span', { class: 'hv-pl ' + tone(q.pl) }, `${sgn(q.pl)}${money0(Math.abs(q.pl))}`, h('small', { text: ` ${sgn(q.plp)}${pct(Math.abs(q.plp), 1)}` }))));
       });
+      // ticker strip (UI upgrade): every stock you hold with its price and last-session change; display only, same values as the table below
+      const tick = h('div', { class: 'hv-strip', role: 'list', tabindex: '0', 'aria-label': 'Your stocks, price and last-session change. Scrolls sideways.' },
+        rowsD.map((q) => {
+          const open = () => (q.r ? openStock(q.x.t) : navigate('watchlist'));
+          return h('button', { class: 'hv-tick', type: 'button', role: 'listitem', 'aria-label': `${q.x.t}${isNum(q.p) ? ', ' + price(q.p) : ''}${q.chg !== null ? ', ' + sgn(q.chg) + pct(Math.abs(q.chg), 1) + ' last session' : ''}, open the company page`, onclick: open },
+            h('b', { text: q.x.t }), h('span', { class: 'hv-tp', text: isNum(q.p) ? price(q.p) : '—' }), pill(q.chg));
+        }));
       const hold = h('section', { class: 'card hv', 'aria-label': 'Your holdings' }, h('h2', { text: 'Your holdings' }),
         h('p', { class: 'sub', text: 'Tap a stock to open it. Prices are the latest close or the delayed quote; the day change is the last session. A dash means it cannot be worked out from what you entered.' }),
+        h('div', { class: 'hv-stripwrap' }, tick),
         cards,
         h('div', { class: 'tscroll hv-scroll', tabindex: '0', role: 'region', 'aria-label': 'Holdings table, scrolls sideways on a phone' }, h('table', { class: 'hv-tbl' },
           h('thead', null, h('tr', null, ['Stock', 'Price', 'Last day', 'Shares', 'Value', 'Since bought'].map((x, i) => h('th', { scope: 'col', class: i ? 'r' : '', text: x })))),
@@ -12004,7 +12037,7 @@ html body .spark-range button[aria-pressed="true"] { background: #e2c887; color:
       const plUsd = value !== null && cost !== null ? (px - cost) * shares : null;
       const plPct = cost !== null && isNum(px) ? px / cost - 1 : null;
       const tone = (n) => (n > 0 ? 'hv-up' : n < 0 ? 'hv-dn' : '');
-      const dash = h('span', { class: 'hv-dash', text: '\u2014' });
+      const dashN = () => h('span', { class: 'hv-dash', text: '\u2014' });
       const cell = (k, valEl, sub, cls) => h('div', { class: 'hv-card' }, h('div', { class: 'hv-k', text: k }), h('div', { class: 'hv-v ' + (cls || '') }, valEl), h('div', { class: 'hv-s', text: sub }));
       row.className = 'own-card';
       row.replaceChildren(
@@ -12013,9 +12046,9 @@ html body .spark-range button[aria-pressed="true"] { background: #e2c887; color:
           h('span', { class: 'oc-sub', text: [jh ? 'worked out from your open journal trades' : '', src.swing ? 'held as a swing trade' : '', src.since ? `since ${src.since}` : ''].filter(Boolean).join(' \u00b7 ') })),
         h('div', { class: 'hv-cards oc-grid' },
           cell('Shares', fmtShares(shares), cost !== null ? `at ${price(cost)} on average` : 'add what you paid'),
-          cell('Value now', value !== null ? money0(value) : dash, isNum(px) ? `at ${price(px)} a share` : 'no price yet'),
-          dayUsd !== null ? cell('Last day', `${sgn(dayUsd)}${money0(Math.abs(dayUsd))}`, `${Math.abs(chg) < 0.0005 ? '0.0%' : `${sgn(chg)}${pct(Math.abs(chg), 1)}`} in the last session`, tone(dayUsd)) : cell('Last day', dash, 'no day change yet'),
-          plUsd !== null ? cell('Since you bought', `${sgn(plUsd)}${money0(Math.abs(plUsd))}`, `${sgn(plPct)}${pct(Math.abs(plPct), 1)} on what you paid`, tone(plUsd)) : cell('Since you bought', dash, cost === null ? 'add what you paid' : 'no price yet')),
+          cell('Value now', value !== null ? money0(value) : dashN(), isNum(px) ? `at ${price(px)} a share` : 'no price yet'),
+          dayUsd !== null ? cell('Last day', `${sgn(dayUsd)}${money0(Math.abs(dayUsd))}`, `${Math.abs(chg) < 0.0005 ? '0.0%' : `${sgn(chg)}${pct(Math.abs(chg), 1)}`} in the last session`, tone(dayUsd)) : cell('Last day', dashN(), 'no day change yet'),
+          plUsd !== null ? cell('Since you bought', `${sgn(plUsd)}${money0(Math.abs(plUsd))}`, `${sgn(plPct)}${pct(Math.abs(plPct), 1)} on what you paid`, tone(plUsd)) : cell('Since you bought', dashN(), cost === null ? 'add what you paid' : 'no price yet')),
         h('div', { class: 'oc-f' },
           h('button', { class: 'linkbtn', type: 'button', onclick: () => { selectTab('tech', true); const p = document.getElementById('panel-tech'); if (p) p.scrollIntoView({ block: 'start' }); }, text: 'See the chart' }),
           jh ? null : editBtn()));
@@ -13218,25 +13251,40 @@ html body .spark-range button[aria-pressed="true"] { background: #e2c887; color:
     const st = staleOf(scr);
     if (st) card.append(h('p', { class: 'hint stale', text: staleText(st) }));
     const snap = holdingsSnapshot(scr);
-    card.append(h('div', { class: 'stats' },
-      stat('Your stocks', money0(snap.usVal), `${lt.length} compan${lt.length === 1 ? 'y' : 'ies'}`),
-      stat('All holdings counted', money0(snap.total), 'as on the Portfolio page')));
-    const mixParts = lt.map((x) => { const r = scr.by.get(x.t); const px = r ? r.price : isNum(x.px) ? x.px : null; return { t: x.t, v: isNum(px) ? px * x.shares : 0 }; }).filter((m) => m.v > 0).sort((a, b) => b.v - a.v);
+    // one clear total (the number "All holdings counted" always matched the Portfolio page); the US-stocks part is the small line under it
+    const nCo = `${lt.length} compan${lt.length === 1 ? 'y' : 'ies'}`;
+    const sameTot = Math.abs(snap.total - snap.usVal) < 0.5;
+    const pxOf = (x) => { const r = scr.by.get(x.t); return r ? r.price : isNum(x.px) ? x.px : null; };
+    const dayChg = (x) => { const r = scr.by.get(x.t); return r && isNum(r.chg) ? r.chg : null; };
+    const dpSgn = (n) => (n >= 0 ? '+' : '\u2212');
+    const dpTone = (n) => (n > 0 ? 'hv-up' : n < 0 ? 'hv-dn' : '');
+    const dpDash = () => h('span', { class: 'hv-dash', text: '\u2014' });
+    const dpPill = (c) => (c === null ? dpDash() : h('span', { class: 'hv-pill ' + (Math.abs(c) < 0.0005 ? '' : c > 0 ? 'hv-up' : 'hv-dn'), text: Math.abs(c) < 0.0005 ? '0.0%' : `${dpSgn(c)}${pct(Math.abs(c), 1)}` }));
+    const dpLogo = (t) => h('span', { class: 'hv-logo', 'aria-hidden': 'true', text: t.replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase() });
+    card.append(h('div', { class: 'dp-total' }, h('div', { class: 'dp-k', text: 'Total value' }), h('div', { class: 'dp-v', text: money0(snap.total) }),
+      h('div', { class: 'dp-s', text: sameTot ? `${nCo}, all counted as on the Portfolio page` : `${nCo} (${money0(snap.usVal)} in US stocks), everything counted as on the Portfolio page` })));
+    const mixParts = lt.map((x) => { const px = pxOf(x); return { t: x.t, v: isNum(px) ? px * x.shares : 0 }; }).filter((m) => m.v > 0).sort((a, b) => b.v - a.v);
     const mixTotal = mixParts.reduce((a, m) => a + m.v, 0);
-    if (mixParts.length > 1 && mixTotal > 0) card.append(h('div', { class: 'mixbar', 'aria-hidden': 'true' }, mixParts.map((m, i) => h('i', { class: 'm' + Math.min(i, 6), 'data-t': m.t, title: `${m.t} ${(m.v / mixTotal * 100).toFixed(0)}%`, style: `flex:${m.v}` }))));
     if (lt.length) {
-      const td = (text, cls) => h('td', { text, class: cls || null });
-      const sgn = (v) => (isNum(v) ? (v > 0 ? 'up' : v < 0 ? 'down' : null) : null);
-      const rows = lt.map((x) => {
-        const r = scr.by.get(x.t);
-        const px = r ? r.price : isNum(x.px) ? x.px : null;
-        return h('tr', null,
-          h('td', null, h('button', { class: 'linkbtn', type: 'button', onclick: () => (r ? openStock(x.t) : navigate('watchlist')) }, x.t), r ? null : h('span', { class: 'sm', text: 'your price' })),
-          td(fmtShares(x.shares)), td(isNum(px) ? price(px) : 'n/a'), td(isNum(px) ? money0(px * x.shares) : 'n/a'),
-          td(r && isNum(r.chg) ? pctS(r.chg, 1) : 'n/a', sgn(r && r.chg)), td(isNum(px) && isNum(x.cost) && x.cost > 0 ? pctS(px / x.cost - 1, 1) : 'n/a', isNum(px) && isNum(x.cost) && x.cost > 0 ? sgn(px / x.cost - 1) : null));
+      // ticker strip: every stock with its last-session change, calm chips, swipe sideways, tap to open
+      card.append(h('div', { class: 'hv-stripwrap' }, h('div', { class: 'hv-strip', role: 'list', tabindex: '0', 'aria-label': 'Your stocks and last-session change. Scrolls sideways.' },
+        lt.map((x) => { const c = dayChg(x), r = scr.by.get(x.t); return h('button', { class: 'hv-tick', type: 'button', role: 'listitem', 'aria-label': `${x.t}${c !== null ? ', ' + dpSgn(c) + pct(Math.abs(c), 1) + ' last session' : ''}, open`, onclick: () => (r ? openStock(x.t) : navigate('watchlist')) }, dpLogo(x.t), h('b', { text: x.t }), dpPill(c)); }))));
+    }
+    if (mixParts.length > 1 && mixTotal > 0) card.append(h('div', { class: 'dp-mix', role: 'img', 'aria-label': `Share of each stock: ${mixParts.map((m) => `${m.t} ${(m.v / mixTotal * 100).toFixed(0)}%`).join(', ')}` }, mixParts.map((m, i) => h('i', { class: 'm' + Math.min(i, 5), title: `${m.t} ${(m.v / mixTotal * 100).toFixed(0)}%`, style: `flex:${m.v}` }))));
+    if (lt.length) {
+      const rows = lt.map((x, i) => {
+        const r = scr.by.get(x.t), px = pxOf(x), chg = dayChg(x);
+        const open = () => (r ? openStock(x.t) : navigate('watchlist'));
+        const vs = isNum(px) && isNum(x.cost) && x.cost > 0 ? px / x.cost - 1 : null;
+        return h('tr', { class: 'hv-row', tabindex: '0', role: 'link', 'aria-label': `${x.t}, open the company page`, style: `--i:${i}`, onclick: open, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } },
+          h('th', { scope: 'row' }, h('div', { class: 'hv-co' }, dpLogo(x.t), h('div', null, h('b', { text: x.t }), r ? null : h('span', { text: 'your price' })))),
+          h('td', { class: 'hv-val', text: isNum(px) ? money0(px * x.shares) : '\u2014' }),
+          h('td', null, dpPill(chg)),
+          h('td', null, vs === null ? dpDash() : h('span', { class: 'hv-pl ' + dpTone(vs), text: `${dpSgn(vs)}${pct(Math.abs(vs), 1)}` })),
+          h('td', { text: isNum(px) ? price(px) : '\u2014' }), h('td', { text: fmtShares(x.shares) }));
       });
-      card.append(h('div', { class: 'tscroll' }, h('table', { class: 'data' },
-        h('thead', null, h('tr', null, ['Stock', 'Shares', 'Price', 'Value', 'Day', 'Vs cost'].map((x) => (x ? h('th', { text: x }) : h('th', null, h('span', { class: 'vh', text: 'Details' })))))),
+      card.append(h('div', { class: 'tscroll hv-scroll', tabindex: '0', role: 'region', 'aria-label': 'Your stocks, scrolls sideways on a phone' }, h('table', { class: 'hv-tbl dp-tbl' },
+        h('thead', null, h('tr', null, ['Stock', 'Value', 'Day', 'Vs cost', 'Price', 'Shares'].map((x, i) => h('th', { scope: 'col', class: i ? 'r' : '', text: x })))),
         h('tbody', null, rows))));
       card.append(h('p', { class: 'note', text: `Prices are the close of ${niceDates(scr.priceDate)}. Your own tickers use the price you entered.` }));
     }

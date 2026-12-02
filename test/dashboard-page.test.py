@@ -110,14 +110,14 @@ async def main():
         pf, sc, al = await text_of(pg, 'Your portfolio'), await text_of(pg, 'Scanner candidates'), await text_of(pg, 'System alerts')
         check('Paper trade only' in sc and 'Paper trade only' not in pf and 'Paper trade only' not in al, 'the paper-trade warning is in the scanner block only')
         check('Entry set for next session' not in pf and 'Entry set for next session' not in al, 'scanner setups do not appear in the portfolio or the alerts')
-        check('your stocks' in pf.lower() and 'your stocks' not in sc.lower() and 'your stocks' not in al.lower(), 'portfolio totals are in the portfolio block only')
+        check('total value' in pf.lower() and 'total value' not in sc.lower() and 'total value' not in al.lower(), 'portfolio totals are in the portfolio block only')
         check(await pg.locator('#page-dashboard .dash-alerts .alert-list').count() >= 3 and not await pg.locator('#page-dashboard .dash-pf .alert-list').count(), 'alert lists are in the alerts block only')
         check(not errs, f'no page errors with holdings {errs[:2]}')
 
         # ---- your portfolio: the figures are the day's data times what you entered
         row = (await pg.inner_text('#page-dashboard .dash-pf tbody tr')).split()
         want_val = f'${PX("AAPL") * 10:,.2f}'
-        check(row[0] == 'AAPL' and row[1] == '10' and row[2] == f'${PX("AAPL"):,.2f}' and row[3] == want_val, f'AAPL row: 10 shares at the site price, valued {want_val}: {row}')
+        check(row[1] == 'AAPL' and row[6] == '10' and row[5] == f'${PX("AAPL"):,.2f}' and row[2] == want_val, f'AAPL row: 10 shares at the site price, valued {want_val}: {row}')
         day = f'{ROW["AAPL"][6] * 100:+.1f}%'.replace('+-', '-')
         check(day in ' '.join(row) or day.replace('-', '−') in ' '.join(row), f'the day change is the data’s own ({day}): {row}')
         gain = f'+{(PX("AAPL") / 200 - 1) * 100:.1f}%'
