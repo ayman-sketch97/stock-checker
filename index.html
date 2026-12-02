@@ -14073,7 +14073,9 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
         : 'The browser has not promised to keep this data and may clear it (Safari can clear a website you have not opened for about a week). A backup file is the only safe copy.';
     box.append(h('p', { class: 'rec-line', 'data-persist': persistState }, icon(persistState === 'yes' ? 'good' : 'ok', persistState === 'yes' ? 'Requested and accepted' : 'Not promised'), h('span', null, h('b', { text: 'Browser storage: ' }), ps)));
     { const ab = accountBox(() => { const cur = document.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); }); if (ab) box.append(ab); }
-    box.append(cloudBox(() => { const cur = document.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); }));
+    // The old Cloudflare-worker backup is retired in favour of the account. It stays visible only on a device where it is still turned on (so
+    // nothing silently stops), or when the address has ?cloud=1 (to restore from an old recovery key). Nothing stored is ever deleted here.
+    if (!acctOn() || CLOUD.load() || /[?&]cloud=1(&|$)/.test(location.search)) box.append(cloudBox(() => { const cur = document.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); }));
     const acts = h('div', { class: 'ai' });
     if (n.any) acts.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { const k = JR.load(); k.backup = localISO(); JR.save(k); saveFile(`stock-checker-backup-${localISO()}.json`, JSON.stringify(backupOf(k), null, 1), 'application/json'); setTimeout(() => { if (page === 'dashboard') renderDashboard(); }, 800); } }, 'Save a backup now'));
     acts.append(h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => navigate('journal') }, 'Backup and restore'));

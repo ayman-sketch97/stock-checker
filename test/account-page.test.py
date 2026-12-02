@@ -122,6 +122,7 @@ async def main():
         check(local == ['AAPL', 'KO', 'MSFT', 'PEP'], f'device keeps its stocks and gains the account ones: {local}')
         acc = sorted(i['t'] for i in st['row']['data']['extra']['watch']['items'])
         check(acc == ['AAPL', 'KO', 'MSFT', 'PEP'], f'account holds the joined result: {acc}')
+        check('Cloud backup' not in await pg.inner_text('.rec-box'), 'with accounts on, the old Cloud backup card is gone while it is off on this device')
         # download
         await pg.reload(); await pg.wait_for_timeout(1500)
         async with pg.expect_download() as dl:
@@ -159,6 +160,14 @@ async def main():
         check('Choose a new password' in t6 and 'Signed in as' not in t6, 'a reset link asks for a new password and does not sign in yet')
         await pg6.fill('.acct-box input[aria-label="New password"]', 'newpass999'); await pg6.click('.acct-box .ai button:text-is("Save new password")'); await pg6.wait_for_timeout(1200)
         check('Signed in as' in await pg6.inner_text('.acct-box'), 'saving the new password signs in')
+        # the old cloud backup card
+        ctx2 = await b.new_context(viewport={'width': 1000, 'height': 1200}); await mock(ctx2, st)
+        pgc, errsc = await page_with(ctx2, base, fresh, storage={'cloud': {'url': 'https://w.example.workers.dev', 'secret': 'x' * 32, 'last': '', 'hash': ''}}, path='&p=dashboard')
+        await pgc.wait_for_timeout(1500)
+        check('Cloud backup' in await pgc.inner_text('.rec-box'), 'a device where the old cloud backup is still on keeps seeing it')
+        pgd, errsd = await page_with(ctx2, base, fresh, storage={}, path='&p=dashboard&cloud=1')
+        await pgd.wait_for_timeout(1500)
+        check('Restore from a cloud backup' in await pgd.inner_text('.rec-box'), '?cloud=1 still reaches restore from an old recovery key')
         # hidden by config
         open(html_path, 'w', encoding='utf-8').write(live.replace("show: true }", "show: false }"))
         pg4, errs4 = await page_with(ctx, base, fresh, storage={'watch': lists(['AAPL'])}, path='&p=dashboard')

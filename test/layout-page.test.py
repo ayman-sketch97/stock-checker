@@ -24,7 +24,7 @@ PARENT = {'alerts': 'dashboard', 'ask': 'dashboard', 'terminal': 'stock', 'short
 GROUPS = {
     'dashboard': ['dashboard', 'ask', 'alerts'],
     'stock': ['stock', 'terminal', 'shortlist', 'scanner'],
-    'journal': ['journal', 'record', 'strategies'],
+    'journal': ['journal', 'tradecheck', 'record', 'strategies'],
     'advisor': ['advisor', 'builder', 'pfledger', 'thesis', 'shariah'],
 }
 HELD = {'watch': {'v': 1, 'items': [{'t': 'AAPL', 'added': '2026-01-01', 'shares': 10, 'cost': 200}, {'t': 'KO', 'added': '2026-01-01', 'shares': 3, 'cost': 50}, {'t': 'MSFT', 'added': '2026-01-01'}], 'snap': None, 'prev': None}}
