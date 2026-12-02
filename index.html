@@ -1001,6 +1001,7 @@ body { background: var(--bg); isolation: isolate; }
 .vh-bar .fl { height: 6px; border-radius: 3px; }
 .vh-fl-good { background: var(--good); } .vh-fl-warn { background: var(--warn); } .vh-fl-bad { background: var(--bad); }
 .sb-card .sb-bar { margin-top: 12px; } .sb-card .sb-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; } .sb-card .sb-top span { color: var(--muted); font-variant-numeric: tabular-nums; } .sb-card .tr { height: 8px; border-radius: 4px; background: var(--surface-3); margin-top: 4px; overflow: hidden; } .sb-card .fl { height: 8px; border-radius: 4px; } .sb-verdict { margin-top: 12px; }
+.dip-card .dip-verdict { border-left: 4px solid var(--warn); background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin: 10px 0; } .dip-card .dip-verdict b { display: block; font-size: 16px; } .dip-card .dv-bargain { border-left-color: var(--good); } .dip-card .dv-avoid { border-left-color: var(--bad); } .dip-card .dip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .dip-card .dip-q { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; } .dip-card .dip-q h3 { margin: 0; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); } .dip-card .dip-q .big { font-size: 18px; font-weight: 700; margin: 2px 0; overflow-wrap: anywhere; } .dip-card .dip-q p { margin: 3px 0 0; font-size: 13px; color: var(--muted); } .dip-card .big.good { color: var(--good-ink); } .dip-card .big.warn { color: var(--warn); } .dip-card .big.bad { color: var(--bad-ink); } @media (max-width: 640px) { .dip-card .dip-grid { grid-template-columns: 1fr; } }
 .vh-rets b { font-weight: 650; }
 .spark-range { flex-basis: 100%; display: flex; gap: 6px; justify-content: flex-end; }
 .spark-range button { border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; min-height: 28px; }
@@ -2968,6 +2969,8 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
     // at a glance: the verdict, halal status, chart signal and dates, each a shortcut to its section
     tech.glance = h('div', { class: 'glance', 'aria-label': 'At a glance' });
     result.append(tech.glance);
+    tech.dip = h('section', { class: 'card dip-card', 'aria-label': 'Dip check', hidden: true });
+    result.append(tech.dip);
     tech.action = h('section', { class: 'card act', 'aria-label': 'What to do now' });
     result.append(tech.action);
     result.append(thesisStockCard(d)); // the thesis and decision record (stage 5)
@@ -2980,7 +2983,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
     }
     if (HAS_SITE) {
       const mine = tech;
-      loadScreen().then((scr) => { if (scr && mine === tech) { mine.row = scr.by.get(d.ticker) || null; paintGlance(); } });
+      loadScreen().then((scr) => { if (scr && mine === tech) { mine.row = scr.by.get(d.ticker) || null; paintGlance(); paintDip(); } });
     }
 
     // tabs: fundamental (the business) and technical (the chart)
@@ -12020,6 +12023,57 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
   // ------------------------------------------------------------------ stock page: at a glance, dividends, peers
   // the company hero: verdict and halal chips, and the four key scores as bars. Every value is one the
   // page already computes elsewhere (the old banner strip and the At a glance card); nothing recalculated.
+  // Dip check: numbers from studies/dip-recovery-2026-12/result.json (the |all rows), copied here. 800 largest US companies today, 2014 to Nov 2026.
+  const DIP_STATS = Object.freeze({"15-25": {"events": 11601, "stocks": 769, "extra": 9.9, "rec": 60, "m120": -0.7, "pos120": 48}, "25-40": {"events": 3557, "stocks": 670, "extra": 11.2, "rec": 36, "m120": 1.1, "pos120": 52}, "40+": {"events": 1684, "stocks": 405, "extra": 14.8, "rec": 22, "m120": 6.1, "pos120": 56}});
+  const DIP_SPAN = Object.freeze({ universe: 771, events: 16842, first: '2015-01', last: '2025-11' });
+  function paintDip() {
+    const t = tech;
+    if (!t || !t.dip) return;
+    const row = t.row, scr = SCR_NOW;
+    const hide = () => { t.dip.hidden = true; t.dip.replaceChildren(); };
+    if (!row || !scr || !isNum(row.offHigh) || row.offHigh > -0.1 || (t.d.dataQuality && t.d.dataQuality.level === 'low')) { hide(); return; }
+    const fall = -row.offHigh;
+    const grp = fall < 0.25 ? '15-25' : fall < 0.4 ? '25-40' : '40+';
+    const S = fall >= 0.15 ? DIP_STATS[grp] : null;
+    const peers = (scr.list || []).filter((r) => r.sector && r.sector === row.sector);
+    const med = (k) => { const v = peers.map((r) => r[k]).filter(isNum).sort((a, b) => a - b); return v.length >= 10 ? v[Math.floor(v.length / 2)] : null; };
+    const peerM1 = med('r1m');
+    const spy = scr.market && scr.market.spy;
+    const wide = isNum(peerM1) && peerM1 <= -0.03;
+    const gap = isNum(row.price) && isNum(row.fair) && row.fair > 0 ? 1 - row.price / row.fair : null;
+    const q = row.quality, hl = row.health;
+    let code = 'caution', title = 'Needs caution';
+    if (!isNum(q) || !isNum(hl) || q < 50 || hl < 40 || gap === null || gap < 0) { code = 'avoid'; title = 'Looks more like a trap'; }
+    else if (q >= 70 && hl >= 60 && gap >= 0.15) { code = 'bargain'; title = 'Looks like a possible bargain'; }
+    const why = [];
+    why.push(wide ? 'The fall is part of a wider move: the typical stock in its sector also fell over the past month.' : 'The fall is specific to this stock: its sector did not fall over the past month.');
+    if (code === 'bargain') why.push('The business scores well and the price is well under the tool\u2019s fair value estimate.');
+    else if (code === 'avoid') why.push('Quality, health or the fair value gap does not support calling it cheap.');
+    else why.push('Some signs are good and some are not, so it is not clearly cheap.');
+    if (S && S.m120 <= 0) why.push('Past dips this size did not beat the S&P 500 on average (part 2).');
+    const eDays = typeof row.earnings === 'string' && typeof scr.priceDate === 'string' ? Math.round((Date.parse(row.earnings) - Date.parse(scr.priceDate)) / 864e5) : null;
+    if (isNum(eDays) && eDays >= 0 && eDays <= 14) why.push(`Earnings are due ${niceDates(row.earnings)}.`);
+    const tile = (k, big, tone, ...rest) => h('div', { class: 'dip-q' }, h('h3', { text: k }), h('div', { class: 'big ' + tone, text: big }), ...rest.map((x) => h('p', null, x)));
+    const sg = (x) => (isNum(x) ? pctS(x, 1) : 'n/a');
+    t.dip.hidden = false;
+    t.dip.replaceChildren(
+      h('h2', { text: 'Dip check' }),
+      h('p', { class: 'sub', text: 'Is this drop a bargain or a trap? Analysis only. Rules-based, not a prediction.' }),
+      h('div', { class: 'dip-verdict dv-' + code }, h('b', { text: title }), why.join(' ')),
+      h('div', { class: 'dip-grid' },
+        tile('1. How far, and why', `${pct(fall, 1)} under its high`, 'bad',
+          `Last month: ${sg(row.r1m)}. S&P 500: ${spy ? sg(spy.r1m) : 'n/a'}.${isNum(peerM1) ? ` Typical same-sector stock: ${sg(peerM1)}.` : ''}`,),
+        S ? tile('2. What dips like this did', `${pct(S.rec / 100, 0)} got back to the old high within a year`, S.rec >= 50 ? 'warn' : 'bad',
+          `After the first day 15 to ${grp === '15-25' ? '25' : grp === '25-40' ? '40' : '40+'}% under the 12-month high, the typical stock fell a further ${S.extra}% before the year was out.`,
+          `Compared with the S&P 500, the typical result after 6 months was ${sg(S.m120 / 100)}; ${S.pos120}% of cases beat it.`,
+          `${S.events.toLocaleString()} cases, ${S.stocks.toLocaleString()} stocks, ${DIP_SPAN.first.slice(0, 4)} to ${DIP_SPAN.last.slice(0, 4)}. Today\u2019s largest companies only, so the recovery rate is too high.`)
+          : tile('2. What dips like this did', 'Under the study size', 'warn', 'The study covers falls of 15% or more from the 12-month high.'),
+        tile('3. Quality and health today', `${isNum(q) ? q : 'n/a'} and ${isNum(hl) ? hl : 'n/a'} out of 100`, isNum(q) && isNum(hl) && q >= 70 && hl >= 60 ? 'good' : isNum(q) && q >= 50 && isNum(hl) && hl >= 40 ? 'warn' : 'bad',
+          'Today\u2019s scores only. The tool does not keep their history, so it cannot yet show whether they held while the price fell.'),
+        tile('4. Fair value gap', gap === null ? 'No estimate' : gap >= 0 ? `${pct(gap, 0)} under fair value` : `${pct(-gap, 0)} above fair value`, gap === null ? 'warn' : gap >= 0.15 ? 'good' : gap >= 0 ? 'warn' : 'bad',
+          gap === null ? 'No fair value estimate is available for this stock.' : `${price(row.price)} against the tool\u2019s estimate of ${price(row.fair)}. An estimate from the filings, not a price target.`)),
+      h('p', { class: 'note', text: 'A cheap price after a fall can stay cheap. Part 2 comes from a replay of past prices, not from this stock. Halal status is separate: see the Shariah screen.' }));
+  }
   function paintHero() {
     const t = tech;
     if (!t || !t.heroChips) return;

@@ -3,6 +3,10 @@
 Dated record of changes that affect what the site tells you. The full history is in the git log; how each change was
 checked is in `VALIDATION.md`.
 
+## 2 December 2026: Dip check on stock pages
+
+Display only. It decides nothing and feeds no score, rule or alert. A card on a stock page when the stock is 10% or more under its 12-month high: how far it fell and whether its sector fell too, what dips of that size did across the 800 largest companies since 2015 (study in `studies/dip-recovery-2026-12/`), today's quality and health, and the fair value gap, with a plain label. The study shows buying dips did not beat the S&P 500 in the typical case, and the card says so. Past dips come from today's largest companies, so recovery rates are too high; the card says that too.
+
 ## 2 December 2026: Journal: "why it lost" tag
 
 Display only. It decides nothing and feeds no score, rule or alert.
