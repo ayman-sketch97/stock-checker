@@ -27,6 +27,7 @@ FAILPATH = re.compile(r'.*(/data/|quotes\.json|vendor/).*')
 
 async def bare_page(ctx, base, handler, storage, path):
     pg = await ctx.new_page()
+    await pg.add_init_script('window.__cxOpen = true;')
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route(FAILPATH, handler)

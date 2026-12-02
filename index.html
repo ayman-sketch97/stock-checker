@@ -1834,6 +1834,17 @@ html h1, html .hero h1, html h2, html .card h2 { font-family: var(--serif); }
 .tc-chart { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); padding: 6px; }
 .tc-plain { margin-top: 14px; border-left: 3px solid #b8924a; background: var(--surface-2); border-radius: 0 8px 8px 0; padding: 10px 14px; }
 .tc-plain p { margin: 4px 0 0; }
+
+.cx-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; cursor: pointer; min-height: 40px; }
+.cx-btn:focus-visible { outline: 2px solid #b8924a; outline-offset: 2px; border-radius: 8px; }
+.cx-chev { flex: none; width: 22px; height: 22px; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .cx-chev { transition: transform 0.18s ease; } }
+.cx-open .cx-chev { transform: rotate(180deg); }
+.cx-badge { margin-left: auto; font: 650 12px/1 "Inter Var", system-ui, sans-serif; letter-spacing: 0; color: var(--bad-ink); background: var(--bad-bg); border-radius: 8px; padding: 5px 8px; white-space: nowrap; }
+.cx-card { min-width: 0; max-width: 100%; }
+.cx-sum { display: block; max-width: 100%; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-card.cx-open .cx-sum { white-space: normal; overflow: visible; }
+.cx-all { margin-top: 10px; }
 .acct-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 .acct-box h5 { margin: 12px 0 4px; font: 700 15px var(--serif); }
 .ac-form { display: grid; gap: 10px; margin-top: 8px; }
@@ -10955,6 +10966,88 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       h('div', { class: 'row-actions' }, h('button', { class: 'btn btn-sm', type: 'button', onclick: () => navigate('pfledger') }, pic.cur.entries.length ? 'Open the ledger' : 'Start the ledger')));
   }
 
+  // ------------------------------------------------------------------ collapsible sections
+  // Every card on the listed pages opens and closes from its title (a button with aria-expanded). Closed is the default; the title, the
+  // source tag and the first line of text stay visible, and a closed card with problems in it shows a count on its title. Open or closed is
+  // remembered on this device. This only hides and shows what the page already built: it never changes or removes content.
+  const CX_PAGES = ['dashboard', 'advisor', 'journal'];
+  const CX = {
+    get() { const m = store.get('cx', {}); return m && typeof m === 'object' ? m : {}; },
+    set(k, v) { const m = CX.get(); m[k] = v ? 1 : 0; store.set('cx', m); },
+  };
+  let cxSeq = 0;
+  const cxChev = () => { const n = document.createElementNS(SVGNS, 'svg'); n.setAttribute('viewBox', '0 0 20 20'); n.setAttribute('class', 'cx-chev'); n.setAttribute('aria-hidden', 'true'); n.innerHTML = '<path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'; return n; };
+  const CX_ATTN = '.ic-bad, .alert-list .ic-ok, .tag.t-bad, .tag.t-warn, .hint.stale, [role="alert"]';
+  function cxCard(card, pg) {
+    if (card.dataset.cx) { cxSync(card); return; }
+    const head = card.querySelector(':scope > h2, :scope > h3, :scope > * > h2, :scope > * > h3');
+    if (!head || head.closest('.cx-body')) return;
+    let hb = head; while (hb.parentElement !== card) hb = hb.parentElement;
+    const title = head.textContent.trim();
+    if (!title) return;
+    card.dataset.cx = '1';
+    const key = pg + '/' + title.slice(0, 60);
+    const id = 'cx' + (++cxSeq);
+    const btn = h('button', { class: 'cx-btn', type: 'button', 'aria-controls': id, 'aria-expanded': 'false' });
+    while (head.firstChild) btn.append(head.firstChild);
+    const badge = h('span', { class: 'cx-badge', hidden: true });
+    btn.append(badge, cxChev());
+    head.append(btn);
+    const body = h('div', { class: 'cx-body', id });
+    card.append(body);
+    card.classList.add('cx-card');
+    const set = (open, remember) => {
+      btn.setAttribute('aria-expanded', String(open)); card.classList.toggle('cx-open', open); body.hidden = !open;
+      if (remember) CX.set(key, open);
+      cxBadge(card);
+    };
+    card._cxSet = set;
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true', true));
+    cxSync(card);
+    const saved = CX.get()[key];
+    set(window.__cxOpen ? saved !== 0 : saved === 1, false);
+  }
+  // everything after the title block moves into the body, except the first line of text, which stays as the closed summary
+  function cxSync(card) {
+    const body = card.querySelector(':scope > .cx-body'); if (!body) return;
+    const head = card.querySelector('.cx-btn').closest('h2, h3');
+    let hb = head; while (hb.parentElement !== card) hb = hb.parentElement;
+    let seen = false, summary = card.querySelector(':scope > .cx-sum');
+    for (const c of [...card.children]) {
+      if (c === hb) { seen = true; continue; }
+      if (!seen || c === body || c.classList.contains('cx-sum')) continue;
+      if (!summary && c.tagName === 'P' && c.textContent.trim().length) { c.classList.add('cx-sum'); summary = c; continue; }
+      body.append(c);
+    }
+    cxBadge(card);
+  }
+  function cxBadge(card) {
+    const b = card.querySelector('.cx-badge'); if (!b) return;
+    const closed = !card.classList.contains('cx-open');
+    const n = card.querySelectorAll('.cx-body ' + CX_ATTN.split(', ').join(', .cx-body ')).length;
+    b.hidden = !(closed && n > 0);
+    if (!b.hidden) { b.textContent = n + (n === 1 ? ' needs attention' : ' need attention'); }
+  }
+  function cxPage(pg) {
+    const el = document.getElementById('page-' + pg); if (!el) return;
+    const cards = [...el.querySelectorAll('section.card, section.rec-box')].filter((c) => !c.parentElement.closest('section.card, section.rec-box'));
+    cards.forEach((c) => cxCard(c, pg));
+    // one control to open or close everything on the page
+    const ph = el.querySelector('.page-head, h1');
+    const shown = cards.filter((c) => c.dataset.cx);
+    if (ph && shown.length > 1 && !el.querySelector('.cx-all')) {
+      const allBtn = h('button', { class: 'btn btn-outline btn-sm cx-all', type: 'button' }, 'Open all sections');
+      allBtn.addEventListener('click', () => { const open = allBtn.textContent.startsWith('Open'); [...el.querySelectorAll('.cx-card')].forEach((c) => c._cxSet && c._cxSet(open, true)); allBtn.textContent = open ? 'Close all sections' : 'Open all sections'; });
+      (ph.classList && ph.classList.contains('page-head') ? ph : ph.parentElement).append(allBtn);
+    }
+  }
+  if (typeof document !== 'undefined') {
+    CX_PAGES.forEach((pg) => {
+      const el = document.getElementById('page-' + pg); if (!el) return;
+      let queued = false;
+      new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; try { cxPage(pg); } catch { /* never break the page */ } }); }).observe(el, { childList: true, subtree: true });
+    });
+  }
   const PAGES = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'tradecheck', 'advisor', 'shariah', 'thesis', 'pfledger', 'strategies', 'builder', 'ask'];
   // Secondary pages are reached through a parent section: the parent's tab stays highlighted and a sub-navigation strip
   // above the page links the pages of the group. Page ids and ?p= addresses are unchanged.

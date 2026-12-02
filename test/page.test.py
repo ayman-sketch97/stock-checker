@@ -99,6 +99,7 @@ async def page_with(ctx, base, price_date, storage=None, path='', stock=None, ex
     # so every test that checks for page errors also fails on one of these
     pg.on('console', lambda m: errs.append(m.text) if m.text.startswith('stray child') else None)
     await pg.add_init_script(STRAY_CHILD)
+    await pg.add_init_script('window.__cxOpen = true;')
     await pg.route(re.compile(r'.*(/data/|quotes\.json).*'), route)
     # the tests' default page is the Search page (?p=stock); the Dashboard, which is the real default landing, is covered by test/dashboard-page.test.py
     await pg.goto(base + '?selftest=1&p=stock')

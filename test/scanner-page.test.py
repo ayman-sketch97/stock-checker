@@ -79,7 +79,7 @@ def bt_summary(proven):
     return bt
 
 
-async def page_with(ctx, base, price_date, storage=None, path='', stock=None, extra=None, proven=False, scanner='ok', chart=False, zoya=None, open_default=False):
+async def page_with(ctx, base, price_date, storage=None, path='', stock=None, extra=None, proven=False, scanner='ok', chart=False, zoya=None, open_default=False, cx_closed=False):
     screen = json.load(open(os.path.join(FIX, 'screen.json')))
     index = json.load(open(os.path.join(FIX, 'index.json')))
     screen['priceDate'] = index['priceDate'] = price_date
@@ -113,6 +113,8 @@ async def page_with(ctx, base, price_date, storage=None, path='', stock=None, ex
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.text.startswith('stray child') else None)
     await pg.add_init_script(STRAY_CHILD)
+    if not cx_closed:
+        await pg.add_init_script('window.__cxOpen = true;')
     await pg.route(re.compile(r'.*(/data/|quotes\.json|vendor/).*'), route)
     await pg.goto(base + '?selftest=1&p=stock')  # the tests' default page is the Search page; the default landing is the Dashboard (test/dashboard-page.test.py)
     if storage is not None or zoya:
