@@ -1789,6 +1789,19 @@ html h1, html .hero h1, html h2, html .card h2 { font-family: var(--serif); }
 .hv-tick { flex: none; scroll-snap-align: start; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; transition: background .2s ease; }
 .hv-tick:hover { background: var(--accent-wash); }
 .hv-tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pc-check h3 { margin-top: 18px; } .pc-sub { margin: 12px 0 4px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+.pc-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.pc-item { display: block; padding: 10px 0; border-top: 1px solid var(--hairline); } .pc-item:first-child { border-top: 0; }
+.pc-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pc-t { font-weight: 700; } .pc-amt { margin-left: auto; font: 700 15px var(--serif); font-variant-numeric: tabular-nums; }
+.pc-rule { display: block; margin-top: 4px; font-size: 13.5px; color: var(--ink-2); }
+.pc-bars { display: grid; gap: 8px; margin-top: 8px; }
+.pc-bar { display: grid; grid-template-columns: minmax(70px, 130px) 1fr 52px; gap: 10px; align-items: center; font-size: 14px; }
+.pc-k { font-weight: 650; min-width: 0; overflow-wrap: anywhere; } .pc-v { text-align: right; font-variant-numeric: tabular-nums; }
+.pc-track { position: relative; height: 12px; border-radius: 6px; background: var(--neutral-bg); }
+.pc-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); }
+.pc-bar.over .pc-fill { background: var(--bad-ink); } .pc-bar.over .pc-v { color: var(--bad-ink); font-weight: 700; }
+.pc-tick { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
 .dash-pf.card:not(.verdict):not(.err), html .dash > .dash-pf.card { background-image: none !important; box-shadow: none !important; }
 .dp-total { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface-2); }
 .dp-k { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
@@ -8362,7 +8375,7 @@ html body .spark-range button[aria-pressed="true"] { background: #e2c887; color:
         why.push(...keep, 'Advice paused: the call for this holding returns after the next nightly update.');
       }
       const st = sinceTxt(x);
-      advRows.push({ name: x.t, sub: [HP[x.hp].label, r ? price(r.price) : isNum(x.px) ? price(x.px) : ''].filter(Boolean).join(' · '), act, tone, why: (st ? st[0].toUpperCase() + st.slice(1) + '. ' : '') + why.join(' '), open: r ? x.t : null, dec: { why: why.slice(), wgt, bc: { limitsOk: bc.limitsOk, why: bc.why, ledger: bc.ledger } } });
+      advRows.push({ t: x.t, halal: r ? r.shariah : null, amt: act === 'Trim' ? (sizeTrim(val(x), total) || null) : act === 'Add' && isNum(bc.room) && bc.room > 0 ? bc.room : null, name: x.t, sub: [HP[x.hp].label, r ? price(r.price) : isNum(x.px) ? price(x.px) : ''].filter(Boolean).join(' · '), act, tone, why: (st ? st[0].toUpperCase() + st.slice(1) + '. ' : '') + why.join(' '), open: r ? x.t : null, dec: { why: why.slice(), wgt, bc: { limitsOk: bc.limitsOk, why: bc.why, ledger: bc.ledger } } });
     }
     const coreGap = T.core * total - coreVal;
     const safeGap = T.safe * total - safeVal;
@@ -8428,6 +8441,47 @@ html body .spark-range button[aria-pressed="true"] { background: #e2c887; color:
     else if (advRows.length) advCard.append(h('p', { class: 'note', text: 'The portfolio as a whole: no concentration, tax or balance problems found.' }));
     advCard.append(h('p', { class: 'note', text: 'Based on the latest prices and today’s analysis of each company. A rule-based check, not a forecast.' }));
     parts.push(advCard);
+    // portfolio check (UI upgrade): "what to do next" and "allocation against your limits" at the top of the page. These only rearrange what is
+    // computed above (the advice rows, the size and sector limits); no rule, limit or calculation changes. Not halal is a flag, never a block.
+    if (advRows.length && total > 0) {
+      const NEXT = ['Sell', 'Trim', 'Take profit', 'Add', 'Review'];
+      const firstSentence = (t0) => { const m = String(t0 || '').match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : String(t0 || ''); };
+      const todo = advRows.filter((x) => NEXT.includes(x.act)).sort((a, b) => NEXT.indexOf(a.act) - NEXT.indexOf(b.act));
+      const chk = h('section', { class: 'card pc-check', 'aria-label': 'Portfolio check' }, h('h2', { text: 'What to do next' }));
+      if (stale) chk.append(h('p', { class: 'hint stale', text: staleText(stale) }));
+      else if (todo.length) {
+        chk.append(h('p', { class: 'sub', text: 'Most important first. Each line shows the rule behind it. Nothing is an order: you decide every trade.' }),
+          h('ol', { class: 'pc-list' }, todo.slice(0, 6).map((x) => {
+            const rule = x.dec && x.dec.why ? (x.dec.why.find((w0) => !/halal|Shariah/i.test(w0)) || x.dec.why[0] || '') : firstSentence(x.why);
+            const open = x.open ? () => openStock(x.open) : null;
+            return h('li', { class: 'pc-item' },
+              h('span', { class: 'pc-top' }, tagEl(x.act, x.tone),
+                open ? h('button', { class: 'linkbtn pc-t', type: 'button', onclick: open }, x.name) : h('b', { class: 'pc-t', text: x.name }),
+                x.halal === 'fail' ? shariahTag('fail') : null,
+                x.amt ? h('span', { class: 'pc-amt', text: `${x.act === 'Add' ? 'up to ' : 'about '}${money0(x.amt)}` }) : null),
+              h('span', { class: 'pc-rule', text: firstSentence(rule) }));
+          })),
+          ...(todo.length > 6 ? [h('p', { class: 'note', text: `${todo.length - 6} more in “Advice on what you hold” below.` })] : []));
+      } else chk.append(h('p', { class: 'empty', text: 'Nothing needs doing: every holding passes its rules today.' }));
+      const rowsA = lt.map((x) => ({ k: x.t, w: wOf(val(x)), halal: (scr.by.get(x.t) || {}).shariah, open: scr.by.get(x.t) ? x.t : null })).sort((a, b) => b.w - a.w);
+      const rowsS = usVal > 0 ? [...bySector].map(([k, v]) => ({ k, w: v / usVal })).sort((a, b) => b.w - a.w) : [];
+      const scale = Math.max(0.0001, ...rowsA.map((q) => q.w), ...rowsS.map((q) => q.w), L.trimAt * 1.2, rowsS.length ? L.sectorMax * 1.2 : 0);
+      const bar = (q, lim, what) => {
+        const over = q.w > lim + 1e-9;
+        return h('div', { class: 'pc-bar' + (over ? ' over' : '') },
+          h('span', { class: 'pc-k' }, q.open ? h('button', { class: 'linkbtn', type: 'button', onclick: () => openStock(q.open) }, q.k) : q.k, q.halal === 'fail' ? shariahTag('fail') : null),
+          h('span', { class: 'pc-track', role: 'img', 'aria-label': `${q.k}: ${pct(q.w, 1)}${what}, limit ${pct(lim, 0)}${over ? ', over the limit' : ''}` },
+            h('i', { class: 'pc-fill', style: `width:${Math.min(100, (q.w / scale) * 100).toFixed(1)}%` }),
+            h('i', { class: 'pc-tick', style: `left:${((lim / scale) * 100).toFixed(1)}%` })),
+          h('span', { class: 'pc-v', text: pct(q.w, 1) }));
+      };
+      chk.append(h('h3', { text: 'Allocation against your limits' }),
+        h('p', { class: 'sub', text: `Each bar is a share of everything you own. The dark tick is your limit: ${pct(L.trimAt, 0)} for one stock (the trim line)${rowsS.length ? ` and ${pct(L.sectorMax, 0)} for one sector of your US stocks` : ''}. A bar turns red when it is over.` }),
+        ...(rowsA.length ? [h('div', { class: 'pc-bars' }, rowsA.map((q) => bar(q, L.trimAt, ' of everything you own')))] : []),
+        ...(rowsS.length ? [h('h4', { class: 'pc-sub', text: 'Sectors' }), h('div', { class: 'pc-bars' }, rowsS.map((q) => bar(q, L.sectorMax, ' of your US stocks')))] : []),
+        h('p', { class: 'note', text: 'Rules-based aid, not a prediction. It reads the same prices and rules as the cards below, and you decide every trade.' }));
+      parts.splice(1, 0, chk);
+    }
 
     // 6. this month's plan: new money goes where the portfolio is furthest below target, so you rarely need to sell
     const heldSet = new Set([...lt.map((x) => x.t), ...sw.map((x) => x.t)]);
