@@ -1743,6 +1743,67 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero h1 .grad { background-image: linear-gradient(110deg, #ecd9a8, #c9a45c 60%, #ecd9a8) !important; } }
 :root[data-theme="dark"] .hero h1 .grad { background-image: linear-gradient(110deg, #ecd9a8, #c9a45c 60%, #ecd9a8) !important; }
 html h1, html .hero h1, html h2, html .card h2 { font-family: var(--serif); }
+/* holdings overview: summary cards and the tappable table (cream, gold, charcoal; green and red only for gain and loss) */
+.hv-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+@media (max-width: 700px) { .hv-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hv-card { border: 1px solid var(--hairline); border-radius: 14px; padding: 12px 14px; background: var(--surface-2); min-width: 0; }
+.hv-k { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+.hv-v { font: 700 clamp(18px, 4.6vw, 23px)/1.2 var(--serif); margin-top: 4px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.hv-s { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.hv-up { color: var(--good-ink); } .hv-dn { color: var(--bad-ink); } .hv-dash { color: var(--muted); }
+.hv-scroll { margin-top: 12px; border-radius: 12px; }
+.hv-tbl { width: 100%; border-collapse: collapse; min-width: 600px; }
+.hv-tbl th, .hv-tbl td { padding: 12px 10px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hv-tbl thead th { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 650; border-bottom: 1px solid var(--hairline); }
+.hv-tbl th:first-child, .hv-tbl td:first-child { text-align: left; }
+.hv-tbl tbody th { font-weight: 400; position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.hv-row { cursor: pointer; transition: background .2s ease; animation: hvin .5s ease both; animation-delay: calc(var(--i) * 60ms); }
+.hv-row td, .hv-row th { border-top: 1px solid var(--hairline); }
+.hv-row:hover, .hv-row:hover th { background: var(--accent-wash); } .hv-row:active, .hv-row:active th { background: color-mix(in srgb, var(--accent-wash) 70%, var(--accent)); }
+.hv-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@keyframes hvin { from { opacity: 0; transform: translateY(6px); } }
+.hv-co { display: flex; gap: 10px; align-items: center; }
+.hv-co b { display: block; line-height: 1.15; } .hv-co span:not(.hv-logo) { display: block; font-size: 12px; color: var(--ink-2); max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.hv-logo { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--serif); color: #e6cf97; background: linear-gradient(160deg, #0a1424, #1a3a52); border: 1px solid #c9a45c; }
+.hv-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-weight: 650; font-size: 13px; background: var(--neutral-bg); }
+.hv-pill.hv-up { background: var(--good-bg); } .hv-pill.hv-dn { background: var(--bad-bg); }
+.hv-val { font-weight: 750; font-family: var(--serif); font-size: 15.5px; }
+.hv-pl small { font-size: 12px; opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .hv-row { animation: none; transition: none; } }
+/* v4 buttons: refined, 8px corners, medium weight, one height, quiet shadows. Gold only for the main action. */
+html body .btn, html body button.btn { border-radius: 8px; height: 40px; padding: 0 18px; font-weight: 550; font-size: 14px; letter-spacing: .005em; border: 1px solid #c4a55c; color: #241c0a; background: linear-gradient(180deg, #e8d29c, #d6b972); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 1px 2px rgba(60,45,15,.14); filter: none; transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .1s ease, color .18s ease; overflow: visible; }
+html body .btn::after { display: none; }
+html body .btn:hover { filter: none; background: linear-gradient(180deg, #eedaa8, #dcc07c); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 6px rgba(60,45,15,.16); }
+html body .btn:active { transform: translateY(.5px); background: #cfae62; box-shadow: inset 0 1px 2px rgba(60,45,15,.25); }
+html body .btn:disabled, html body .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; }
+html body .btn:focus-visible, html body .linkbtn:focus-visible, html body .tab:focus-visible, html body .chip:focus-visible { outline: 2px solid #b8913f; outline-offset: 2px; }
+html body .btn.btn-sm { height: 34px; padding: 0 14px; font-size: 13px; border-radius: 8px; }
+html body .btn.btn-outline { background: #fbf9f3; border-color: #ddd3bb; color: var(--ink); box-shadow: none; }
+html body .btn.btn-outline:hover { background: #f4eedd; border-color: #c9b987; color: var(--ink); box-shadow: none; }
+html body .btn.btn-outline:active { background: #ece4cd; box-shadow: inset 0 1px 2px rgba(60,45,15,.12); }
+html body .btn.btn-bad { background: #fbf9f3; border-color: #e5c9ce; color: #8c2433; box-shadow: none; }
+html body .btn.btn-bad:hover { background: #f6e4e6; } html body .btn.btn-bad:active { background: #efd3d7; }
+html body .linkbtn { font-weight: 550; color: var(--accent-ink); border-radius: 6px; transition: background .18s ease; } html body .linkbtn:hover { background: var(--accent-wash); }
+html body .chip, html body .tab, html body .seg button { border-radius: 8px; font-weight: 550; transition: background .18s ease, border-color .18s ease, color .18s ease; box-shadow: none; }
+html body .chip:hover, html body .tab:hover { background: #f4eedd; }
+html body .tab[aria-selected="true"], html body .chip[aria-pressed="true"], html body .seg button[aria-pressed="true"], html body .seg button.on { background: #f4ecd6; border-color: #c4a55c; color: #6f5418; box-shadow: inset 0 -2px 0 #c4a55c; }
+html body .subnav button { border-radius: 8px; font-weight: 550; box-shadow: none; transition: background .18s ease, border-color .18s ease, color .18s ease; }
+html body .subnav button:hover { background: #f4eedd; color: var(--ink); }
+html body .subnav button[aria-current="page"] { background: #f4ecd6; border-color: #c4a55c; color: #6f5418; box-shadow: inset 0 -2px 0 #c4a55c; }
+html body .subnav button:focus-visible { outline: 2px solid #b8913f; outline-offset: 2px; }
+html body .nav { border-radius: 14px; box-shadow: 0 6px 20px -10px rgba(40,30,10,.25); }
+html body .nav button { border-radius: 8px; font-weight: 550; letter-spacing: .01em; min-height: 44px; transition: color .18s ease, background .18s ease; color: var(--muted); }
+html body .nav button:hover { background: color-mix(in srgb, var(--accent-wash) 70%, transparent); color: var(--ink); }
+html body .nav button svg { stroke-width: 1.6; }
+html body .nav button[aria-current="page"] { background: transparent; box-shadow: none; color: var(--ink); }
+html body .nav button[aria-current="page"] svg { filter: none; color: var(--accent); stroke: var(--accent); }
+html body .nav button[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 18px; height: 2px; margin-left: -9px; border-radius: 1px; background: #c4a55c; }
+html body .ghost { border-radius: 8px; font-weight: 550; box-shadow: none; transition: background .18s ease, border-color .18s ease; } html body .ghost:hover { background: #f4eedd; border-color: #c9b987; }
+html body .spark-range { gap: 0; display: inline-flex; border: 1px solid rgba(236,217,168,.4); border-radius: 8px; overflow: hidden; background: rgba(255,255,255,.04); }
+html body .spark-range button { border: 0; border-radius: 0; background: transparent; color: #f3e9d2; padding: 6px 14px; font-weight: 550; box-shadow: none; transition: background .18s ease; min-height: 32px; }
+html body .spark-range button + button { border-left: 1px solid rgba(236,217,168,.25); }
+html body .spark-range button:hover { background: rgba(236,217,168,.12); }
+html body .spark-range button[aria-pressed="true"] { background: #e2c887; color: #1f1606; box-shadow: inset 0 -2px 0 #b8913f; }
 /* v4 "ledger" look for the company header: navy panel, gold accents, fair-value ladder. Colours only here; data and wording untouched. */
 #page-stock .co { background: linear-gradient(170deg, #08111f, #0f2342 70%, #13304a) !important; border: 1px solid rgba(236,217,168,.28) !important; color: #f3e9d2; border-radius: 6px 24px 6px 24px; padding: 22px 22px 18px; }
 #page-stock .co::before { background: radial-gradient(closest-side, rgba(201,164,92,.22), transparent); }
@@ -8028,6 +8089,52 @@ html h1, html .hero h1, html h2, html .card h2 { font-family: var(--serif); }
           h('div', { class: 'row-actions' }, h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => navigate('shariah') }, 'Shariah ledger')));
       } else glance.append(h('p', { class: 'sub', text: 'Nothing entered yet. Add what you own below and this card shows its total, mix, limits and halal status in plain words.' }));
       parts.splice(1, 0, glance);
+    }
+
+    // holdings overview (UI upgrade): four summary cards and a tappable holdings table. Display only: it reads the same values as the
+    // cards around it and changes no calculation. A figure that cannot be worked out from entered data shows a dash, never an estimate.
+    if (lt.length) {
+      const rowsD = lt.map((x) => {
+        const r = scr.by.get(x.t) || null, p = priceOf(x.t), v = val(x), chg = r && isNum(r.chg) ? r.chg : null;
+        const costed = isNum(x.cost) && x.cost > 0 && isNum(p);
+        return { x, r, p, v, chg, pl: costed ? (p - x.cost) * x.shares : null, plp: costed ? p / x.cost - 1 : null };
+      });
+      const dayRows = rowsD.filter((q) => q.chg !== null && isNum(q.p) && q.chg > -1);
+      const dayBase = dayRows.reduce((sm, q) => sm + q.v / (1 + q.chg), 0);
+      const dayUsd = dayRows.reduce((sm, q) => sm + (q.v - q.v / (1 + q.chg)), 0);
+      const allCost = rowsD.every((q) => q.pl !== null);
+      const plUsd = allCost ? rowsD.reduce((sm, q) => sm + q.pl, 0) : null;
+      const plBase = allCost ? rowsD.reduce((sm, q) => sm + q.x.cost * q.x.shares, 0) : null;
+      const sgn = (n) => (n >= 0 ? '+' : '−');
+      const tone = (n) => (n > 0 ? 'hv-up' : n < 0 ? 'hv-dn' : '');
+      const dash = h('span', { class: 'hv-dash', text: '—' });
+      const card = (k, valEl, sub, cls) => h('div', { class: 'hv-card ' + (cls || '') }, h('div', { class: 'hv-k', text: k }), h('div', { class: 'hv-v' }, valEl), h('div', { class: 'hv-s', text: sub }));
+      const cashV = sumOf('cash');
+      const cards = h('div', { class: 'hv-cards' },
+        card('Total value', money0(total), 'stocks, funds and cash'),
+        dayRows.length ? card('Last day', `${sgn(dayUsd)}${money0(Math.abs(dayUsd))}`, `${sgn(dayUsd)}${pct(Math.abs(dayUsd) / (dayBase || 1), 2)} on your US stocks`, tone(dayUsd)) : card('Last day', dash, 'no price change yet'),
+        allCost ? card('Profit / loss', `${sgn(plUsd)}${money0(Math.abs(plUsd))}`, `${sgn(plUsd)}${pct(Math.abs(plUsd) / (plBase || 1), 1)} on what you paid`, tone(plUsd)) : card('Profit / loss', dash, 'add what you paid for every stock'),
+        card('Cash', cashV > 0 ? money0(cashV) : dash, cashV > 0 ? 'you entered' : 'none entered'));
+      const logo = (t) => h('span', { class: 'hv-logo', 'aria-hidden': 'true', text: t.replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase() });
+      const pill = (c) => (c === null ? dash : h('span', { class: 'hv-pill ' + (Math.abs(c) < 0.0005 ? '' : c > 0 ? 'hv-up' : 'hv-dn'), text: Math.abs(c) < 0.0005 ? '0.0%' : `${sgn(c)}${pct(Math.abs(c), 1)}` }));
+      const body = rowsD.map((q, i) => {
+        const open = () => (q.r ? openStock(q.x.t) : navigate('watchlist'));
+        const nm = q.r && q.r.name ? q.r.name : 'Not on the site\u2019s list';
+        return h('tr', { class: 'hv-row', tabindex: '0', role: 'link', 'aria-label': `${q.x.t}, open the company page`, style: `--i:${i}`, onclick: open, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } },
+          h('th', { scope: 'row' }, h('div', { class: 'hv-co' }, logo(q.x.t), h('div', null, h('b', { text: q.x.t }), h('span', { text: nm })))),
+          h('td', { text: isNum(q.p) ? price(q.p) : '—' }),
+          h('td', null, pill(q.chg)),
+          h('td', { text: isNum(q.x.shares) ? String(q.x.shares) : '—' }),
+          h('td', { class: 'hv-val', text: money0(q.v) }),
+          h('td', null, q.pl === null ? dash : h('span', { class: 'hv-pl ' + tone(q.pl) }, `${sgn(q.pl)}${money0(Math.abs(q.pl))}`, h('small', { text: ` ${sgn(q.plp)}${pct(Math.abs(q.plp), 1)}` }))));
+      });
+      const hold = h('section', { class: 'card hv', 'aria-label': 'Your holdings' }, h('h2', { text: 'Your holdings' }),
+        h('p', { class: 'sub', text: 'Tap a stock to open it. Prices are the latest close or the delayed quote; the day change is the last session. A dash means it cannot be worked out from what you entered.' }),
+        cards,
+        h('div', { class: 'tscroll hv-scroll', tabindex: '0', role: 'region', 'aria-label': 'Holdings table, scrolls sideways on a phone' }, h('table', { class: 'hv-tbl' },
+          h('thead', null, h('tr', null, ['Stock', 'Price', 'Last day', 'Shares', 'Value', 'Since bought'].map((x, i) => h('th', { scope: 'col', class: i ? 'r' : '', text: x })))),
+          h('tbody', null, body))));
+      parts.splice(2, 0, hold);
     }
     // your US stocks: recorded here by hand, from a company's page ("I own it") or on the Watchlist; all three write the
     // same Watchlist entry, so nothing is counted twice
