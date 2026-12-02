@@ -7,8 +7,8 @@
 <title>Stock Checker</title>
 <meta name="description" content="Fundamental analysis and a halal screen for US stocks, explained in plain words.">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16140f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f0e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#070d1a" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Stock Checker">
@@ -1734,6 +1734,45 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
     background: var(--accent) !important; border-color: var(--accent) !important; color: #0a0d12 !important;
   }
 }
+/* v4 site-wide tokens: ivory and navy with gold. One place, every page follows. */
+:root { --bg:#f4f0e8;--surface:#fff;--surface-2:#faf7f0;--surface-3:#efe9da;--ink:#161b26;--ink-2:#434a58;--muted:#5d6471;--line:#e6dfd0;--axis:#d8cfb9;--border:rgba(60,45,15,.13);--hairline:rgba(60,45,15,.11);--hair:rgba(60,45,15,.11);--accent:#8d6c22;--accent-ink:#6f5418;--accent-wash:#f4ecd6;--brand-1:#b8913f;--brand-2:#8d6c22;--brand-glow:rgba(184,145,63,.35);--btn-1:#e2c887;--btn-2:#b8913f;--btn-ink:#1f1606;--btn-alt-ink:#1f1606;--series-1:#1e3a66;--gold:#8d6c22;--gold-soft:rgba(201,164,92,.18);--good:#2a7a56;--good-ink:#1f6046;--good-bg:#e3f1e9;--good-bg-2:#d3e6da;--bad:#a52f3f;--bad-ink:#8c2433;--bad-bg:#f6e4e6;--bad-bg-2:#ecd2d4;--neutral-bg:#efe9da;--nav-bg:rgba(250,247,240,.86);--aurora-1:rgba(201,164,92,.16);--aurora-2:rgba(18,36,67,.09);--aurora-3:rgba(201,164,92,.07);--dots:rgba(60,45,15,.06);--shadow:0 1px 2px rgba(40,30,10,.05),0 14px 34px -18px rgba(40,30,10,.22); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#070d1a;--surface:#0f1c34;--surface-2:#14233f;--surface-3:#1b2c4b;--ink:#f3e9d2;--ink-2:#d2cab6;--muted:#a8a28f;--line:#22345a;--axis:#34476b;--border:rgba(236,217,168,.15);--hairline:rgba(236,217,168,.13);--hair:rgba(236,217,168,.13);--accent:#e2c887;--accent-ink:#ecd9a8;--accent-wash:rgba(201,164,92,.16);--brand-1:#c9a45c;--brand-2:#8d6c22;--brand-glow:rgba(201,164,92,.3);--btn-1:#e2c887;--btn-2:#c9a45c;--btn-ink:#1f1606;--btn-alt-ink:#1f1606;--series-1:#8db0e6;--gold:#e2c887;--gold-soft:rgba(201,164,92,.2);--good:#4cc08e;--good-ink:#7fd9b0;--bad:#f08494;--bad-ink:#f6a9b4;--neutral-bg:#14233f;--nav-bg:rgba(15,28,52,.86);--aurora-1:rgba(201,164,92,.14);--aurora-2:rgba(30,58,102,.25);--aurora-3:rgba(201,164,92,.06);--dots:rgba(236,217,168,.06);--lift:0 1px 0 rgba(236,217,168,.06) inset; } }
+:root[data-theme="dark"] { --bg:#070d1a;--surface:#0f1c34;--surface-2:#14233f;--surface-3:#1b2c4b;--ink:#f3e9d2;--ink-2:#d2cab6;--muted:#a8a28f;--line:#22345a;--axis:#34476b;--border:rgba(236,217,168,.15);--hairline:rgba(236,217,168,.13);--hair:rgba(236,217,168,.13);--accent:#e2c887;--accent-ink:#ecd9a8;--accent-wash:rgba(201,164,92,.16);--brand-1:#c9a45c;--brand-2:#8d6c22;--brand-glow:rgba(201,164,92,.3);--btn-1:#e2c887;--btn-2:#c9a45c;--btn-ink:#1f1606;--btn-alt-ink:#1f1606;--series-1:#8db0e6;--gold:#e2c887;--gold-soft:rgba(201,164,92,.2);--good:#4cc08e;--good-ink:#7fd9b0;--bad:#f08494;--bad-ink:#f6a9b4;--neutral-bg:#14233f;--nav-bg:rgba(15,28,52,.86);--aurora-1:rgba(201,164,92,.14);--aurora-2:rgba(30,58,102,.25);--aurora-3:rgba(201,164,92,.06);--dots:rgba(236,217,168,.06);--lift:0 1px 0 rgba(236,217,168,.06) inset; }
+:root { --serif: Georgia, "Times New Roman", serif; }
+.hero h1 .grad { background-image: linear-gradient(110deg, #1e3a66 0%, #8d6c22 60%, #1e3a66 100%) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero h1 .grad { background-image: linear-gradient(110deg, #ecd9a8, #c9a45c 60%, #ecd9a8) !important; } }
+:root[data-theme="dark"] .hero h1 .grad { background-image: linear-gradient(110deg, #ecd9a8, #c9a45c 60%, #ecd9a8) !important; }
+/* v4 "ledger" look for the company header: navy panel, gold accents, fair-value ladder. Colours only here; data and wording untouched. */
+#page-stock .co { background: linear-gradient(170deg, #08111f, #0f2342 70%, #13304a) !important; border: 1px solid rgba(236,217,168,.28) !important; color: #f3e9d2; border-radius: 6px 24px 6px 24px; padding: 22px 22px 18px; }
+#page-stock .co::before { background: radial-gradient(closest-side, rgba(201,164,92,.22), transparent); }
+#page-stock .co h1 { font-family: Georgia, "Times New Roman", serif; color: #f6ecd2; letter-spacing: .01em; }
+#page-stock .co .meta, #page-stock .co .px .m, #page-stock .co .vh-conf, #page-stock .co .vh-stat { color: #c9c3b0; }
+#page-stock .co .vh-stat b { color: #f3e9d2; }
+#page-stock .co .px .p { font-family: Georgia, "Times New Roman", serif; color: #ecd9a8; font-weight: 700; letter-spacing: -0.01em; }
+#page-stock .co .px .m.up { background: rgba(47,125,91,.28); color: #bfe8d2; } #page-stock .co .px .m.down { background: rgba(155,44,58,.32); color: #f6c9cf; }
+#page-stock .co .tag { background: rgba(255,255,255,.08); color: #f3e9d2; border: 1px solid rgba(236,217,168,.35); }
+#page-stock .co .vh-bars { background: rgba(255,255,255,.06); border-color: rgba(236,217,168,.28); }
+#page-stock .co .vh-bar .bl { color: #bdb7a3; } #page-stock .co .vh-bar .bv { color: #f6ecd2; font-family: Georgia, "Times New Roman", serif; } #page-stock .co .vh-bar .bv span { color: #bdb7a3; }
+#page-stock .co .vh-bar .tr { background: rgba(255,255,255,.14); }
+#page-stock .co .vh-rets, #page-stock .co .vh-rets b { color: #e3dcc6; }
+#page-stock .co .star, #page-stock .co .co-name button { color: #ecd9a8; }
+#page-stock .co .spark-head, #page-stock .co .r52, #page-stock .co .r52 span, #page-stock .co .r52 .lbl { color: #cfc9b6; }
+#page-stock .co .spark-head b { color: #f3e9d2; }
+.lad-box { max-width: 380px; }
+.lad-sum { margin-top: 10px; font-size: 14px; color: #d2cab6; } .lad-sum b { font: 700 26px Georgia, serif; color: #ecd9a8; display: block; }
+@media (min-width: 900px) { .lad { display: grid; grid-template-columns: 380px 1fr; column-gap: 40px; align-items: start; } .lad-t, .lad-box, .lad-note { grid-column: 1; } .lad-sum { grid-column: 2; grid-row: 1 / span 3; margin-top: 30px; font-size: 16px; max-width: 420px; } .lad-sum b { font-size: 44px; } }
+.lad { flex-basis: 100%; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(236,217,168,.25); }
+.lad-t { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #d4b46c; margin-bottom: 8px; }
+.lad-box { position: relative; height: 230px; margin-left: 6px; }
+.lad-box::before { content: ""; position: absolute; left: 62px; top: 0; bottom: 0; width: 2px; background: linear-gradient(#c9a45c, #7a6a45 55%, #4b6a5c); }
+.lad-r { position: absolute; left: 0; right: 0; height: 0; }
+.lad-r i { position: absolute; left: 57px; top: -1px; width: 12px; height: 2px; background: #c9a45c; }
+.lad-r span { position: absolute; left: 84px; top: -9px; font-size: 12.5px; color: #cfc9b6; }
+.lad-r b { position: absolute; right: 0; top: -10px; font: 600 13px Georgia, serif; color: #f3e9d2; }
+.lad-now { position: absolute; left: 44px; width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; background: #ecd9a8; color: #1b1406; display: grid; place-items: center; font-size: 10px; font-weight: 800; box-shadow: 0 0 0 5px rgba(236,217,168,.2); animation: ladslide 1.3s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes ladslide { from { top: 0; } }
+.lad-note { font-size: 12px; color: #b5af9b; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .lad-now { animation: none; } }
 </style>
 </head>
 <body>
@@ -2932,6 +2971,22 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
         h('p', { class: 'fv-sub', text: `${dq ? 'Data quality: ' + dq + '. ' : 'Data quality unknown. '}The checker’s own score, not a proven edge.` })),
       h('div', { class: 'fv-box fv-unk' }, h('h2', { text: 'What the tool does not know' }), h('ul', null, unknown.map((t) => h('li', { text: t })))));
   }
+  // fair-value ladder: bull / fair / buy below / bear on a vertical scale, with a NOW marker at the real price
+  function ladder(d) {
+    const f = d.fairValue, bb = d.pricePlan && d.pricePlan.buyBelow;
+    if (!f || !isNum(f.bear) || !isNum(f.base) || !isNum(f.bull) || !isNum(d.price) || isUnreliable(d)) return h('div', { hidden: true });
+    const pts = [['Bull', f.bull], ['Fair', f.base]].concat(isNum(bb) ? [['Buy below', bb]] : []).concat([['Bear', f.bear]]);
+    const hi = Math.max(f.bull, d.price), lo = Math.min(f.bear, d.price);
+    const span = (hi - lo) || 1, H = 230, pad = 14;
+    const y = (v) => Math.round(pad + (hi - v) / span * (H - 2 * pad));
+    const rows = pts.map(([n, v]) => h('div', { class: 'lad-r', style: `top:${y(v)}px` }, h('i'), h('span', { text: n }), h('b', { text: price(v) })));
+    const now = h('div', { class: 'lad-now', style: `top:${y(d.price)}px`, text: 'NOW' });
+    return h('div', { class: 'lad' }, h('div', { class: 'lad-t', text: 'Fair-value ladder' }),
+      h('div', { class: 'lad-box' }, ...rows, now),
+      h('div', { class: 'lad-note', text: 'An estimate from the filings, not a price target.' }),
+      f.base > 0 ? h('div', { class: 'lad-sum' }, h('b', { text: d.price <= f.base ? `${pct(1 - d.price / f.base, 0)} under` : `${pct(d.price / f.base - 1, 0)} above` }), h('span', { text: ` the tool's base fair value estimate of ${price(f.base)}. The range runs from ${price(f.bear)} (bear) to ${price(f.bull)} (bull).` })) : null);
+  }
+
   function render(d) {
     destroyChart();
     result.replaceChildren();
@@ -2949,6 +3004,7 @@ html[data-theme="dark"] button[aria-pressed="true"], html[data-theme="dark"] .ch
         (tech.rtEl = h('div', { class: 'm rt-line', hidden: true })),
         h('div', { class: 'm', text: isNum(d.marketCap) ? `Market value ${money(d.marketCap)}` : '' }),
         (tech.retEl = h('div', { class: 'm vh-rets', hidden: true }))),
+      ladder(d),
       (tech.heroChips = h('div', { class: 'vh-chips' })),
       (tech.heroBars = h('div', { class: 'vh-bars' })),
       (tech.spark = h('div', { class: 'spark', hidden: true }))));
