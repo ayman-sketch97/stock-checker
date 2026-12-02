@@ -1,0 +1,4 @@
+{"v":2,"date":"2026-12-01","built":"2026-12-02T14:32:50.682Z","prev":"648bef49b42328e1621b4072d15e195f473fa418e0f4179dfc0f26feb141743e","n":3,"baseline":false}
+{"k":"verdict","t":"VSTS","px":15.78,"v":"AVOID_SHARIAH","s":"fail","fair":8.14,"bb":6.92,"tr":13.92,"from":null}
+{"k":"trim_in","t":"VSTS","px":15.78,"v":"AVOID_SHARIAH","s":"fail","fair":8.14,"bb":6.92,"tr":13.92}
+{"k":"verdict","t":"ATEX","px":105.03,"v":"AVOID_SHARIAH","s":"fail","fair":null,"bb":null,"tr":null,"from":null}
