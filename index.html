@@ -7565,8 +7565,8 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     return { state: 'triggered', label: `Triggered on ${fillDate}, still open on paper (${R >= 0 ? '+' : ''}${R.toFixed(2)}R at the ${last[0]} close)`, sessions: after.length, fill, fillDate, R };
   }
   // ---- opportunity.js (end)
-  const LIMIT_DEFAULTS = { buyCap: POLICY_RULES.buyCap, trimAt: POLICY_RULES.trimAt, sectorMax: POLICY_RULES.sectorMax, swingRisk: 0.005 };
-  const LIMIT_RANGE = { buyCap: [0.02, 0.5], trimAt: [0.03, 0.6], sectorMax: [0.1, 1], swingRisk: [0.001, 0.02] };
+  const LIMIT_DEFAULTS = { buyCap: POLICY_RULES.buyCap, trimAt: POLICY_RULES.trimAt, sectorMax: POLICY_RULES.sectorMax, swingRisk: 0.005, drawdown: 0.2 };
+  const LIMIT_RANGE = { buyCap: [0.02, 0.5], trimAt: [0.03, 0.6], sectorMax: [0.1, 1], swingRisk: [0.001, 0.02], drawdown: [0.05, 0.9] };
   // a trim goes back to the buy limit, so the trim line must sit above it; a saved pair that breaks this is ignored
   function limits() {
     const saved = ADV.load().limits || {};
@@ -8257,7 +8257,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     // 2b. your limits: the one risk check (buyCheck) uses them on every page
     {
       const LM = limits();
-      const LIM_TXT = { buyCap: 'No buy may take a stock above this share of the portfolio', trimAt: 'Above this share, trim a stock back to the limit above', sectorMax: 'No new buys in a sector already this share of your stocks', swingRisk: 'Most you can lose on one swing trade, at its stop' };;
+      const LIM_TXT = { buyCap: 'No buy may take a stock above this share of the portfolio', trimAt: 'Above this share, trim a stock back to the limit above', sectorMax: 'No new buys in a sector already this share of your stocks', swingRisk: 'Most you can lose on one swing trade, at its stop', drawdown: 'Warn me when a holding is down this much from what I paid (alert only, nothing is sold)' };;
       const limIn = {};
       const limMsg = h('p', { class: 'note', 'aria-live': 'polite' });
       const limForm = h('form', { class: 'editbox', autocomplete: 'off' },
@@ -12693,6 +12693,11 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     if (rev.length) checks.push(['warn', `Halal status needs checking: ${rev.join(', ')}.`]);
     if (unk.length) checks.push(['warn', `Not screened here: ${unk.join(', ')}. Check halal status on Zoya or Musaffa.`]);
     if (!bad.length && !rev.length && !unk.length) checks.push(['good', 'Every position passes the halal screen today.']);
+    // drawdown alert: an alert only on the user's own limit, measured against the average cost he typed. It never sells or orders.
+    const dd = rows.filter((x) => isNum(x.it.cost) && x.it.cost > 0 && x.r.price <= x.it.cost * (1 - LP.drawdown) + 1e-9)
+      .map((x) => `${x.it.t} (${pct(x.r.price / x.it.cost - 1, 0)})`);
+    if (dd.length) checks.push(['warn', `Down ${pct(LP.drawdown, 0)} or more from what you paid: ${dd.join(', ')}. This is an alert to review your plan for ${dd.length === 1 ? 'it' : 'them'}, not a sell signal. Nothing is sold for you.`]);
+    if (costKnown && cost > 0 && total <= cost * (1 - LP.drawdown) + 1e-9) checks.push(['warn', `Your holdings here are down ${pct(1 - total / cost, 0)} from what you paid in total, past your ${pct(LP.drawdown, 0)} alert level. Alert only.`]);
     if (swingRisk > 0) checks.push(['na', `If every swing stop were hit from today’s prices, you would lose about ${price(swingRisk)} (${pct(swingRisk / total, 1)} of these holdings).`]);
     card.append(h('ul', { class: 'alert-list', style: 'margin-top:12px' }, checks.map(([tone, text]) => h('li', null, toneIcon(tone), h('span', { text })))));
     card.append(h('div', { class: 'tscroll' }, h('table', { class: 'data' },
