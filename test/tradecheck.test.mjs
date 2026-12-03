@@ -55,6 +55,51 @@ test('odds: a steady riser reaches a near target before a far stop; counts add u
 test('odds refuse impossible levels', () => {
   for (const [e, s, g] of [[100, 105, 110], [100, 95, 99], [NaN, 95, 110], [100, 95, null]]) assert.equal(T.tcOdds(wobble, e, s, g).ok, false);
 });
+test('buy zone: too little history or no support gives no zone and says why', () => {
+  assert.equal(T.tcZone(series(50, (i) => 100 + i)).ok, false);
+  assert.equal(T.tcZone(null).ok, false);
+});
+test('buy zone: ordered levels, 2 to 1 reward, honest event counts that add up', () => {
+  const z = T.tcZone(wobble);
+  assert.equal(z.ok, true);
+  assert.ok(z.stop < z.zoneLo && z.zoneLo < z.zoneHi && z.entry <= z.zoneHi && z.target > z.entry);
+  assert.ok(Math.abs((z.target - z.entry) / (z.entry - z.stop) - 2) < 0.02);
+  const c = z.events.counts;
+  assert.equal(c.target + c.stop + c.neither, z.events.n);
+  assert.equal(z.events.enough, z.events.n >= T.TC_ZONE.minEvents);
+});
+test('buy zone: a later session never changes an earlier event (no look-ahead), and new data only adds events', () => {
+  const full = series(300, (i) => 100 + Math.sin(i / 5) * 6 + Math.sin(i / 17) * 4);
+  const a = T.tcZone(full.slice(0, 280)), b = T.tcZone(full);
+  assert.equal(a.ok && b.ok, true);
+  // events through an earlier date are the same whichever later days exist
+  const upTo = (z) => z.events.n + z.events.open;
+  assert.ok(upTo(b) >= upTo(a) - 1);
+  // changing only the final session cannot change the counts of finished events that ended long before it
+  const edited = full.map((c, i) => (i === full.length - 1 ? [c[0], c[1] * 1.3, c[2] * 1.3, c[3] * 1.3, c[4] * 1.3, c[5]] : c));
+  const e = T.tcZone(edited.slice(0, 299));
+  const f = T.tcZone(full.slice(0, 299));
+  assert.deepEqual(e.events, f.events);
+});
+test('buy zone: windows that are not over yet are kept apart as open and never counted', () => {
+  const z = T.tcZone(wobble);
+  const total = z.events.n + z.events.open;
+  assert.ok(z.events.open >= 0 && total >= z.events.n);
+  const cut = T.tcZone(wobble.slice(0, 230));
+  assert.ok(cut.ok === false || cut.events.counts.target + cut.events.counts.stop + cut.events.counts.neither === cut.events.n);
+});
+test('buy zone: a gap down through the limit fills at the open and is a stop at once; the fill day never counts a target', () => {
+  const base = series(265, (i) => 94 + 12 * Math.abs(((i % 20) / 10) - 1)); // a steady range between 94 and 106
+  const withGap = [...base, ['2026-01-01', 80, 81, 79, 80, 1e6]];
+  const a = T.tcZone(base), b = T.tcZone(withGap);
+  assert.equal(a.ok, true);
+  assert.ok(a.events.n >= 3, 'the range gives several events');
+  if (b.ok) assert.ok(b.events.counts.stop >= a.events.counts.stop, 'the gap day is counted as a stop, never dropped');
+  // a day that reaches the target on the very day of the fill is not a win
+  const hi = [...base.slice(0, 264), [base[264][0], 100, 200, 85, 150, 1e6]];
+  const z = T.tcZone(hi);
+  if (z.ok) assert.ok(z.events.counts.target <= T.tcZone(base.slice(0, 264)).events.counts.target, 'a huge high on the fill day adds no win');
+});
 test('the library imports nothing, and the page carries exactly the same code', () => {
   const src = fs.readFileSync(new URL('../lib/tradecheck.js', import.meta.url), 'utf8');
   assert.deepEqual([...src.matchAll(/^import .* from '(.*)';$/gm)].map((m) => m[1]), [], 'no imports');

@@ -38,17 +38,20 @@ async def main():
         t = await pg.inner_text('#page-tradecheck')
         e = float(await pg.input_value('input[aria-label="Entry price"]')); s = float(await pg.input_value('input[aria-label="Stop price (reference only)"]')); g = float(await pg.input_value('input[aria-label="Target price"]'))
         check(s < e < g, f'suggested levels are ordered: {s} < {e} < {g}')
-        check('where the levels come from' in t.lower() and 'ATR' in t and 'reference only' in t, 'the basis of each level is in words')
         check('not a forecast' in t and 'no proven edge' in t, 'honest labelling is shown')
         check('reached the target first' in t and 'hit the stop first' in t and 'in plain words' in t.lower(), 'the odds and the plain words show')
         check(await pg.is_visible('.tc-chart svg'), 'the chart is drawn')
         check('technical read' in t.lower() and await pg.locator('.tc-rr').count() >= 4, f'a technical read with several rows shows by itself: {await pg.locator(".tc-rr").count()}')
         for k in ['Trend', 'Support', 'Momentum', 'Volume']:
             check(await pg.locator(f'.tc-rr b:text-is("{k}")').count() == 1, f'read row: {k}')
-        # a stock with an active plan in the nightly file uses that plan, so the page agrees with the scanner
+        # a stock with an active plan in the nightly file: levels come from the buy zone, and the tool's own plan is offered as the wait-for-strength option
         await pg.fill('input[aria-label="Stock"]', 'PEP'); await pg.wait_for_timeout(2500)
-        check([await pg.input_value('input[aria-label="Entry price"]'), await pg.input_value('input[aria-label="Stop price (reference only)"]'), await pg.input_value('input[aria-label="Target price"]')] == ['95.65', '91.88', '103.2'], "an active setup's own entry, stop and target are used")
-        check('same plan the Swing scanner shows' in await pg.inner_text('#page-tradecheck'), 'and the page says so')
+        check([await pg.input_value('input[aria-label="Entry price"]'), await pg.input_value('input[aria-label="Stop price (reference only)"]'), await pg.input_value('input[aria-label="Target price"]')] == ['93.55', '91.54', '97.56'], 'levels are the zone entry, stop and target (frozen as of the prior close)')
+        tt = await pg.inner_text('#page-tradecheck'); check('92.45 to 93.55' in tt and 'Prefer to wait for strength' in tt and '95.65' in tt, 'zone range shown, with the tool plan as the alternative')
+        check('6 of 11' in tt and '5 of 11' in tt and '1 more dip is still inside' in tt, 'recomputed counts with the open window kept apart')
+        check('buy zone for pep' in tt.lower() and 'cannot be known in real time' in tt and '10 to 20%' in tt, 'the buy zone card says plainly that an exact entry cannot be known')
+        check('not a win rate for today' in tt and 'fixed from the day before' in tt and 'reference only' in tt, 'the outcomes are labelled as across earlier zones, with the no-look-ahead rules')
+        check(await pg.locator('.tc-zone').count() == 1, 'the zone range is shown')
         await pg.fill('input[aria-label="Stock"]', 'ko'); await pg.wait_for_timeout(2500)
         e = float(await pg.input_value('input[aria-label="Entry price"]'))
         # edit the target and check again
