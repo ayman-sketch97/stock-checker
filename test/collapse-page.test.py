@@ -35,7 +35,7 @@ async def main():
             check(await pg.evaluate("[...document.querySelectorAll('#page-%s .cx-btn')].every((b) => document.getElementById(b.getAttribute('aria-controls')))" % pgname), f'{pgname}: every button controls a real body')
             check(not errs, f'{pgname}: no page errors {errs[:2]}')
             await pg.close()
-        for pgname in ['watchlist', 'stock', 'scanner', 'record', 'strategies', 'shariah', 'thesis', 'pfledger', 'builder', 'ask', 'alerts', 'terminal', 'shortlist', 'tradecheck']:
+        for pgname in ['watchlist', 'stock', 'scanner', 'record', 'strategies', 'shariah', 'thesis', 'pfledger', 'builder', 'ask', 'alerts', 'terminal', 'shortlist']:
             pg, errs = await page_with(ctx, base, fresh, storage={}, path='&p=' + pgname, cx_closed=True)
             await pg.wait_for_timeout(2000)
             n = await pg.evaluate("document.querySelectorAll('#page-%s .cx-btn').length" % pgname)

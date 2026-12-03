@@ -1823,6 +1823,10 @@ html h1, html .hero h1, html h2, html .card h2 { font-family: var(--serif); }
 .tc-card .btn { height: 40px; align-self: flex-start; }
 .tc-h { margin: 18px 0 8px; font: 700 11px/1.2 inherit; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .tc-who { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 17px; }
+.tc-read { display: grid; gap: 0; }
+.tc-rr { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px; color: var(--ink-2); }
+.tc-rr b { font-size: 13px; }
+.tc-bull { color: var(--ok-ink, #1f6b45); } .tc-bear { color: var(--bad-ink, #9b2335); } .tc-neutral { color: var(--warn-ink, #8a6a1c); }
 .tc-basis { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
 .tc-odds { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; }
 .tc-odds i { display: block; min-width: 2px; }
@@ -10970,7 +10974,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   // Every card on the listed pages opens and closes from its title (a button with aria-expanded). Closed is the default; the title, the
   // source tag and the first line of text stay visible, and a closed card with problems in it shows a count on its title. Open or closed is
   // remembered on this device. This only hides and shows what the page already built: it never changes or removes content.
-  const CX_PAGES = ['dashboard', 'advisor', 'journal', 'watchlist', 'stock', 'scanner', 'record', 'strategies', 'shariah', 'thesis', 'pfledger', 'builder', 'ask', 'alerts', 'terminal', 'shortlist', 'tradecheck'];
+  const CX_PAGES = ['dashboard', 'advisor', 'journal', 'watchlist', 'stock', 'scanner', 'record', 'strategies', 'shariah', 'thesis', 'pfledger', 'builder', 'ask', 'alerts', 'terminal', 'shortlist'];
   const CX = {
     get() { const m = store.get('cx', {}); return m && typeof m === 'object' ? m : {}; },
     set(k, v) { const m = CX.get(); m[k] = v ? 1 : 0; store.set('cx', m); },
@@ -12023,33 +12027,85 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   // ------------------------------------------------------------------ Trade check (lib/tradecheck.js)
   async function renderTradeCheck() {
     const el = $('#page-tradecheck');
-    const head = pageHead('Trade check', 'Type a stock. The tool suggests an entry, a reference stop and a target from that stock\u2019s own price history, then shows how often its past price paths reached the target before the stop.');
+    const head = pageHead('Trade check', 'Type a stock. The tool reads the chart in plain words, fills in an entry, a reference stop and a target, then shows how often that stock\u2019s past price paths reached the target before the stop.');
     const out = h('div', { 'aria-live': 'polite' });
     const tIn = h('input', { type: 'text', 'aria-label': 'Stock', placeholder: 'e.g. KO', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', maxlength: '10' });
     const mk = (label, aria) => h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', 'aria-label': aria });
     const eIn = mk('Entry', 'Entry price'), sIn = mk('Stop', 'Stop price (reference only)'), gIn = mk('Target', 'Target price');
     const lab = (t, inp, extra) => h('label', { class: 'tc-f' }, h('span', null, t, extra ? h('em', { text: ' ' + extra }) : null), inp);
-    let candles = null, cur = '', suggestion = null;
+    let candles = null, cur = '', suggestion = null, techFile = null, seq = 0;
     const loadTech = async (t) => {
       if (!HAS_SITE) return null;
       const T = await getJson('data/tech/' + encodeURIComponent(t) + '.json');
-      return T && T.ok && T.chart && Array.isArray(T.chart.candles) ? T.chart.candles : null;
+      if (T && T.ok && T.chart && Array.isArray(T.chart.candles)) { techFile = T; return T.chart.candles; }
+      techFile = null;
+      return null;
     };
+    const fin = (x) => typeof x === 'number' && Number.isFinite(x);
+    // The plain technical read: every row comes from numbers the nightly chart file already holds; a row with no number is left out.
+    function techRead(T) {
+      const I = T.indicators || {}, L = T.levels || {}, px = T.close;
+      const rows = [];
+      if (fin(px) && fin(I.sma200) && fin(I.sma50)) {
+        const a200 = px > I.sma200, a50 = px > I.sma50;
+        rows.push(['Trend', a200 && a50 ? 'bull' : !a200 && !a50 ? 'bear' : 'neutral',
+          `${a200 ? 'Above' : 'Below'} the 200-day average (${tcMoney(I.sma200)}) and ${a50 ? 'above' : 'below'} the 50-day (${tcMoney(I.sma50)}${fin(I.slope50) ? I.slope50 > 0 ? ', rising' : ', falling' : ''}). ${a200 && a50 ? 'Long and medium-term trend are up.' : !a200 && !a50 ? 'Long and medium-term trend are down.' : 'The trends disagree, so the picture is mixed.'}`]);
+      }
+      if (fin(px) && fin(I.ema21)) {
+        const above = px >= I.ema21;
+        rows.push(['Short term', above ? 'bull' : 'neutral', above ? `Above the 21-day average (${tcMoney(I.ema21)}): short-term buyers are in control.` : `Below the 21-day average (${tcMoney(I.ema21)}): a short-term dip${T.trend === 'up' ? ', a pullback inside the uptrend' : ''}.`]);
+      }
+      const sup = (L.supports || []).filter((x) => fin(x.price) && x.price < px).slice(0, 2);
+      if (sup.length) rows.push(['Support', 'neutral', sup.map((x) => `${tcMoney(x.price)} (${x.touches} touch${x.touches === 1 ? '' : 'es'})`).join(', then ') + '. Price has turned up from these levels before.']);
+      const res = (L.resistances || []).filter((x) => fin(x.price) && x.price > px).slice(0, 2);
+      if (res.length) rows.push(['Resistance', 'neutral', res.map((x) => `${tcMoney(x.price)} (${x.touches} touch${x.touches === 1 ? '' : 'es'})`).join(', then ') + '. Price has stalled at these levels before.']);
+      else if (fin(L.high52) && px >= L.high52 * 0.995) rows.push(['Resistance', 'neutral', `At its 52-week high (${tcMoney(L.high52)}): there is no earlier peak overhead.`]);
+      if (fin(I.rsi)) {
+        const m = fin(I.macd) && fin(I.macdSignal) ? (I.macd > I.macdSignal ? ' MACD is above its signal line: momentum is improving.' : ' MACD is below its signal line: momentum is still cooling.') : '';
+        rows.push(['Momentum', I.rsi >= 70 ? 'bear' : I.rsi <= 30 ? 'neutral' : 'neutral', `RSI ${Math.round(I.rsi)}, ${I.rsi >= 70 ? 'stretched (overbought)' : I.rsi <= 30 ? 'washed out (oversold)' : I.rsi >= 55 ? 'firm' : I.rsi <= 45 ? 'soft' : 'neutral'}.${m}`]);
+      }
+      if (fin(I.relVolume)) {
+        const ud = fin(I.upDownVolume) ? (I.upDownVolume >= 1 ? ' More volume on up days than down days: buyers are active.' : ' More volume on down days than up days: buyers are not back yet.') : '';
+        rows.push(['Volume', fin(I.upDownVolume) && I.upDownVolume >= 1 ? 'bull' : 'neutral', `${I.relVolume.toFixed(2)}x its usual volume.${ud}`]);
+      }
+      return rows;
+    }
+    // Prefer the tool's own plan for this stock when it has an active setup, so this page agrees with the rest of the site.
+    function ownPlan(T) {
+      const S = T && T.setup;
+      if (!S || S.status !== 'active' || ![S.entry, S.stop, S.target1].every(fin) || !(S.stop < S.entry && S.entry < S.target1)) return null;
+      return { ok: true, own: true, entry: S.entry, stop: S.stop, target: S.target1, atr: T.indicators && T.indicators.atr, atrPct: T.indicators && T.indicators.atrPct, trend: T.trendLabel ? T.trendLabel.toLowerCase() : null,
+        entryBasis: 'The tool\u2019s own plan for this stock tonight: a buy only if the price rises above this level, which shows buyers stepping back in.',
+        stopBasis: 'Placed below the recent support zone, so a drop through it means the idea failed.',
+        targetBasis: `The first profit target of the tool\u2019s plan (${fin(S.rr1) ? S.rr1 + ' to 1 reward for the risk' : 'set from the same risk'}).`,
+        caveat: 'These come from the nightly chart analysis, the same plan the Swing scanner shows. They are reference levels, not a forecast, and no order is placed.' };
+    }
     const pct = (x) => Math.round(x * 100) + '%';
     const say = (node) => out.replaceChildren(node);
     const fail = (t) => say(h('p', { class: 'hint stale', role: 'alert', text: t }));
     async function suggest() {
       const t = tIn.value.trim().toUpperCase();
       if (!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t)) { fail('Type a stock symbol, for example KO.'); return; }
+      const my = ++seq;
       say(loadingBox('Reading the price history\u2026'));
-      candles = await loadTech(t);
-      if (!candles) { fail(`There is no price history on the site for ${t} yet, so no levels are suggested. Nothing was made up.`); return; }
+      const cs = await loadTech(t);
+      if (my !== seq) return;
+      candles = cs;
+      if (!candles) { cur = ''; fail(`There is no price history on the site for ${t} yet, so no read and no levels. Nothing was made up.`); return; }
       cur = t;
-      suggestion = tcSuggest(candles);
+      const own = ownPlan(techFile);
+      suggestion = own || tcSuggest(candles);
       if (!suggestion.ok) { fail(suggestion.why); return; }
       eIn.value = suggestion.entry; sIn.value = suggestion.stop; gIn.value = suggestion.target;
       show(true);
     }
+    let auto = null;
+    const onType = () => {
+      clearTimeout(auto);
+      const t = tIn.value.trim().toUpperCase();
+      if (!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t) || t === cur) return;
+      auto = setTimeout(suggest, 700);
+    };
     async function check() { if (!candles || !cur) { await suggest(); return; } show(false); }
     function chart(cs, entry, stop, target) {
       const view = cs.slice(-150);
@@ -12075,6 +12131,12 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       const halal = r && r.shariah === 'fail' ? shariahTag('fail') : null;
       const nodes = [];
       nodes.push(h('div', { class: 'tc-who' }, h('b', { text: cur }), r && r.name ? h('span', { class: 'note', style: 'margin:0', text: r.name }) : null, halal ? h('span', { class: 'tags' }, halal) : null, halal ? h('span', { class: 'note', style: 'margin:0', text: 'A flag only: it does not stop this check.' }) : null));
+      const read = fresh && techFile ? techRead(techFile) : [];
+      if (read.length) {
+        nodes.push(h('h3', { class: 'tc-h', text: `Technical read${techFile.trendLabel ? ': ' + techFile.trendLabel.toLowerCase() : ''}` }),
+          h('div', { class: 'tc-read' }, read.map(([k, tone, txt]) => h('div', { class: 'tc-rr' }, h('b', { class: 'tc-' + tone, text: k }), h('span', { text: txt })))),
+          h('p', { class: 'note', text: `From the nightly chart analysis (close ${techFile.asOf ? niceDates(String(techFile.asOf).slice(0, 10)) : 'latest'}). A description of the chart, not a forecast.` }));
+      }
       if (fresh && suggestion && suggestion.ok) {
         nodes.push(h('h3', { class: 'tc-h', text: 'Where the levels come from' }),
           h('ul', { class: 'tc-basis' },
@@ -12102,12 +12164,13 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     const screenRow = (t) => (screenData && screenData.by ? screenData.by.get(t) : null);
     let screenData = null;
     loadScreen().then((s2) => { screenData = s2; }).catch(() => {});
-    tIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') suggest(); });
+    tIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(auto); suggest(); } });
+    tIn.addEventListener('input', onType);
     const card = h('section', { class: 'card tc-card', 'aria-label': 'Trade check' },
-      h('div', { class: 'tc-row1' }, lab('Stock', tIn), h('button', { class: 'btn', type: 'button', onclick: suggest }, 'Suggest levels')),
+      h('div', { class: 'tc-row1' }, lab('Stock', tIn)),
       h('div', { class: 'tc-form' }, lab('Entry', eIn), lab('Stop', sIn, '(reference only)'), lab('Target', gIn)),
-      h('button', { class: 'btn btn-outline', type: 'button', onclick: check }, 'Check this trade'),
-      h('p', { class: 'note', text: 'You only need to type the stock. The suggested numbers can be edited, then press Check this trade.' }), out);
+      h('button', { class: 'btn btn-outline', type: 'button', onclick: check }, 'Re-check with my levels'),
+      h('p', { class: 'note', text: 'You only need to type the stock. The read and the three levels appear on their own. Edit a level, then press Re-check with my levels.' }), out);
     el.replaceChildren(head, card);
     const q = new URLSearchParams(location.search).get('t');
     if (q && /^[A-Za-z][A-Za-z0-9.\-]{0,9}$/.test(q)) { tIn.value = q.toUpperCase(); suggest(); }
