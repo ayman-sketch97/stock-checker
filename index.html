@@ -8287,9 +8287,9 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
         ADV.save(a2);
         rerender();
       });
-      const changed = Object.keys(LIMIT_DEFAULTS).some((k) => LM[k] !== LIMIT_DEFAULTS[k]);
+      const changed = Object.keys(LIMIT_DEFAULTS).filter((k) => k !== 'drawdown').some((k) => LM[k] !== LIMIT_DEFAULTS[k]);
       parts.push(h('section', { class: 'card', 'aria-label': 'Your limits' }, h('h2', { text: 'Your limits' }),
-        h('p', { class: 'sub', text: `Every buy the site suggests, on every page, must pass these, and a stock whose halal status is not a clear pass is never suggested. ${changed ? 'You changed them from the limits approved on 3 November 2026.' : 'These are the limits you approved on 3 November 2026.'}` }),
+        h('p', { class: 'sub', text: `Every buy the site suggests, on every page, must pass these, and a stock whose halal status is not a clear pass is never suggested. ${changed ? 'You changed them from the limits approved on 3 November 2026.' : 'The first four are the limits you approved on 3 November 2026.'} The drawdown alert (20% to start) was added on 3 December 2026 and is an alert only: it never blocks or sells anything.` }),
         h('p', { class: 'note', text: `Exactly: weights are shares of everything you own (stocks, funds, sukuk and cash), sectors are shares of your long-term stocks. A buy is capped at what keeps the stock at or under ${pct(LM.buyCap, 0)} after it, counting the money you are investing: a stock at ${pct(LM.buyCap - 0.001, 1)} has room for only 0.1% of the portfolio, and at ${pct(LM.buyCap, 0)} none. A stock above ${pct(LM.trimAt, 0)} (not at it) is trimmed back to ${pct(LM.buyCap, 0)}, whether you hold 3 stocks or 30; between ${pct(LM.buyCap, 0)} and ${pct(LM.trimAt, 0)} it is held but gets no new money. Buys and sales under ${money0(POLICY_RULES.minOrder)} are not worth an order and are skipped.` }),
         limForm));
     }
