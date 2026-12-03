@@ -35,6 +35,16 @@ async def main():
             check(await pg.evaluate("[...document.querySelectorAll('#page-%s .cx-btn')].every((b) => document.getElementById(b.getAttribute('aria-controls')))" % pgname), f'{pgname}: every button controls a real body')
             check(not errs, f'{pgname}: no page errors {errs[:2]}')
             await pg.close()
+        for pgname in ['watchlist', 'stock', 'scanner', 'record', 'strategies', 'shariah', 'thesis', 'pfledger', 'builder', 'ask', 'alerts', 'terminal', 'shortlist', 'tradecheck']:
+            pg, errs = await page_with(ctx, base, fresh, storage={}, path='&p=' + pgname, cx_closed=True)
+            await pg.wait_for_timeout(2000)
+            n = await pg.evaluate("document.querySelectorAll('#page-%s .cx-btn').length" % pgname)
+            opened = await pg.evaluate("[...document.querySelectorAll('#page-%s .cx-btn')].filter((b) => b.getAttribute('aria-expanded') === 'true').length" % pgname)
+            hid = await pg.evaluate("[...document.querySelectorAll('#page-%s .cx-card')].every((c) => c.querySelector('.cx-body').hidden)" % pgname)
+            check(opened == 0 and hid, f'{pgname}: {n} sections, all closed by default')
+            check(not errs, f'{pgname}: no page errors {errs[:2]}')
+            print('   ', pgname, 'sections:', n)
+            await pg.close()
         pg, errs = await page_with(ctx, base, fresh, storage={}, path='&p=dashboard', cx_closed=True)
         await pg.wait_for_timeout(3000)
         first = pg.locator('#page-dashboard .cx-btn').first

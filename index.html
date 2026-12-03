@@ -10970,7 +10970,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   // Every card on the listed pages opens and closes from its title (a button with aria-expanded). Closed is the default; the title, the
   // source tag and the first line of text stay visible, and a closed card with problems in it shows a count on its title. Open or closed is
   // remembered on this device. This only hides and shows what the page already built: it never changes or removes content.
-  const CX_PAGES = ['dashboard', 'advisor', 'journal'];
+  const CX_PAGES = ['dashboard', 'advisor', 'journal', 'watchlist', 'stock', 'scanner', 'record', 'strategies', 'shariah', 'thesis', 'pfledger', 'builder', 'ask', 'alerts', 'terminal', 'shortlist', 'tradecheck'];
   const CX = {
     get() { const m = store.get('cx', {}); return m && typeof m === 'object' ? m : {}; },
     set(k, v) { const m = CX.get(); m[k] = v ? 1 : 0; store.set('cx', m); },
