@@ -32,6 +32,11 @@ def screen_edit(**edits):
             if r[f.index('ticker')] == t:
                 for k, v in kw.items():
                     r[f.index(k)] = v
+    # test-only figures: a Buy is only shown at or below its buy price (4 Dec), so every Buy row gets a buy price above its price
+    for r in s['rows']:
+        if r[f.index('verdict')] in ('BUY_STRONG', 'BUY', 'CONTRARIAN'):
+            r[f.index('buyBelow')] = r[f.index('price')] * 1.2
+            r[f.index('fair')] = r[f.index('price')] * 1.3
     return s
 
 

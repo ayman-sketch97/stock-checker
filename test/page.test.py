@@ -651,6 +651,7 @@ async def main():
                 if row[0] == 'KO':
                     row[vi] = 'BUY'
                     row[screen['fields'].index('trimAbove')] = 120
+                    row[screen['fields'].index('buyBelow')] = row[screen['fields'].index('price')]  # a Buy is only shown at or below its buy price (4 Dec)
         pg, errs = await page_with(ctx, base, fresh)
         await to_dash(pg)
         brief = await pg.inner_text('section[aria-label="Your daily brief"]')

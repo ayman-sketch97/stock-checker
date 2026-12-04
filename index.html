@@ -2315,7 +2315,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
           : notCovered();
       }
       if (!r.ok) return { ok: false, kind: 'server', retry: true, error: 'The site answered with an error, so this company could not be loaded right now. Try again in a few minutes.' };
-      try { return unblockHalal(await r.json()); } catch { return { ok: false, kind: 'damaged', retry: true, error: 'This company’s file arrived but could not be read: it looks damaged or incomplete. Try again; if it stays like this, the nightly update needs looking at.' }; }
+      try { return gateCompany(unblockHalal(await r.json())); } catch { return { ok: false, kind: 'damaged', retry: true, error: 'This company’s file arrived but could not be read: it looks damaged or incomplete. Try again; if it stays like this, the nightly update needs looking at.' }; }
     }
     if (!/^[A-Z0-9.\-]{1,12}$/.test(t)) return { ok: false, error: 'Please enter a ticker symbol, for example AAPL.' };
     const cmd = `test -s ${REMOTE.file} && node ${REMOTE.file} analyze ${t} || echo __MISSING__`;
@@ -2568,7 +2568,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   const VERDICT_SHORT = {
     BUY_STRONG: 'Strong buy candidate', BUY: 'Buy candidate', CONTRARIAN: 'Possible bargain', WATCH: 'Watchlist',
     LOOK: 'Worth a closer look', PASS: 'Pass', AVOID_WEAK: 'Avoid', AVOID_SHARIAH: 'Avoid: not halal',
-    SPECULATIVE: 'Speculative', NODATA: 'Too little data', FINANCIAL: 'Financial company', UNRELIABLE: 'No verdict (data)',
+    SPECULATIVE: 'Speculative', NODATA: 'Too little data', FINANCIAL: 'Financial company', UNRELIABLE: 'No verdict (data)', NOMODEL: 'No verdict (model)',
   };
   // data quality: how far the numbers behind the verdict can be trusted (red withholds the verdict)
   const DQ = { high: ['good', 'High confidence in the data'], limited: ['ok', 'Some data limitations'], insufficient: ['bad', 'Insufficient data: do not use the verdict'] };
@@ -2608,7 +2608,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     const rules = [];
     const money = (x) => '$' + x.toFixed(2);
     if (label === 'No verdict') {
-      rules.push({ state: 'warn', text: v.code === 'FINANCIAL' ? 'Banks, insurers and similar companies are not rated: the cash-flow valuation does not fit them.' : v.code === 'NODATA' ? 'Fewer than 3 years of reported history, so the rules cannot judge it.' : 'The financial data did not pass the tool\u2019s own checks, so the rules reach no conclusion.' });
+      rules.push({ state: 'warn', text: v.code === 'NOMODEL' ? 'The fair-value estimate is under a quarter or over two and a half times the price. That is too far apart for the model to be reliable, so there is no Buy or Avoid.' : v.code === 'FINANCIAL' ? 'Banks, insurers and similar companies are not rated: the cash-flow valuation does not fit them.' : v.code === 'NODATA' ? 'Fewer than 3 years of reported history, so the rules cannot judge it.' : 'The financial data did not pass the tool\u2019s own checks, so the rules reach no conclusion.' });
       return { label, rules, note: 'Rules-based, not a prediction.' };
     }
     const q = v.quality, hl = v.health;
@@ -2617,7 +2617,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     if (v.code === 'SPECULATIVE') rules.push({ state: 'bad', text: 'The company is losing money, so no fair value is worked out. That is Avoid.' });
     else if (n(v.fair) && n(v.price)) {
       const gap = v.price <= v.fair ? 1 - v.price / v.fair : v.price / v.fair - 1;
-      rules.push({ state: v.price <= v.fair ? 'good' : 'ok', text: `Price ${money(v.price)} is ${Math.round(gap * 100)}% ${v.price <= v.fair ? 'below' : 'above'} the fair value estimate ${money(v.fair)}. Buy needs quality 70 or more and a price at or below fair value.` + (n(v.buyBelow) ? ` Your margin-of-safety buy price is ${money(v.buyBelow)}.` : '') });
+      rules.push({ state: v.price <= v.fair ? 'good' : 'ok', text: `Price ${money(v.price)} is ${Math.round(gap * 100)}% ${v.price <= v.fair ? 'below' : 'above'} the fair value estimate ${money(v.fair)}. Buy needs quality 70 or more and a price at or below the buy price.` + (n(v.buyBelow) ? ` The buy price (fair value less a margin of safety) is ${money(v.buyBelow)}.` : '') });
     } else rules.push({ state: 'ok', text: 'No reliable fair value estimate, so price cannot support a Buy.' });
     if (v.derived) rules.push({ state: 'ok', text: 'This company is not halal by the tool\u2019s screen. The verdict is worked out from the same rules with the halal step left out (it can differ slightly when warning signs of a slowdown apply). The halal status is shown separately.' });
     return { label, rules, note: 'Rules-based, not a prediction.' };
@@ -2636,6 +2636,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   function assessmentOf(code, unrel, dqLevel, valuation, quality) {
     let kind, title, text;
     if (unrel || code === 'UNRELIABLE') { kind = 'none'; title = 'No investment conclusion'; text = 'The financial data did not pass the tool’s own checks, so it reaches no conclusion. The available analysis is shown below for research only.'; }
+    else if (code === 'NOMODEL') { kind = 'none'; title = 'No investment conclusion'; text = 'The tool’s fair-value estimate is too far from the price for the model to be reliable here, so it gives no Buy or Avoid. The analysis below is for research only.'; }
     else if (code === 'NODATA') { kind = 'none'; title = 'No investment conclusion'; text = 'There is too little reported history to judge this company. What exists is shown below for research only.'; }
     else if (code === 'FINANCIAL') { kind = 'none'; title = 'No investment conclusion'; text = 'This is a financial company, and the tool’s cash-flow valuation does not fit it. The analysis is shown for research only.'; }
     else if (code === 'BUY_STRONG' || code === 'BUY') { kind = 'positive'; title = 'Positive investment assessment'; text = 'The evidence points to a sound business priced below its estimated value.'; }
@@ -3138,12 +3139,18 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     if (!f || !isNum(f.bear) || !isNum(f.base) || !isNum(f.bull) || !isNum(d.price) || isUnreliable(d)) return h('div', { hidden: true });
     const pts = [['Bull', f.bull], ['Fair', f.base]].concat(isNum(bb) ? [['Buy below', bb]] : []).concat([['Bear', f.bear]]);
     const hi = Math.max(f.bull, d.price), lo = Math.min(f.bear, d.price);
-    const span = (hi - lo) || 1, H = 230, pad = 14;
-    const y = (v) => Math.round(pad + (hi - v) / span * (H - 2 * pad));
-    const rows = pts.map(([n, v]) => h('div', { class: 'lad-r', style: `top:${y(v)}px` }, h('i'), h('span', { text: n }), h('b', { text: price(v) })));
+    const span = (hi - lo) || 1, H0 = 230, pad = 14;
+    const y = (v) => Math.round(pad + (hi - v) / span * (H0 - 2 * pad));
+    // labels closer than 22px are pushed apart (top to bottom) so none sits on another; each tick stays at its true level
+    const LAB = 22;
+    const order = pts.map(([n, v]) => ({ n, v, y: y(v), ly: y(v) })).sort((a, b) => a.y - b.y || b.v - a.v);
+    for (let i = 1; i < order.length; i++) if (order[i].ly < order[i - 1].ly + LAB) order[i].ly = order[i - 1].ly + LAB;
+    const H = Math.max(H0, order[order.length - 1].ly + pad);
+    const rows = order.map((o) => h('div', { class: 'lad-r', style: `top:${o.ly}px` }, h('span', { text: o.n }), h('b', { text: price(o.v) })));
+    const ticks = order.map((o) => h('div', { class: 'lad-r lad-tk', style: `top:${o.y}px` }, h('i')));
     const now = h('div', { class: 'lad-now', style: `top:${y(d.price)}px`, text: 'NOW' });
     return h('div', { class: 'lad' }, h('div', { class: 'lad-t', text: 'Fair-value ladder' }),
-      h('div', { class: 'lad-box' }, ...rows, now),
+      h('div', { class: 'lad-box', style: `height:${H}px` }, ...ticks, ...rows, now),
       h('div', { class: 'lad-note', text: 'An estimate from the filings, not a price target.' }),
       f.base > 0 ? h('div', { class: 'lad-sum' }, h('b', { text: d.price <= f.base ? `${pct(1 - d.price / f.base, 0)} under` : `${pct(d.price / f.base - 1, 0)} above` }), h('span', { text: ` the tool's base fair value estimate of ${price(f.base)}. The range runs from ${price(f.bear)} (bear) to ${price(f.bull)} (bull).` })) : null);
   }
@@ -3540,9 +3547,17 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       if (isNum(f.buyBelow)) marks.push([f.buyBelow, 'Buy below']);
       if (isNum(px) && px > 0) marks.push([px, 'Price']);
       marks.sort((a, b) => a[0] - b[0]);
-      const clampX = (v) => Math.min(Math.max(((v - lo) / (hi - lo)) * 100, 8), 92);
-      const lbs = h('div', { class: 'fvf-lbs' }, marks.map(([v, t], i) =>
-        h('div', { class: 'fvf-lb', style: `left:${clampX(v).toFixed(2)}%;top:${(i % 2) * 31}px` }, t, h('b', { text: price(v) }))));
+      // each label goes on the first row where it does not touch the labels already there (about 17% of the width per label), so none stack
+      const clampX = (v) => Math.min(Math.max(((v - lo) / (hi - lo)) * 100, 9), 91);
+      const rowsEnd = [];
+      const place = marks.map(([v, t]) => {
+        const x = clampX(v); let r = 0;
+        while (rowsEnd[r] !== undefined && x - rowsEnd[r] < 17) r++;
+        rowsEnd[r] = x; return { v, t, x, r };
+      });
+      const nRows = Math.max(2, rowsEnd.length);
+      const lbs = h('div', { class: 'fvf-lbs', style: `height:${nRows * 31 + 2}px` }, place.map((o) =>
+        h('div', { class: 'fvf-lb', style: `left:${o.x.toFixed(2)}%;top:${o.r * 31}px` }, o.t, h('b', { text: price(o.v) }))));
       const ariaTxt = `The price ${isNum(px) && px > 0 ? price(px) : 'unknown'} against the tool’s own estimate range: bear ${price(f.bear)}, estimate ${price(f.base)}, bull ${price(f.bull)}${isNum(f.buyBelow) ? `, buy below ${price(f.buyBelow)}` : ''}.`;
       card.append(h('div', { class: 'fvf', role: 'img', 'aria-label': ariaTxt }, track, lbs));
     }
@@ -3828,6 +3843,11 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     const card = h('section', { class: 'card', 'aria-label': 'Long-term entry and exit' },
       h('h2', { text: 'Long-term plan: when to buy, when to sell' }),
       h('p', { class: 'sub', text: 'Price levels from the fair-value estimate, for owning the business for years.' }));
+    if (code === 'NOMODEL') {
+      card.append(h('div', { class: 'callout', text: 'No price levels: the fair-value estimate is too far from the price for the model to be reliable here, so it sets no buy or sell price. Judge the business itself.' }));
+      if (d.sellIf && d.sellIf.length) card.append(sellIfList(d));
+      return card;
+    }
     if (code === 'UNRELIABLE') {
       card.append(h('div', { class: 'callout', text: 'No price levels: the data for this company is not reliable enough to set a buy or sell price (see Data quality in the verdict). Check the latest annual report yourself first.' }));
       if (d.sellIf && d.sellIf.length) card.append(sellIfList(d));
@@ -4810,7 +4830,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   const HAS_SITE = MODE === 'static';
   const TRADED = ['pullback', 'breakout', 'reversal', 'range'];
   const GOOD_VERDICTS = new Set(['BUY_STRONG', 'BUY', 'CONTRARIAN', 'WATCH']);
-  const VERDICT_TONE = { BUY_STRONG: 'good', BUY: 'good', CONTRARIAN: 'warn', WATCH: 'accent', LOOK: 'neutral', PASS: 'neutral', AVOID_WEAK: 'bad', AVOID_SHARIAH: 'bad', SPECULATIVE: 'bad', NODATA: 'neutral', FINANCIAL: 'neutral', UNRELIABLE: 'neutral' };
+  const VERDICT_TONE = { BUY_STRONG: 'good', BUY: 'good', CONTRARIAN: 'warn', WATCH: 'accent', LOOK: 'neutral', PASS: 'neutral', AVOID_WEAK: 'bad', AVOID_SHARIAH: 'bad', SPECULATIVE: 'bad', NODATA: 'neutral', FINANCIAL: 'neutral', UNRELIABLE: 'neutral', NOMODEL: 'neutral' };
   const SHARIAH_TAG = { pass: ['Likely halal', 'good'], review: ['Halal: check', 'warn'], fail: ['Not halal', 'bad'] };
   const SH_WORD = { pass: 'passes', review: 'needs checking', fail: 'fails' };
   const jsonCache = new Map();
@@ -4874,6 +4894,45 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       h('p', { class: 'sub', text: [lead, LOAD_WHY[kind], tail].filter(Boolean).join(' ') }),
       seen ? h('p', { class: 'note', text: `The last data this device saw was the close of ${niceDates(seen)}.` }) : null,
       h('div', { class: 'ai' }, h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: retryLoad }, 'Try again')));
+  }
+  // VERDICT GATE (display only): a Buy needs the price at or below the buy price, and a fair value far from the price is not trusted.
+  // The nightly engine and the permanent records keep their own verdict; this only changes what the pages show.
+  // A swing signal is listed only when its stop is within 10% of the entry (a wider stop breaks the 10% position and risk limits). No stop figure, no listing.
+  const SWING_MAX_STOP = 0.1;
+  const stopOk = (r) => typeof r.riskPct === 'number' && Number.isFinite(r.riskPct) && r.riskPct <= SWING_MAX_STOP + 1e-9;
+  const GATE_BUY = new Set(['BUY_STRONG', 'BUY', 'CONTRARIAN']);
+  const GATE_MODEL = new Set(['BUY_STRONG', 'BUY', 'CONTRARIAN', 'WATCH', 'LOOK', 'PASS']);
+  const GATE_RATIO = Object.freeze({ low: 0.25, high: 2.5 });
+  function gateVerdict(code, px, fair, buyBelow, shariah) {
+    const n = (x) => typeof x === 'number' && Number.isFinite(x);
+    if (!n(px) || !(px > 0)) return { code, why: null };
+    if (GATE_MODEL.has(code) && n(fair) && fair > 0 && (fair / px < GATE_RATIO.low || fair / px > GATE_RATIO.high)) return { code: 'NOMODEL', why: 'model' };
+    if (GATE_BUY.has(code) && n(buyBelow) && buyBelow > 0 && px > buyBelow) return { code: 'WATCH', why: 'above' };
+    // an unresolved halal check ('review' or not screened) is never a Buy: only a clear pass is. A clear fail stays as it is (tagged, never hidden).
+    if (GATE_BUY.has(code) && shariah !== undefined && shariah !== 'pass' && shariah !== 'fail') return { code: 'WATCH', why: 'halal' };
+    return { code, why: null };
+  }
+  const gateMoney = (x) => '$' + Number(x).toFixed(2);
+  const gateModelText = (px, fair) => `The tool’s fair-value estimate (${gateMoney(fair)}) is ${fair < px ? 'less than a quarter of' : 'more than two and a half times'} the price (${gateMoney(px)}). That is too far apart for the model to be reliable here, so it gives no Buy or Avoid. Judge the business itself.`;
+  function gateRow(r) {
+    if (!r) return r;
+    if (r.verdict0 === undefined) r.verdict0 = r.verdict;
+    const g = gateVerdict(r.verdict0, r.price, r.fair, r.buyBelow, r.shariah || '');
+    r.verdict = g.code; r.gate = g.why;
+    return r;
+  }
+  function gateCompany(d) {
+    if (!d || !d.verdict || !d.verdict.code) return d;
+    const px = d.price, fair = d.pricePlan && d.pricePlan.fair != null ? d.pricePlan.fair : d.fairValue && d.fairValue.base, bb = d.pricePlan && d.pricePlan.buyBelow;
+    const sh = d.shariah && typeof d.shariah === 'object' ? d.shariah.status : undefined;
+    const g = gateVerdict(d.verdict.code, px, fair, bb, sh === undefined ? undefined : (sh || ''));
+    if (!g.why) return d;
+    d.verdict0 = d.verdict.code;
+    if (g.why === 'model') d.verdict = { ...d.verdict, code: 'NOMODEL', tone: 'neutral', title: 'No verdict: the model is not reliable here', summary: gateModelText(px, fair) + ' Rules-based, not a prediction.' };
+    else if (g.why === 'halal') d.verdict = { ...d.verdict, code: 'WATCH', tone: 'accent', title: 'Watchlist: halal status unresolved', summary: 'The business passes the quality and price rules, but its halal check is not a clear pass (it needs checking). Only a clear pass is ever suggested as a buy, so this stays on the watchlist until you confirm it on Zoya or Musaffa. Rules-based, not a prediction.' };
+    else d.verdict = { ...d.verdict, code: 'WATCH', tone: 'accent', title: 'Watchlist: wait for the buy price', summary: `The business passes the quality rules, but the price (${gateMoney(px)}) is above the buy price (${gateMoney(bb)}). A Buy needs the price at or below the buy price, so this stays on the watchlist until it gets there. Rules-based, not a prediction.` };
+    d.verdictGated = g.why;
+    return d;
   }
   let screenPromise = null;
   let SCR_NOW = null; // the loaded screen, for code that cannot wait (the stock page's risk check)
@@ -4966,6 +5025,8 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     if (!Q || !baseDate || Q.session < baseDate) return null;
     const a = Q.by.get(ticker);
     if (!a || !isNum(a[0]) || !(a[0] > 0)) return null;
+    // pre-market and after-hours last sales are thin and move the price away from the close every page and rule uses: one reference price everywhere
+    if (/pre|after/i.test(Q.status || '')) return null;
     if (Q.session === baseDate && isNum(close) && Math.abs(a[0] / close - 1) < 0.0005) return null;
     return { p: a[0], chg: a[1], o: isNum(a[2]) ? a[2] : null, session: Q.session, open: /open/i.test(Q.status || '') && !/pre|after|closed/i.test(Q.status || ''), time: Q.time || '', newSession: Q.session > baseDate };
   }
@@ -4998,8 +5059,9 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       if (r.close0 === undefined) { r.close0 = r.price; r.chg0 = r.chg; }
       const L = liveQuote(r.ticker, scr.priceDate, r.close0);
       if (L) { r.price = L.p; r.chg = L.chg; r.live = true; } else { r.price = r.close0; r.chg = r.chg0; r.live = false; }
+      gateRow(r);
     }
-    scr.live = QUOTES && QUOTES.session >= scr.priceDate ? { session: QUOTES.session, time: QUOTES.time, status: QUOTES.status } : null;
+    scr.live = QUOTES && QUOTES.session >= scr.priceDate && !/pre|after/i.test(QUOTES.status || '') ? { session: QUOTES.session, time: QUOTES.time, status: QUOTES.status } : null;
   }
   function refreshLive() {
     return loadQuotes(true).then(() => Promise.resolve(screenPromise)).then((scr) => {
@@ -6766,12 +6828,12 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   const INTEL_CRITICAL_CHECKS = Object.freeze({ long: ['coverage', 'record'], position: ['coverage', 'record', 'history'], swing: ['coverage', 'record', 'history'] });
   const INTEL_GOOD = Object.freeze(['BUY_STRONG', 'BUY']);
   const INTEL_WEAK = Object.freeze(['AVOID_WEAK', 'SPECULATIVE']);
-  const INTEL_UNRATED = Object.freeze(['UNRELIABLE', 'NODATA', 'FINANCIAL']);
+  const INTEL_UNRATED = Object.freeze(['UNRELIABLE', 'NODATA', 'FINANCIAL', 'NOMODEL']);
   const INTEL_BROKEN = Object.freeze(['down', 'weakening']);
   const INTEL_VERDICT_WORD = Object.freeze({
     BUY_STRONG: 'Strong buy candidate', BUY: 'Buy candidate', CONTRARIAN: 'Contrarian', WATCH: 'Watch', LOOK: 'Worth a look', PASS: 'Pass',
     AVOID_WEAK: 'Avoid: weak business', SPECULATIVE: 'Speculative', AVOID_SHARIAH: 'Avoid: fails the Shariah screen', UNRELIABLE: 'No verdict: unreliable data',
-    NODATA: 'Not enough history', FINANCIAL: 'Not rated: financial company',
+    NODATA: 'Not enough history', FINANCIAL: 'Not rated: financial company', NOMODEL: 'No verdict: model not reliable here',
   });
 
   // ---------------------------------------------------------------- small helpers
@@ -7681,6 +7743,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     const P = d.pricePlan;
     const code = d.verdict && d.verdict.code;
     if (['AVOID_WEAK', 'SPECULATIVE'].includes(code)) return { tone: 'bad', title: 'Not a long-term buy', text: `The business is rated “${VERDICT_SHORT[code]}”, whatever the price.` };
+    if (code === 'NOMODEL') return { tone: 'warn', title: 'No verdict', text: 'The fair-value estimate is too far from the price for the model to be reliable here, so there is no long-term buy price. Judge the business itself.' };
     if (code === 'UNRELIABLE') return { tone: 'warn', title: 'No verdict', text: 'The data for this company is not reliable enough to judge it or set a buy price. Check the filings yourself first.' };
     if (!P || !isNum(P.buyBelow) || !isNum(px)) return { tone: '', title: 'No buy price', text: 'There is no reliable fair-value estimate, so there is no long-term buy price. Judge the business itself, or use the chart for timing.' };
     if (isNum(P.strongBuyBelow) && px <= P.strongBuyBelow) return { tone: 'good', title: 'Strong buy price now', text: `${price(px)} is below the strong-buy level of ${price(P.strongBuyBelow)}. Buying in two or three parts lowers the risk of bad timing.` };
@@ -8139,7 +8202,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   }
   function stockIdeasByHold(scr, heldSet, n, wanted) {
     const skip = new Set(heldSet);
-    const base = scr.list.filter((r) => r.shariah === 'pass' && isNum(r.price) && r.price > 0 && !['AVOID_WEAK', 'SPECULATIVE', 'AVOID_SHARIAH', 'FINANCIAL', 'NODATA', 'UNRELIABLE'].includes(r.verdict) && r.dq !== 'insufficient');
+    const base = scr.list.filter((r) => r.shariah === 'pass' && isNum(r.price) && r.price > 0 && !['AVOID_WEAK', 'SPECULATIVE', 'AVOID_SHARIAH', 'FINANCIAL', 'NODATA', 'UNRELIABLE', 'NOMODEL'].includes(r.verdict) && r.dq !== 'insufficient');
     const cheapBonus = (r) => (isNum(r.buyBelow) && r.buyBelow > 0 ? (r.price <= r.buyBelow ? 15 : r.price <= r.buyBelow * 1.1 ? 8 : 0) : 0);
     const out = {};
     if (wanted.long) {
@@ -8603,6 +8666,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       else if (x.hp === 'mid' && isNum(r.fair) && r.price >= r.fair) { act = 'Take profit'; tone = 'good'; why.push(`Reached its fair value (${price0(r.fair)}): your medium-term rule says sell, unless you move it to long term because the business is excellent.`); }
       else if (isNum(r.trimAbove) && r.price >= r.trimAbove) { act = 'Trim'; tone = 'warn'; why.push(`Above its trim price (${price(r.trimAbove)}): sell part and stop adding.`); }
       else if (sizeTrim(val(x), total)) { act = 'Trim'; tone = 'warn'; why.push(sizeWhy(x, sizeTrim(val(x), total))); }
+      else if (r.verdict === 'NOMODEL') { act = 'Review'; tone = 'warn'; why.push('The tool’s fair value is too far from the price for its model to be reliable here, so it gives no Buy or Avoid. Judge the business yourself.'); }
       else if (['UNRELIABLE', 'NODATA'].includes(r.verdict)) { act = 'Review'; tone = 'warn'; why.push('The data for this company is not reliable enough to judge the business right now. Check its latest report yourself before adding.'); }
       else if (r.verdict === 'FINANCIAL') { act = 'Review'; tone = 'warn'; why.push('Banks, insurers and brokers are not rated by this tool. Check it yourself.'); }
       else if (['BUY_STRONG', 'BUY'].includes(r.verdict) && isNum(r.buyBelow) && r.price <= r.buyBelow && wgt < L.buyCap * 0.8 && bc.ok && !(x.hp === 'short' && r.trend !== 'up')) { act = 'Add'; tone = 'good'; why.push(`Below its buy price (${price(r.buyBelow)}) and rated “${VERDICT_SHORT[r.verdict]}”: a good place for new stock money${isNum(bc.room) ? `, up to ${money0(bc.room)} (your ${pct(L.buyCap, 0)} limit)` : ''}.`); }
@@ -11083,7 +11147,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true', true));
     cxSync(card);
     const saved = CX.get()[key];
-    set(window.__cxOpen ? saved !== 0 : saved === 1, false);
+    set(window.__cxOpen ? saved !== 0 : saved === 1 || (saved !== 0 && card.dataset.cxOpenDefault === '1'), false);
   }
   // everything after the title block moves into the body, except the first line of text, which stays as the closed summary
   function cxSync(card) {
@@ -11435,7 +11499,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       return h('section', { class: 'card', 'aria-label': 'Ideas today' }, h('h2', { text: 'Ideas today' }),
         h('p', { class: 'hint stale', text: `Ideas paused: the nightly update is ${stT.missed} trading days late (last full update ${niceDates(stT.priceDate)}). No buy ideas or swing signals are listed until the next update.` }));
     }
-    const sig = scr.list.filter((r) => r.status === 'active' && TRADED.includes(r.setup) && r.shariah === 'pass');
+    const sig = scr.list.filter((r) => r.status === 'active' && TRADED.includes(r.setup) && r.shariah === 'pass' && stopOk(r));
     const val = scr.list.filter((r) => ['BUY_STRONG', 'BUY', 'CONTRARIAN'].includes(r.verdict) && r.shariah === 'pass');
     const strong = sig.filter((r) => (r.rs ?? 0) >= 70 && !WEAK.has(r.verdict)).filter((r) => { const d = earnDays(r, scr); return d == null || d > 10; });
     const top = [...strong].sort(SORTS[PRESETS.signals.sort][1]).slice(0, 4);
@@ -11463,7 +11527,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     value: { label: 'Quality on sale', title: 'Quality businesses below fair value', sub: 'Rated a buy candidate or a possible bargain on the fundamentals.', sort: 'upside', view: 'fund', filter: (r) => ['BUY_STRONG', 'BUY', 'CONTRARIAN'].includes(r.verdict) },
     zone: { label: 'Near buy price', title: 'Good businesses near their buy price', sub: 'Within 10% of the long-term “buy below” price, or under it.', sort: 'zone', view: 'fund', filter: (r) => GOOD_VERDICTS.has(r.verdict) && isNum(r.buyBelow) && r.buyBelow > 0 && r.price <= r.buyBelow * 1.1 },
     dividends: { label: 'Dividends', title: 'Dividend payers', sub: 'A yield of 1.5% or more, paid at least three years in a row and covered by free cash flow, from businesses with quality of 50 or more. One-off special payouts are left out of the yield.', sort: 'yield', view: 'fund', filter: (r) => r.divYield >= 0.015 && (r.quality ?? 0) >= 50 && (r.divYears == null || r.divYears >= 3) && !(r.divFcf > 1) },
-    signals: { label: 'Swing signals', title: 'Swing signals today', sub: 'Swing setup candidates. Each plan (Technical tab) has the exact order for the next session.', swing: true, sort: 'rs', view: 'tech', filter: (r) => r.status === 'active' && TRADED.includes(r.setup) },
+    signals: { label: 'Swing signals', title: 'Swing signals today', sub: 'Swing setup candidates. Each plan (Technical tab) has the exact order for the next session.', swing: true, sort: 'rs', view: 'tech', filter: (r) => r.status === 'active' && TRADED.includes(r.setup) && stopOk(r) },
     leaders: { label: 'Leaders', title: 'Market leaders in uptrends', sub: 'Relative strength 85 or more (beating at least 85% of stocks over the past year), in an uptrend, with business quality of 50 or more.', swing: true, sort: 'rs', view: 'tech', filter: (r) => r.rs >= 85 && r.trend === 'up' && (r.quality ?? 0) >= 50 },
   };
   const zoneDist = (r) => (isNum(r.buyBelow) && r.buyBelow > 0 ? r.price / r.buyBelow - 1 : 9);
@@ -11965,7 +12029,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   const loadScanner = () => (HAS_SITE ? getJson('data/scanner.json') : Promise.resolve(null));
   const SCAN_SETUP_NAME = { pullback: 'Pullback', breakout: 'Breakout', reversal: 'Trend reversal', momentum: 'Momentum' };
   const SCAN_FLAGS = { accumulation: 'Accumulation', unusualVolume: 'Unusual volume', rsRising: 'RS improving', squeeze: 'Bollinger squeeze' };
-  const evBand = (s) => (s >= 75 ? 'Strong evidence' : s >= 55 ? 'Moderate evidence' : 'Thin evidence');
+  const evBand = (s) => (s >= 75 ? 'High checklist score' : s >= 55 ? 'Medium checklist score' : 'Low checklist score');
   const SCAN_LS = { setup: '', status: 'ready', flag: '', sector: '', min: 0, zoya: false, mix: false };
   // Beginner helpers for the scanner (display only: they read the nightly rows and change no signal, stop, target or score).
   // Shares that fit the user's own per-trade risk limit: the stop loses at most limits().swingRisk of the portfolio.
@@ -12013,7 +12077,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
         const b = (x) => h('b', { text: x });
         return h('div', { class: 'tp-pick' },
           h('div', { class: 'tp-top' }, h('b', { class: 'tk', text: c.ticker }), h('span', { class: 'nm', text: c.name || '' }), h('span', { class: 'tp-px', text: price(c.close) })),
-          h('div', { class: 'tp-tags' }, tagEl((sc.setups && sc.setups[c.setup]) || c.setup, 'neutral'), tagEl(`${evBand(c.score)} · ${c.score}/100`, c.score >= 75 ? 'good' : 'neutral'), c.sector ? tagEl(c.sector, 'neutral') : null),
+          h('div', { class: 'tp-tags' }, tagEl((sc.setups && sc.setups[c.setup]) || c.setup, 'neutral'), tagEl(`Checklist score ${c.score}/100`, c.score >= 75 ? 'good' : 'neutral'), c.sector ? tagEl(c.sector, 'neutral') : null),
           h('div', { class: 'tp-plan' }, 'Buy only above ', b(price(c.entry)), ' · stop ', b(price(c.stop)), ` (−${pct(c.riskPct, 1)}) · target 1 `, b(price(c.t1)), ' · target 2 ', b(price(c.t2))),
           h('div', { class: 'tp-size' }, z && z.shares >= 1
             ? ['Size: ', b(`${z.shares.toLocaleString('en-US')} share${z.shares === 1 ? '' : 's'}`), ` (about ${money0(z.cost)}). If the stop is hit you lose about ${money0(z.loss)}, ${pct(z.loss / P, 1)} of your portfolio.${z.capped ? ' Capped at 10% of your portfolio, because the stop is very close.' : ''}`]
@@ -12040,7 +12104,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     else if (lg.ok) tags.push(tagEl('Meets the live rules', 'good'));
     if (!lg.ok) tags.push(ledgerTagEl(lg));
     else if (!proven) tags.push(tagEl('Zoya check current', 'good'));
-    tags.push(tagEl(`${evBand(c.score)} · ${c.score}/100`, c.score >= 75 ? 'good' : c.score >= 55 ? 'neutral' : 'warn'));
+    tags.push(tagEl(`Checklist score ${c.score}/100`, c.score >= 75 ? 'good' : c.score >= 55 ? 'neutral' : 'warn'));
     if (isNum(c.earnDays) && c.earnDays <= 30) tags.push(tagEl(c.earnDays <= 1 ? 'Earnings next session' : `Earnings in ${c.earnDays} days`, 'warn'));
     if (isNum(c.riskPct) && c.riskPct > SCAN_TIGHT) tags.push(tagEl('Wide stop: use a small size', 'warn'));
     for (const f of c.flags || []) if (SCAN_FLAGS[f]) tags.push(tagEl(SCAN_FLAGS[f], 'neutral'));
@@ -13953,7 +14017,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     if (!w.items.length) group('Watchlist and earnings', [['', null, 'Your watchlist is empty, so there is nothing to check.']], ['watchlist', 'Watchlist']);
     else group('Watchlist and earnings', shown.length ? shown : [['good', null, `No alerts on the ${w.items.length} compan${w.items.length === 1 ? 'y' : 'ies'} you follow.`]], ['watchlist', 'Watchlist']);
     const open = alertLast ? alertLast.count : alertShown(AL.load()).length;
-    card.append(h('h3', { text: 'Alert Centre' }), h('p', { class: 'note', text: `${open ? `${open} open alert${open === 1 ? '' : 's'}` : 'No open alerts'}: your price levels, scanner setups, portfolio risks and Shariah warnings, with their history.` }),
+    card.append(h('h3', { text: 'Alert Centre' }), h('p', { class: 'note al-count', text: `${open ? `${open} open alert${open === 1 ? '' : 's'}` : 'No open alerts'}: your price levels, scanner setups, portfolio risks and Shariah warnings, with their history.` }),
       h('div', { class: 'ai' }, h('button', { class: 'btn btn-outline btn-sm', type: 'button', id: 'toAlertCentre', onclick: () => navigate('alerts') }, 'Open the Alert Centre')));
     return card;
   }
@@ -14595,6 +14659,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       alertLast = { at: Date.now(), info, checked, count: alertShown(al).length, scr, sc, fresh: r.fresh.length };
       if (prevN !== alertLast.count) renderSubnav(page);
       updateBell(alertLast.count);
+      { const n = alertLast.count; const ac = document.querySelector('.dash-alerts .al-count'); if (ac) ac.textContent = ac.textContent.replace(/^(No open alerts|\d+ open alerts?)/, n ? `${n} open alert${n === 1 ? '' : 's'}` : 'No open alerts'); } // the Home card says what the bell says
       if (page === 'alerts') renderAlerts(true);
       return alertLast;
     }).catch(() => alertLast);
@@ -14642,6 +14707,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     // open alerts
     const shown = alertShown(al);
     const open = h('section', { class: 'card', 'aria-label': 'Open alerts' }, h('h2', { text: `Open alerts (${shown.length})` }));
+    if (shown.length) open.dataset.cxOpenDefault = '1'; // open alerts are never hidden behind a closed card
     if (!shown.length) open.append(h('p', { class: 'empty', text: 'No open alerts. A condition appears here the first time it becomes true and stays until it ends or you dismiss it.' }));
     else {
       for (const k of ALERT_TYPES) {

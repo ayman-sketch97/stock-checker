@@ -42,6 +42,9 @@ test('lib/intel.js differs from the starting commit only by the two "live" wordi
   const swaps = [
     ['limits, live (a delayed last-sale quote), swingTrade', 'limits, live (a delayed live quote), swingTrade'],
     ['`The delayed last-sale price (${ivMoney(ev.live.p)})', '`The delayed live price (${ivMoney(ev.live.p)})'],
+    // 4 Dec: the display-only "model not reliable here" code is listed as unrated and given a plain name (no rule changed)
+    ["'FINANCIAL', 'NOMODEL']);", "'FINANCIAL']);"],
+    [" NOMODEL: 'No verdict: model not reliable here',\n", "\n"],
   ];
   for (const [now, before] of swaps) {
     assert.equal(s.split(now).length - 1, 1, `expected exactly one: ${now}`);
