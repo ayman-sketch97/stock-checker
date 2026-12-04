@@ -1968,6 +1968,12 @@ html:root[data-theme="dark"] #go, html:root[data-theme="dark"] .btn:not(.btn-out
 /* dark mode: the gold fill was being stripped, leaving dark text on a dark page; restore the fill so the dark text reads (also fixes the live site) */
 @media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) body .btn:not(.btn-outline):not(.btn-bad):not(.btn-accent):not(.ghost):not(.btn-ghost):not(.btn-alt) { background-color: #d6b972 !important; background-image: linear-gradient(180deg, #e8d29c, #d6b972) !important; } }
 html:root[data-theme="dark"] body .btn:not(.btn-outline):not(.btn-bad):not(.btn-accent):not(.ghost):not(.btn-ghost):not(.btn-alt) { background-color: #d6b972 !important; background-image: linear-gradient(180deg, #e8d29c, #d6b972) !important; }
+/* collapsible cards: the key line stays fully visible when closed (was clipped with an ellipsis) */
+html .cx-sum { white-space: normal; overflow: visible; text-overflow: clip; }
+/* scanner: compact rows */
+html #page-scanner .srow { padding: 12px 14px; }
+html #page-scanner .srow .tags { margin-top: 8px; }
+html .srow .tk { border-radius: 6px; }
 /* stock page hero: charcoal panel with gold type (was navy); fv boxes share the 8px corner */
 html #page-stock .co { background: #23221f !important; border-radius: 8px; }
 html .fv-box { border-radius: 8px; }
@@ -12175,6 +12181,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     const per = limits().swingRisk;
     const B = riskBook(sc.rows, per);
     const card = h('section', { class: 'card', 'aria-label': 'Combined risk tonight' }, h('h2', { text: 'Combined risk tonight' }));
+    card.dataset.cxOpenDefault = '1'; // redesign: the risk numbers stay visible until the user closes the card
     if (!B.ready) { card.append(h('p', { class: 'sub', text: 'No setup has an entry set tonight, so there is no combined risk to add up.' })); return card; }
     card.append(h('p', { class: 'sub', text: `If you took every setup with an entry set (${B.ready.toLocaleString()}), each risking ${pct(per, 1)} of your portfolio, you would have ${pct(B.openPct, 1)} at risk at once. This is a display only: no setup is hidden and no signal changes.` }),
       h('ul', { class: 'alerts' },
@@ -12554,7 +12561,8 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
         h('tbody', null, sc.weights.map((w) => h('tr', null, h('td', null, h('b', { text: w.label })), h('td', { text: String(w.weight) }), h('td', { text: w.rule })))))),
       h('p', { class: 'note', text: `Limits: prices are end-of-day closes, so the scanner sees yesterday’s picture. Earnings dates come from Nasdaq’s calendar and are often estimates. It does not know about macro events, news, or a company’s plans. Weekly bars use the same end-of-day data. Version ${sc.version}.` }));
     paint(true);
-    el.replaceChildren(head, status, ...(stale ? [] : [scanTopCard(sc), riskCard(sc)]), filters, count, list, moreBtn, how);
+    // redesign: combined risk first, then status and the picks (same cards, new order)
+    el.replaceChildren(head, ...(stale ? [] : [riskCard(sc)]), status, ...(stale ? [] : [scanTopCard(sc)]), filters, count, list, moreBtn, how);
   }
 
   async function renderWatchlist() {
