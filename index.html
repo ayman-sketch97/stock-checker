@@ -9763,6 +9763,17 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
           act, sub].filter(Boolean));
         card.append(box);
       }
+      {
+        const at = open.filter((tr) => isNum(tr.stop) && isNum(tr.entry) && isNum(tr.shares) && tr.stop < tr.entry);
+        if (at.length) {
+          const tot = at.reduce((t, tr) => t + tr.shares * (tr.entry - tr.stop), 0);
+          const Pf = store.get('calcPortfolio', 0);
+          const share = isNum(Pf) && Pf > 0 ? ` (${pct(tot / Pf, 1)} of the ${money0(Pf)} portfolio you entered in the calculator)` : '';
+          const secs = {}; at.forEach((tr) => { const r = scr && scr.by.get(tr.t); const k = r && r.sector; if (k) secs[k] = (secs[k] || 0) + 1; });
+          const corr = Object.entries(secs).filter(([, n]) => n > 1).map(([k, n]) => `${n} in ${k}`);
+          card.append(h('p', { class: 'note', text: `Total open risk: ${money0(tot)}${share} across ${at.length} trade${at.length === 1 ? '' : 's'} with a stop. If every stop were hit you would lose about that much (more if prices gap).${corr.length ? ` Same sector, so likely to move together: ${corr.join(', ')}.` : ''}` }));
+        }
+      }
       if (open.some((tr) => !isNum(tr.stop))) card.append(h('p', { class: 'note', text: 'A trade without a stop has no defined risk, so its R cannot be measured. Add one with Edit.' }));
       parts.push(card);
     }
@@ -12081,6 +12092,35 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     }
     return out;
   }
+  // Combined-risk labels (display only; nothing is hidden and no verdict changes). Each setup risks `per` of the portfolio.
+  // Rows are taken best score first; a setup past the total cap or the per-sector limit is labelled "Over limit, skip", still listed.
+  const RISK_CAP = { total: 0.03, perSector: 2 };
+  function riskBook(rows, per) {
+    const ready = rows.filter((r) => r.status === 'ready').slice().sort((x, y) => (y.score - x.score) || (x.ticker < y.ticker ? -1 : 1));
+    const maxN = Math.floor(RISK_CAP.total / per + 1e-9);
+    const bySec = {}; const secAll = {}; const label = {}; let kept = 0;
+    ready.forEach((r) => { const k = r.sector || r.ticker; secAll[k] = (secAll[k] || 0) + 1; });
+    for (const r of ready) {
+      const k = r.sector || r.ticker;
+      if (kept >= maxN) label[r.ticker] = 'total';
+      else if ((bySec[k] || 0) >= RISK_CAP.perSector) label[r.ticker] = 'sector';
+      else { bySec[k] = (bySec[k] || 0) + 1; kept++; label[r.ticker] = 'ok'; }
+    }
+    return { ready: ready.length, kept, maxN, per, openPct: ready.length * per, keptPct: kept * per, worstPct: kept * per, secAll, label,
+      corr: Object.entries(secAll).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]) };
+  }
+  function riskCard(sc) {
+    const per = limits().swingRisk;
+    const B = riskBook(sc.rows, per);
+    const card = h('section', { class: 'card', 'aria-label': 'Combined risk tonight' }, h('h2', { text: 'Combined risk tonight' }));
+    if (!B.ready) { card.append(h('p', { class: 'sub', text: 'No setup has an entry set tonight, so there is no combined risk to add up.' })); return card; }
+    card.append(h('p', { class: 'sub', text: `If you took every setup with an entry set (${B.ready.toLocaleString()}), each risking ${pct(per, 1)} of your portfolio, you would have ${pct(B.openPct, 1)} at risk at once. This is a display only: no setup is hidden and no signal changes.` }),
+      h('ul', { class: 'alerts' },
+        h('li', null, icon('ok'), h('span', null, h('b', { text: 'Suggested limit: ' }), `at most ${pct(RISK_CAP.total, 0)} of your portfolio at risk in total (${B.maxN} setups at ${pct(per, 1)}) and at most ${RISK_CAP.perSector} per sector. Setups past a limit are marked "Over limit, skip" below; they stay listed.`)),
+        h('li', null, icon('ok'), h('span', null, h('b', { text: 'Worst case inside the limit: ' }), `if all ${B.kept} stops are hit, you lose about ${pct(B.worstPct, 1)} of your portfolio (more if prices gap below a stop).`)),
+        B.corr.length ? h('li', null, icon('ok'), h('span', null, h('b', { text: 'Moves together: ' }), `${B.corr.slice(0, 4).map(([k, n]) => `${n} in ${k}`).join(', ')}. Setups in one sector tend to rise and fall together, so they count as correlated.`)) : null));
+    return card;
+  }
   function scanTopCard(sc) {
     const picks = scanTopPicks(sc);
     const card = h('section', { class: 'card', 'aria-label': 'Top picks for tomorrow' }, h('h2', { text: 'Top 3 for tomorrow' }),
@@ -12130,6 +12170,12 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     tags.push(tagEl(`Checklist score ${c.score}/100`, c.score >= 75 ? 'good' : c.score >= 55 ? 'neutral' : 'warn'));
     if (isNum(c.earnDays) && c.earnDays <= 30) tags.push(tagEl(c.earnDays <= 1 ? 'Earnings next session' : `Earnings in ${c.earnDays} days`, 'warn'));
     if (isNum(c.riskPct) && c.riskPct > SCAN_TIGHT) tags.push(tagEl('Wide stop: use a small size', 'warn'));
+    if (c.status === 'ready' && sc.__risk) {
+      if (sc.__risk.label[c.ticker] === 'total') tags.push(tagEl('Over limit, skip: total risk cap', 'warn'));
+      else if (sc.__risk.label[c.ticker] === 'sector') tags.push(tagEl('Over limit, skip: sector limit', 'warn'));
+      const nSec = c.sector ? sc.__risk.secAll[c.sector] : 0;
+      if (nSec > 1) tags.push(tagEl(`Correlated: ${nSec} ready in ${c.sector}`, 'neutral'));
+    }
     for (const f of c.flags || []) if (SCAN_FLAGS[f]) tags.push(tagEl(SCAN_FLAGS[f], 'neutral'));
     if ((c.flags || []).includes('calendarPartial')) tags.push(tagEl('Earnings calendar incomplete', 'warn'));
     const det = [];
@@ -12391,6 +12437,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       h('p', { class: 'note', text: 'The automated Shariah screen is an early warning, not approval. Zoya is the final authority; record what it shows in the Shariah ledger.' }),
       calMsg ? h('p', { class: 'hint stale', text: calMsg }) : null,
       stale ? h('p', { class: 'hint stale', text: `Scanner paused: the nightly update is ${late} trading days late (last full update ${niceDates(sc.priceDate)}). No candidates are shown until the next update.` }) : null);
+    sc.__risk = riskBook(sc.rows, limits().swingRisk);
     const saved = new Map(W.load().items.map((i) => [i.t, i]));
     const sectors = [...new Set(sc.rows.map((r) => r.sector).filter(Boolean))].sort();
     const sel = (label, opts, value, on) => {
@@ -12445,7 +12492,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
         h('tbody', null, sc.weights.map((w) => h('tr', null, h('td', null, h('b', { text: w.label })), h('td', { text: String(w.weight) }), h('td', { text: w.rule })))))),
       h('p', { class: 'note', text: `Limits: prices are end-of-day closes, so the scanner sees yesterday’s picture. Earnings dates come from Nasdaq’s calendar and are often estimates. It does not know about macro events, news, or a company’s plans. Weekly bars use the same end-of-day data. Version ${sc.version}.` }));
     paint(true);
-    el.replaceChildren(head, status, ...(stale ? [] : [scanTopCard(sc)]), filters, count, list, moreBtn, how);
+    el.replaceChildren(head, status, ...(stale ? [] : [scanTopCard(sc), riskCard(sc)]), filters, count, list, moreBtn, how);
   }
 
   async function renderWatchlist() {
