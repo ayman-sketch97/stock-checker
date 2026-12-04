@@ -4999,13 +4999,23 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   const swingProven = () => { const P = proofOf(SWING_PROOF); return !!(P && P.proven === true); };
   function paperWhy() {
     const P = proofOf(SWING_PROOF);
-    const needM = (P && P.needMonths) || 6;
+    const needM = (P && P.needMonths) || 12;
     const H = (P && P.horizon) || 20;
-    const rule = `Real money only after at least ${needM} months of live signals, each followed for ${H} trading days, beat the S&P 500 after costs by more than luck can explain.`;
+    const rule = `Real money only after the live record passes every check: at least ${needM} months and 300 completed trades (each followed for ${H} trading days), evidence in down and mixed markets, a positive result after realistic costs, ahead of matched random entries and of the S&P 500, a later out-of-sample half that holds, and no open data or risk issue. Time and trade count alone never qualify.`;
     if (!P || !P.n) return `${rule} No trade has been followed that long yet.`;
     const lead = isNum(P.avgDiff) && P.avgDiff > 0;
     const vs = isNum(P.avgDiff) ? `, ${lead ? 'ahead of' : 'behind'} the S&P 500 by ${pct(Math.abs(P.avgDiff), 1)} a trade` : '';
     return `${rule} So far ${P.n} trades over ${P.months} month${P.months === 1 ? '' : 's'}${vs}${lead && P.months >= needM ? ', but not by enough to rule out luck' : ''}.`;
+  }
+  // the real-money gate as a checklist (lib/signals.js liveProof): every line must hold; time and trade count alone never qualify
+  function gateList(P) {
+    const g = P && P.gate && Array.isArray(P.gate.rules) ? P.gate : null;
+    const box = h('div', { class: 'gate-list', 'aria-label': 'Real-money gate' },
+      h('p', { class: 'note sb-verdict' }, h('b', { text: 'NOT PROVEN, PAPER TRADING ONLY. ' }), 'Real money needs every check below to pass. Time and trade count alone never qualify.'));
+    if (!g) { box.append(h('p', { class: 'note', text: 'The checks are not published yet, so the gate counts as closed.' })); return box; }
+    if (g.proven) box.firstChild.replaceChildren(h('b', { text: 'Gate passed. ' }), 'Every check below passes. It is still a rule-based idea, not a promise: size every trade so its stop loses at most your portfolio limit.');
+    box.append(h('ul', { class: 'gate-rules' }, g.rules.map((r) => h('li', null, h('b', { text: r.met ? 'Passed: ' : 'Not yet: ' }), `${r.label}. ${r.detail}.`))));
+    return box;
   }
   const paperNote = (extra) => h('div', { class: 'paper-note' }, icon('ok'), h('span', null, h('b', { text: 'Paper trade only. ' }),
     `${paperWhy()} In nine years of tests, these signals did not beat buying the same stocks on a random day.${extra ? ' ' + extra : ''}`));
@@ -13496,7 +13506,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     const rows = log.records.filter((r) => r[F.shariah] === 'pass');
     const count = (k) => rows.filter((r) => r[F.status] === k).length;
     const P = proofOf(log.proof) || proofOf(bt && bt.liveProof);
-    const needM = (P && P.needMonths) || 6;
+    const needM = (P && P.needMonths) || 12;
     const closedN = count('closed');
     const bar = (label, now, need, text) => h('div', { class: 'sb-bar' }, h('div', { class: 'sb-top' }, h('b', { text: label }), h('span', { text })),
       h('div', { class: 'tr', role: 'img', 'aria-label': `${label}: ${text}` }, h('div', { class: 'fl vh-fl-warn', style: `width:${Math.max(0, Math.min(100, need ? (now / need) * 100 : 0)).toFixed(0)}%` })));
@@ -13506,6 +13516,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       stat('Open now', String(count('open')), 'filled, not closed'),
       stat('Waiting for entry', String(count('pending')), 'today’s signals')),
       bar('Months of record before it can count', P ? P.months : 0, needM, `${P ? P.months : 0} of ${needM}`));
+    card.append(gateList(P));
     card.append(h('p', { class: P && P.proven ? 'note' : 'note sb-verdict', text: P && P.n
       ? `${P.proven ? 'Passed the gate.' : 'Not proven yet.'} ${P.n} trades followed for ${P.horizon || 20} trading days are ${isNum(P.avgDiff) ? `${pct(Math.abs(P.avgDiff), 1)} a trade ${P.avgDiff >= 0 ? 'ahead of' : 'behind'}` : 'compared with'} the S&P 500, after costs. These trades overlap in time, so they are not independent, and one month is too short to tell skill from luck.`
       : 'Not proven yet. No trade has been followed long enough to compare with the S&P 500.' }));
@@ -13514,7 +13525,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   function liveCard(log, bt) {
     const card = h('section', { class: 'card', 'aria-label': 'Live record' }, h('h2', { text: 'Live record' }));
     const P = proofOf(log && log.proof) || proofOf(bt.liveProof);
-    const needM = (P && P.needMonths) || 6;
+    const needM = (P && P.needMonths) || 12;
     const H = (P && P.horizon) || 20;
     const mo = (n) => `${n} month${n === 1 ? '' : 's'}`;
     card.append(h('div', { class: P && P.proven ? 'callout' : 'paper-note' }, P && P.proven ? icon('good') : icon('ok'),
@@ -13522,7 +13533,8 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
         P && P.n ? `${P.n} trades over ${mo(P.months)} have each been followed for ${H} trading days and compared with the S&P 500 over the same days, after ${pct(P.cost || bt.cost, 1)} costs: ${pctS(P.avgTrade, 1)} a trade against ${pctS(P.avgSpy, 1)} for the index${isNum(P.ciLow) ? ` (the difference is likely between ${pctS(P.ciLow, 1)} and ${pctS(P.ciHigh, 1)})` : ''}. `
           : `No trade has been followed for ${H} trading days yet${P && P.waiting ? ` (${P.waiting.toLocaleString()} are on the way)` : ''}. `,
         P && P.proven ? `The signals have beaten the index for long enough; still size every trade so its stop loses at most ${pct(limits().swingRisk, 1)} of your portfolio.`
-          : `Swing signals stay paper trades until at least ${mo(needM)} of trades, each followed for ${H} trading days whether it closed or not, beat the index after costs by more than luck can explain.`)));
+          : `Swing signals stay paper trades until the live record passes every check in the gate below: at least ${mo(needM)} and 300 completed trades, each followed for ${H} trading days whether it closed or not, and more.`)));
+    card.append(gateList(P));
     if (!log || !Array.isArray(log.records) || !Array.isArray(log.fields)) { card.append(h('p', { class: 'sub', text: 'The live record is not available right now.' })); return card; }
     const F = Object.fromEntries(log.fields.map((k, i) => [k, i]));
     const recs = log.records.map((r) => ({ t: r[F.ticker], signal: r[F.signal], setup: r[F.setup], status: r[F.status], shariah: r[F.shariah], fill: r[F.fillDate], fillPx: r[F.fillPx], exit: r[F.exitDate], R: r[F.R], riskPct: r[F.riskPct], days: r[F.days], entry: r[F.entry] }))

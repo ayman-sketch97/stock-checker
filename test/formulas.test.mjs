@@ -604,7 +604,8 @@ test('live record gate: each trade followed for 20 trading days, months as the r
   assert.equal(p.horizon, PROOF_H);
   assert.ok(Math.abs(p.avgTrade - (0.0375 - 0.002)) < 0.002, `average trade after costs ${p.avgTrade}`);
   assert.ok(Math.abs(p.avgSpy - spy11) < 1e-4, `SPY over the same days ${p.avgSpy}`);
-  assert.ok(p.ciLow > 0 && p.proven, 'beats SPY in 8 months: proven');
+  assert.ok(p.ciLow > 0, 'beats SPY in 8 months');
+  assert.equal(p.proven, false, 'eight months and 121 trades never qualify: the gate needs 12 months, 300 trades, every kind of market and more');
   // the same edge over 4 months is not enough
   const four = liveProof({ records: strong.records.filter((r) => r[LOG_FIELDS.indexOf('fillDate')] < '2026-05-01') }, spy);
   assert.equal(four.months, 4);

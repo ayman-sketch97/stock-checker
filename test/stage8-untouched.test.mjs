@@ -24,7 +24,7 @@ const PINNED = {
   'lib/health.js': 'caa4e262afc101f8fc5dd4ec4d34b9a504b37c2ed949c70c9421f71202f839f3',
   'lib/technical.js': '41b8ecad7c00eb24c099e920f0eca51b1ef4e658a1caf7557b4b1ff85b2803c1',
   'lib/backtest.js': '9a7f66f6d8af0df21390faf069274c2d4032c32fc015a4abed6f2e61565319bb',
-  'lib/signals.js': '345dd43c435b6a43a0c9ab58d74226afb09e24c95f6517b085be77edd9da1387',
+  'lib/signals.js': '89e84db5ffe815bba4915168dfcbc2e6cb465b370e1912a953fd0ce3c87e5fba',
   'lib/data.js': 'e17ce1aa7e5a108de37bb2d0081145383e3f0f370fe17cea488b2447799fd1c9',
   'lib/longterm.js': '37768115b9b7c280890997db764f763a0db0ca83c1485a72229d1f43bc01a916',
   'lib/ltstats.js': '9264e5ff366f977810c725abef1414ab46d8b3f767c1aa0852f0f87e69cbab58',

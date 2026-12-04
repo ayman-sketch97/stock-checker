@@ -19,6 +19,7 @@ process.on('uncaughtException', (e) => {
   process.exit(1);
 });
 import path from 'node:path';
+import { checkScreenInvariants } from '../lib/gate.js';
 
 process.env.STOCKCHECKER_BATCH = '1'; // no caches, polite pacing and retries in lib/data.js
 const { getTickerIndex, getSubmissions, getCompanyFacts, getNasdaqScreener, getNasdaqHistory, getEarningsCalendar, normalizeTicker, batchStats } =
@@ -154,7 +155,10 @@ const rfAll = new Map(); // ticker -> { m, group }: accounting metrics, compared
 
 const [{ byTicker }, screener, prevLog] = await Promise.all([getTickerIndex(), getNasdaqScreener(), previousLog()]);
 // market gauge: S&P 500 ETF (used only to read the market's trend, never as a holding)
+const prevLogStarted = prevLog.started || null;
 let M = null;
+// matched random entries for the real-money gate: for every day, the average return of buying every halal stock that day and holding it SG.PROOF_H days
+const rndAcc = new Map();
 try {
   M = prepare((await getNasdaqHistory('SPY', 20000, 3, 'etf')).daily);
 } catch (e) {
@@ -311,6 +315,18 @@ async function one(u) {
     }
     // live signal log for this stock
     const halalNow = res.ok && res.labels.shariah.status === 'pass';
+    if (halalNow) {
+      try {
+        const from = prevLogStarted || '9999';
+        for (let j = 1; j + SG.PROOF_H < P.n; j++) {
+          if (P.dates[j] < from) continue;
+          const ret = P.C[j + SG.PROOF_H] / P.C[j - 1] - 1;
+          if (!Number.isFinite(ret)) continue;
+          const a = rndAcc.get(P.dates[j]) || { sum: 0, n: 0 };
+          a.sum += ret; a.n++; rndAcc.set(P.dates[j], a);
+        }
+      } catch { /* the baseline loses this stock; the gate stays closed without enough of it */ }
+    }
     upd = SG.updateStock(logByTicker.get(u.t) || [], P, tech.ok && halalNow ? { setup: tech.setup, score: tech.score } : null, {
       ticker: u.t,
       verdict: res.ok ? res.verdict.code : null,
@@ -701,7 +717,11 @@ let finalSignalRecords = null; // for the permanent record, below
   log.records.sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : a[0] < b[0] ? -1 : 1));
   // the gate for real money: have live trades, each followed for SG.PROOF_H trading days, beaten SPY over the same
   // days after costs, for enough months? (lib/signals.js, liveProof)
-  log.proof = SG.liveProof(log, M ? { dates: M.dates, C: M.C } : null);
+  const randomBase = {};
+  for (const [d, a] of rndAcc) if (a.n >= 200) randomBase[d] = a.sum / a.n;
+  let gateIssues = [];
+  try { gateIssues = checkScreenInvariants({ fields: SCREEN_FIELDS, rows: screen }).slice(0, 5); } catch (e) { gateIssues = ['the data rules could not be checked']; }
+  log.proof = SG.liveProof(log, M ? { dates: M.dates, C: M.C } : null, { random: randomBase, issues: gateIssues });
   fs.writeFileSync(path.join(dataDir, 'signals.json'), JSON.stringify(log));
   finalSignalRecords = log.records;
   // the stock, shortlist and portfolio pages read the gate from the backtest summary (written earlier in this run)

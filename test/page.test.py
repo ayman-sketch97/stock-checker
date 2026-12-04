@@ -259,6 +259,7 @@ async def main():
         check('+1.8%' in txt and '+11.3%' in txt and 'price only, like the trades' in txt and 'counted on neither side' in txt and 'grew more slowly than' in txt, 'portfolio card: growth and worst fall against SPY, prices only on both sides, and says so')
         live = await pg.inner_text('section[aria-label="Live record"]')
         check('Real money: not yet' in live and '320 trades over 2 months have each been followed for 20 trading days' in live, f'the live record says swing signals are not yet for real money, with the numbers: {live[:240]!r}')
+        check('NOT PROVEN, PAPER TRADING ONLY' in live and 'Time and trade count alone never qualify' in live, f'the live record shows the NOT PROVEN banner and the gate: {live[:300]!r}')
         check(not errs, f'no page errors on the Record page {errs}')
         await pg.close()
 
