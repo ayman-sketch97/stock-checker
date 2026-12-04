@@ -1968,6 +1968,9 @@ html:root[data-theme="dark"] #go, html:root[data-theme="dark"] .btn:not(.btn-out
 /* dark mode: the gold fill was being stripped, leaving dark text on a dark page; restore the fill so the dark text reads (also fixes the live site) */
 @media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) body .btn:not(.btn-outline):not(.btn-bad):not(.btn-accent):not(.ghost):not(.btn-ghost):not(.btn-alt) { background-color: #d6b972 !important; background-image: linear-gradient(180deg, #e8d29c, #d6b972) !important; } }
 html:root[data-theme="dark"] body .btn:not(.btn-outline):not(.btn-bad):not(.btn-accent):not(.ghost):not(.btn-ghost):not(.btn-alt) { background-color: #d6b972 !important; background-image: linear-gradient(180deg, #e8d29c, #d6b972) !important; }
+/* dark mode: outline buttons keep the dark surface so their text stays readable (live bug: hard-coded light fill) */
+@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) body .btn.btn-outline { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--border) !important; } }
+html:root[data-theme="dark"] body .btn.btn-outline { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--border) !important; }
 /* collapsible cards: the key line stays fully visible when closed (was clipped with an ellipsis) */
 html .cx-sum { white-space: normal; overflow: visible; text-overflow: clip; }
 /* scanner: compact rows */
