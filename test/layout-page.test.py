@@ -97,7 +97,7 @@ async def main():
                 box = await pg.evaluate("(() => { const n = document.getElementById('nav'); const r = n.getBoundingClientRect(); const cs = getComputedStyle(n); return { pos: cs.position, top: r.top, bottom: r.bottom, left: r.left, right: r.right, vh: innerHeight, vw: innerWidth }; })()")
                 if w < 1024:
                     check(box['pos'] == 'fixed' and abs(box['bottom'] - box['vh']) < 1 and box['left'] == 0 and abs(box['right'] - box['vw']) < 1, f'{w}px {theme}: the tab bar is docked to the bottom edge, full width: {box}')
-                    await pg.evaluate('window.scrollTo({top: document.documentElement.scrollHeight, behavior: "instant"})')
+                    await pg.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
                     foot = await pg.evaluate("(() => { const f = document.querySelector('footer'); return f.getBoundingClientRect().bottom - parseFloat(getComputedStyle(f).paddingBottom); })()")
                     nav_top = await pg.evaluate("document.getElementById('nav').getBoundingClientRect().top")
                     check(foot <= nav_top + 1, f'{w}px {theme}: the end of the page sits above the tab bar (end of footer text {foot:.0f}, bar top {nav_top:.0f})')
