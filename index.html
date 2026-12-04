@@ -1965,9 +1965,21 @@ html:root[data-theme="dark"] .px .m.up, html:root:not([data-theme="light"]) .px 
 /* dark mode primary button text */
 @media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) #go, html:root:not([data-theme="light"]) .btn:not(.btn-outline) { color: #1a1407 !important; } }
 html:root[data-theme="dark"] #go, html:root[data-theme="dark"] .btn:not(.btn-outline) { color: #1a1407 !important; }
+/* dark mode: the gold fill was being stripped, leaving dark text on a dark page; restore the fill so the dark text reads (also fixes the live site) */
+@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) body .btn:not(.btn-outline):not(.btn-bad):not(.btn-accent):not(.ghost):not(.btn-ghost):not(.btn-alt) { background-color: #d6b972 !important; background-image: linear-gradient(180deg, #e8d29c, #d6b972) !important; } }
+html:root[data-theme="dark"] body .btn:not(.btn-outline):not(.btn-bad):not(.btn-accent):not(.ghost):not(.btn-ghost):not(.btn-alt) { background-color: #d6b972 !important; background-image: linear-gradient(180deg, #e8d29c, #d6b972) !important; }
+/* stock page hero: charcoal panel with gold type (was navy); fv boxes share the 8px corner */
+html #page-stock .co { background: #23221f !important; border-radius: 8px; }
+html .fv-box { border-radius: 8px; }
+html .fv-pill { border-radius: 6px; }
+/* stock page: data status strip */
+html .dstrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; padding: 14px 18px; margin: 14px 0; }
+html .dstrip span { display: block; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+html .dstrip b { font-size: 15px; font-weight: 650; }
 @media (max-width: 820px) {
   html .top { gap: 10px; }
   html .wrap { padding-left: 16px; padding-right: 16px; }
+  html .dstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
 </head>
@@ -3169,6 +3181,18 @@ html:root[data-theme="dark"] #go, html:root[data-theme="dark"] .btn:not(.btn-out
         h('p', { class: 'fv-sub', text: `${dq ? 'Data quality: ' + dq + '. ' : 'Data quality unknown. '}The checker’s own score, not a proven edge.` })),
       h('div', { class: 'fv-box fv-unk' }, h('h2', { text: 'What the tool does not know' }), h('ul', null, unknown.map((t) => h('li', { text: t })))));
   }
+  // redesign: one plain strip with the data status (freshness, quality, risk limit, real-money status). Display only:
+  // every value is one the page already shows elsewhere; nothing is recalculated.
+  function dataStrip(d) {
+    const cell = (k, v, warn) => h('div', null, h('span', { text: k }), h('b', { text: v, style: warn ? 'color:var(--warn-ink)' : '' }));
+    const pt = typeof d.priceTime === 'string' && d.priceTime ? d.priceTime.charAt(0).toUpperCase() + d.priceTime.slice(1) : 'Price date unknown';
+    const dq = d.dataQuality && d.dataQuality.label ? d.dataQuality.label : 'Unknown';
+    return h('section', { class: 'card dstrip', 'aria-label': 'Data status' },
+      cell('Data freshness', pt),
+      cell('Data quality', dq),
+      cell('Risk per trade', pct(limits().swingRisk, 1) + ' of portfolio'),
+      cell('Real-money status', 'NOT PROVEN, PAPER ONLY', true));
+  }
   // fair-value ladder: bull / fair / buy below / bear on a vertical scale, with a NOW marker at the real price
   function ladder(d) {
     const f = d.fairValue, bb = d.pricePlan && d.pricePlan.buyBelow;
@@ -3212,15 +3236,17 @@ html:root[data-theme="dark"] #go, html:root[data-theme="dark"] .btn:not(.btn-out
       (tech.heroChips = h('div', { class: 'vh-chips' })),
       (tech.heroBars = h('div', { class: 'vh-bars' })),
       (tech.spark = h('div', { class: 'spark', hidden: true }))));
+    // redesign: the assessment and the four-part first view come straight after the header (same cards, new order)
+    tech.assess = assessmentCard(d, d.price, null);
+    result.append(tech.assess);
+    result.append(firstView(d));
+    result.append(dataStrip(d));
     const caseC = caseCard(d);
     result.append(caseC);
     { const ph = plainHistoryCard(d); if (ph) result.append(ph); }
     { const rf = redflagCard(d); if (rf) result.append(rf); }
     if (HAS_SITE) result.append(peerCard(d));
-    result.append(firstView(d));
     tech.banner = decisionBanner(d, d.price, null);
-    tech.assess = assessmentCard(d, d.price, null);
-    result.append(tech.assess);
     const own = ownRow(d);
     if (own) result.append(own);
     paintSpark();
