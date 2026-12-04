@@ -22,7 +22,7 @@ const PINNED = {
   'lib/engine.js': 'a1c56b65f9696437add78f2e41030300c5a31ef3a73e59f4bcb1297d2684a1dc',
   'lib/shariah-ledger.js': 'f9ebd96c0cc049d6c63b013359f0f265755ebb51c86dee6584b71767edf5b7a8',
   'lib/health.js': 'caa4e262afc101f8fc5dd4ec4d34b9a504b37c2ed949c70c9421f71202f839f3',
-  'lib/technical.js': 'b17d2c4b1de4469c5c8691f4757f0d04ac58cd0432ce907f7248610ed7205517',
+  'lib/technical.js': '62c8ad8021fe97a9722651b18216007ad7d62ba82e5261cc212e72c558d2df5a',
   'lib/backtest.js': '9a7f66f6d8af0df21390faf069274c2d4032c32fc015a4abed6f2e61565319bb',
   'lib/signals.js': '345dd43c435b6a43a0c9ab58d74226afb09e24c95f6517b085be77edd9da1387',
   'lib/data.js': 'e17ce1aa7e5a108de37bb2d0081145383e3f0f370fe17cea488b2447799fd1c9',

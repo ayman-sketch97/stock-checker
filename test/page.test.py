@@ -508,6 +508,10 @@ async def main():
         tr = pg.locator('#page-stock section[aria-label="Trend in plain words"]')
         trt = (await tr.inner_text()) if await tr.count() else ''
         check(await tr.count() == 1 and any(x in trt for x in ('Above its', 'Below its', 'not available')), f'Technical tab: the trend is stated in one plain sentence: {trt[:160]!r}')
+        sw = pg.locator('#page-stock section[aria-label="Swing trade plan"]')
+        check(await sw.count() == 1 and await sw.locator(':scope > .cx-body').evaluate('e=>!e.hidden'), 'Technical tab: the swing plan is open by default')
+        swt = (await sw.inner_text()) if await sw.count() else ''
+        check('NOT PROVEN, PAPER TRADING ONLY' in swt and 'Approximately 4 in 10 trades win. Losing streaks are normal.' in swt and ('chart resistance' in swt or 'standard 2R' in swt), f'Technical tab: proof banner, win-rate line and target source shown: {swt[:300]!r}')
         check(not errs, f'no page errors on the Technical tab {errs}')
         await pg.close()
 

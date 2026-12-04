@@ -4256,6 +4256,8 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       h('p', { class: 'sub', text: `Setup: ${SETUP_NAME[p.setup] || p.setup}. A short-term plan (weeks to a few months), separate from the long-term plan on the Fundamental tab.` }),
       // stage 11: while advice is paused the signal, the order and the exit steps are hidden; the levels stay as numbers
       HAS_SITE ? h('p', { class: 'hint stale paused-note', text: 'Advice paused: the nightly update is late, so no swing signal, entry or exit instruction is given. The levels below are for reference only.' }) : null);
+    card.dataset.cxOpenDefault = '1'; // the plan opens by default
+    if (!swingProven()) card.append(h('div', { class: 'callout', style: 'border-left:4px solid var(--warn)' }, h('b', { text: 'NOT PROVEN, PAPER TRADING ONLY. ' }), 'These signals have not passed the proof tests yet. Do not trade them with real money.'));
     if (paper) card.append(paperNote('Follow it in the Journal as a paper trade to learn the rules without risking money.'));
     if (halalFail) {
       card.append(h('div', { class: 'callout', text: 'This company fails the Shariah screen, so there is no entry or exit plan. The chart is for information only.' }));
@@ -4307,8 +4309,9 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     card.append(h('div', { class: 'plan-grid' },
       entryVal,
       planVal('sw-stop', 'Stop loss', price(p.stop), isNum(p.riskPct) ? `−${pct(p.riskPct, 1)} from entry` : ''),
-      planVal('sw-target', 'Target 1', price(p.target1), `${up(p.target1)} · ${p.rr1}R`),
-      planVal('sw-target', 'Target 2', price(p.target2), `${up(p.target2)} · ${p.rr2}R`)));
+      planVal('sw-target', 'Target 1', price(p.target1), `${up(p.target1)} · ${p.rr1}R · ${p.t1Src === 'resistance' ? 'chart resistance' : 'standard 2R'}`),
+      planVal('sw-target', 'Target 2', price(p.target2), `${up(p.target2)} · ${p.rr2}R · ${p.t2Src === 'resistance' ? 'chart resistance' : 'standard 3R'}`)));
+    card.append(h('p', { class: 'note', text: '"Chart resistance" means the target sits at a price level where the stock has stalled before. "Standard 2R or 3R" means no such level was close enough, so the target is 2 or 3 times the distance to the stop. Approximately 4 in 10 trades win. Losing streaks are normal.' }));
     if (isNum(p.riskPct) && p.riskPct >= 0.1) {
       card.append(h('div', { class: 'callout', style: 'border-left:4px solid var(--warn)' }, h('b', { text: 'Volatile stock. ' }),
         `It moves about ${pct(T.indicators.atrPct, 1)} on a normal day, so the stop sits ${pct(p.riskPct, 0)} below the entry. Keep the position small: the calculator below shows how small.`));
