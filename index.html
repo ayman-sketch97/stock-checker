@@ -8249,7 +8249,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
         h('dt', { text: 'Watchlist positions' }), h('dd', { text: 'The shares and cost you type on a followed company. They drive the daily brief, the Dashboard and the Watchlist alerts. Quick to edit; not a permanent record.' }),
         h('dt', { text: 'Portfolio ledger' }), h('dd', { text: 'Your cash, buys, sells, dividends and fees as entries that cannot be quietly changed (a mistake is voided by a new entry). Under Portfolio. It is kept apart from the Watchlist positions and the two totals are never added together.' }),
         h('dt', { text: 'Journal' }), h('dd', { text: 'Your own trades with the reason you took them and how they went, for learning from them. It does not change what the Portfolio page or the ledger hold.' }),
-        h('dt', { text: 'Backups' }), h('dd', { text: 'All of them live in this browser only. One backup file (Journal page, Save backup) covers all three.' }))));
+        h('dt', { text: 'Backups' }), h('dd', { text: 'All of them live in this browser only. A copy leaves this device only if you yourself turn on an account or your own backup service. One backup file (Journal page, Save backup) covers all three.' }))));
     return head;
   }
   async function renderAdvisor() {
@@ -9692,7 +9692,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   }
   async function renderJournal() {
     const el = $('#page-journal');
-    const head = withWhich(pageHead('Journal', 'Your own trades: what you bought, why, and how it went. Saved on this device only; nothing is sent anywhere.'));
+    const head = withWhich(pageHead('Journal', 'Your own trades: what you bought, why, and how it went. Saved on this device only. A copy leaves this device only if you yourself turn on an account or your own backup service.'));
     const [scr, bt] = await Promise.all([loadScreen(), loadBtSummary()]);
     if (page !== 'journal') return;
     await autoCloseJournal();
@@ -9846,7 +9846,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     });
     const old = !j.backup || daysApart(j.backup, localISO()) > 14;
     bk.append(...[
-      h('p', { class: 'sub', text: 'The journal, your watchlist (with the shares you own) and the Portfolio page live in this browser only. Save a backup file now and then (on iPhone it goes to Files, where iCloud can keep it), and load it on your iPad or laptop to see the same data there.' }),
+      h('p', { class: 'sub', text: 'The journal, your watchlist (with the shares you own) and the Portfolio page live in this browser only. A copy leaves this device only if you yourself turn on an account or your own backup service. Save a backup file now and then (on iPhone it goes to Files, where iCloud can keep it), and load it on your iPad or laptop to see the same data there.' }),
       j.trades.length && old ? h('div', { class: 'callout', text: j.backup ? `Last backup ${shortDate(j.backup)}. Time for a new one.` : 'No backup yet. If the browser’s data is cleared, the journal goes with it.' }) : null,
       h('div', { class: 'row-actions' },
         h('button', { class: 'btn btn-sm', type: 'button', disabled: j.trades.length || W.load().items.length || ADV.load().profile || SHL.load().entries.length || THS.load().entries.length || PFL.load().entries.length ? null : true, onclick: () => { const k = JR.load(); k.backup = localISO(); JR.save(k); saveFile(`stock-checker-backup-${localISO()}.json`, JSON.stringify(backupOf(k), null, 1), 'application/json'); setTimeout(rerender, 800); } }, 'Save backup'),
@@ -14160,7 +14160,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       box.append(shown);
     } else {
       box.append(h('p', { class: 'rec-line' }, icon('ok', 'Off'), h('span', null, h('b', { text: 'Off. ' }), n.any ? 'If this app is deleted or its data is cleared, your records are gone. Cloud backup keeps a scrambled copy in your own free Cloudflare storage and brings everything back with one key.' : 'Turn it on before you add records, so nothing is ever lost.')));
-      const url = h('input', { type: 'text', placeholder: 'https://your-worker.workers.dev', 'aria-label': 'Backup Worker address', value: PUSH.load().url || '', autocapitalize: 'none', autocorrect: 'off' });
+      const url = h('input', { type: 'text', placeholder: 'Address of your own backup service (https://…)', 'aria-label': 'Backup service address', value: PUSH.load().url || '', autocapitalize: 'none', autocorrect: 'off' });
       const out = h('div');
       box.append(h('div', { class: 'ai' }, url, h('button', { class: 'btn btn-sm', type: 'button', onclick: async (ev) => {
         const base = pushBase(url.value);
@@ -14383,7 +14383,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     const box = h('section', { class: 'rec-box' + (due ? ' rec-due' : ''), 'aria-label': 'Your records on this device' });
     box.append(h('h3', { text: 'Your records: kept on this device only' }));
     if (!n.any) {
-      box.append(h('p', { class: 'rec-line', text: 'Nothing is recorded yet. When you add holdings, journal trades or ledger entries, they are saved in this browser only, and this card tells you when to save a backup file.' }));
+      box.append(h('p', { class: 'rec-line', text: 'Nothing is recorded yet. When you add holdings, journal trades or ledger entries, they are saved in this browser only (a copy leaves this device only if you turn on an account or your own backup service), and this card tells you when to save a backup file.' }));
     } else {
       const bits = [];
       if (n.owned) bits.push(`${n.owned} position${n.owned === 1 ? '' : 's'}`);
@@ -14405,8 +14405,8 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     box.append(h('p', { class: 'rec-line', 'data-persist': persistState }, icon(persistState === 'yes' ? 'good' : 'ok', persistState === 'yes' ? 'Requested and accepted' : 'Not promised'), h('span', null, h('b', { text: 'Browser storage: ' }), ps)));
     { const ab = accountBox(() => { const cur = document.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); }); if (ab) box.append(ab); }
     // The old Cloudflare-worker backup is retired in favour of the account. It stays visible only on a device where it is still turned on (so
-    // nothing silently stops), or when the address has ?cloud=1 (to restore from an old recovery key). Nothing stored is ever deleted here.
-    if (!acctOn() || CLOUD.load() || /[?&]cloud=1(&|$)/.test(location.search)) box.append(cloudBox(() => { const cur = document.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); }));
+    // nothing silently stops), or when the address has ?cloud=1 (to restore from an old recovery key). It is never offered to a new visitor. Nothing stored is ever deleted here.
+    if (CLOUD.load() || /[?&]cloud=1(&|$)/.test(location.search)) box.append(cloudBox(() => { const cur = document.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); }));
     const acts = h('div', { class: 'ai' });
     if (n.any) acts.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { const k = JR.load(); k.backup = localISO(); JR.save(k); saveFile(`stock-checker-backup-${localISO()}.json`, JSON.stringify(backupOf(k), null, 1), 'application/json'); setTimeout(() => { if (page === 'dashboard') renderDashboard(); }, 800); } }, 'Save a backup now'));
     acts.append(h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => navigate('journal') }, 'Backup and restore'));
@@ -14856,7 +14856,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       return card;
     }
     if (iosNeedsInstall) card.append(h('p', { class: 'note', text: 'On iPhone, notifications work only from the Home Screen app: tap Share, then Add to Home Screen, open Stock Checker from the new icon and come back to this page.' }));
-    const url = h('input', { type: 'url', placeholder: 'https://stock-push.your-name.workers.dev', 'aria-label': 'Notification service address', value: p.url });
+    const url = h('input', { type: 'url', placeholder: 'Address of your own notification service (https://…)', 'aria-label': 'Notification service address', value: p.url });
     if (!p.on) card.append(h('label', { class: 'note', text: 'Address of your notification service' }), url);
     const btns = h('div', { class: 'ai' });
     if (!p.on) btns.append(h('button', { class: 'btn btn-sm', type: 'button', id: 'pushOn', onclick: async (e) => { const b = pushBase(url.value); if (!b) { fail({ message: 'Paste the https address of your notification service first.' }); return; } e.target.disabled = true; msg.textContent = 'Setting up…'; try { await pushEnable(b); rerender(); } catch (x) { fail(x); e.target.disabled = false; } } }, 'Turn on phone notifications'));

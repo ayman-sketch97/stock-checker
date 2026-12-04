@@ -52,11 +52,17 @@ async def main():
         db, log = {}, []
         await mock_worker(ctx, db, log)
         seed = {'watch': {'v': 1, 'items': [{'t': 'AAPL', 'added': '2026-11-01', 'addPx': None, 'own': True}, {'t': 'NVDA', 'added': '2026-11-02', 'addPx': None}], 'snap': None, 'prev': None}}
-        pg, errs = await page_with(ctx, base, fresh, storage=seed, path='&p=dashboard')
+        # a new visitor is never offered the old cloud backup (4 Dec)
+        pg0, e0 = await page_with(ctx, base, fresh, storage=seed, path='&p=dashboard')
+        await pg0.wait_for_timeout(1500)
+        t0 = await pg0.inner_text('.rec-box')
+        check('Cloud backup' not in t0 and 'your-worker' not in await pg0.content() and 'your-name' not in await pg0.content(), 'the old Cloud backup card and its placeholder address are not shown to a new visitor')
+        await pg0.close()
+        pg, errs = await page_with(ctx, base, fresh, storage=seed, path='&p=dashboard&cloud=1')
         await pg.wait_for_timeout(1500)
         txt = await pg.inner_text('.rec-box')
         check('Cloud backup' in txt and 'Off.' in txt and 'Restore from a cloud backup' in txt, f'the records card offers cloud backup (off) and restore: {txt[:300]}')
-        await pg.fill('.cloud-box input[aria-label="Backup Worker address"]', BASE_W)
+        await pg.fill('.cloud-box input[aria-label="Backup service address"]', BASE_W)
         await pg.click('text=Turn on cloud backup')
         await pg.wait_for_timeout(1500)
         key = await pg.input_value('.cloud-key')
@@ -74,7 +80,7 @@ async def main():
         await pg.close()
 
         # a reinstall: empty storage, restore from the key
-        pg, errs = await page_with(ctx, base, fresh, storage={}, path='&p=dashboard')
+        pg, errs = await page_with(ctx, base, fresh, storage={}, path='&p=dashboard&cloud=1')
         await pg.wait_for_timeout(1500)
         puts = sum(1 for x in log if x[0] == '/sync/put')
         await pg.click('summary:has-text("Restore from a cloud backup")')
@@ -104,7 +110,7 @@ async def main():
         # a second phone signed in with the same key: opening the site joins the newer copy in, without removing anything
         import base64
         sec = json.loads(base64.urlsafe_b64decode(key[5:] + '=' * (-len(key[5:]) % 4)))['s']
-        pg2, errs2 = await page_with(ctx, base, fresh, storage={'cloud': {'url': BASE_W, 'secret': sec, 'last': '', 'hash': ''}, 'watch': {'v': 1, 'items': [{'t': 'KO', 'added': '2026-11-04', 'addPx': None}], 'snap': None, 'prev': None}}, path='&p=dashboard')
+        pg2, errs2 = await page_with(ctx, base, fresh, storage={'cloud': {'url': BASE_W, 'secret': sec, 'last': '', 'hash': ''}, 'watch': {'v': 1, 'items': [{'t': 'KO', 'added': '2026-11-04', 'addPx': None}], 'snap': None, 'prev': None}}, path='&p=dashboard&cloud=1')
         await pg2.wait_for_timeout(9000)
         items2 = await pg2.evaluate("JSON.parse(localStorage.getItem('watch')).items.map((i) => i.t).sort()")
         check(items2 == ['AAPL', 'KO', 'MSFT', 'NVDA'], f'a second phone with the same key gets the lists and keeps its own stock: {items2}')
