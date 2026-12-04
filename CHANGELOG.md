@@ -83,6 +83,7 @@ Display only. No score, verdict, formula or threshold changed.
 
 ## 1 December 2026: swing scanner, tighter maximum stop and a clearer top of the page
 
+- Scanner rules version 1.2 (4 Dec 2026, owner-approved): a setup is left out when earnings fall within 10 weekdays (it was 7). The Technical tab applies the same 10-day block, a 10% stop limit and checks on the daily candles; a stop wider than 10% is never tightened, the setup becomes "no trade". Records logged before this stay exactly as they were and are marked legacy.
 - Scanner rules version 1.1: a setup is left out when its stop is more than 10% below the entry (it was 15%). Chosen for a beginner's
   risk, not tuned to results. Tonight's list would have been 156 setups instead of 193. No other rule or weight changed.
 - The scanner page now opens on the setups that are ready now, and starts with "Top 3 for tomorrow": entry set, stop within 8%,

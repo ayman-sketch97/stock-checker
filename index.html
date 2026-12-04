@@ -4263,6 +4263,14 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       card.append(h('div', { class: 'callout', text: 'This company fails the Shariah screen, so there is no entry or exit plan. The chart is for information only.' }));
       return card;
     }
+    if (p.noTrade) {
+      card.append(h('div', { class: 'callout', style: 'border-left:4px solid var(--bad)' }, h('b', { text: p.noTrade }), p.blocked && p.blocked.rule === 'stop' ? ` The chart setup (${SETUP_NAME[p.setup] || p.setup}) would need a stop ${pct(p.riskPct, 0)} below the entry. The stop is not moved closer to make it fit, so there is no trade.` : ' No entry or exit plan is given while this holds.'));
+      if (T.dataCheck && T.dataCheck.problems && T.dataCheck.problems.length) card.append(h('p', { class: 'note', text: 'Data check: ' + T.dataCheck.problems.join('; ') + '.' }));
+      card.append(trackRecordBox(T, d));
+      return card;
+    }
+    if (p.earningsUnverified && TRADED.includes(p.setup)) card.append(h('div', { class: 'callout', style: 'border-left:4px solid var(--warn)' }, h('b', { text: 'Earnings unverified. ' }), 'The earnings calendar could not be read, so this signal may sit right before a company report. Check the date yourself before acting.'));
+    if (T.dataCheck && T.dataCheck.warnings && T.dataCheck.warnings.length) card.append(h('p', { class: 'note', text: 'Price data notes: ' + T.dataCheck.warnings.slice(0, 3).join('; ') + '.' }));
     const lead = p.status === 'active' ? 'How to enter: ' : p.status === 'none' ? 'What to wait for: ' : 'What has to happen first: ';
     card.append(h('div', { class: 'callout', 'data-act': '' }, h('b', { text: lead }), p.trigger));
     // things that make a swing trade riskier right now
@@ -13530,17 +13538,19 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
       stat('Average result', s2.n ? fmtR(s2.avgR) : 'n/a', s2.n ? 'after costs' : ''),
       stat('Open now', String(open.length), 'filled, not yet closed'),
       stat('Orders for next session', String(pending.length), 'today’s signals')));
+    const wide = recs.filter((x) => isNum(x.riskPct) && x.riskPct > 0.10).length;
+    if (wide) card.append(h('p', { class: 'note', text: `Legacy records: ${wide.toLocaleString()} of these ${recs.length.toLocaleString()} signals were logged before the 10% stop limit and had a stop wider than 10%. They stay exactly as logged and are marked "legacy" below. New signals with a stop wider than 10% are no longer given or logged.` }));
     if (!closed.length) card.append(h('p', { class: 'note', text: 'No trades have closed yet. A typical trade lasts a few weeks, so give it a few months before reading anything into the live numbers.' }));
     else if (open.length > closed.length) card.append(h('p', { class: 'note', text: `Read the closed trades with care: a stop sits closer than a target, so losing trades tend to finish first, and ${open.length.toLocaleString()} trades are still open. The real-money test above follows every trade for the same ${H} trading days, so it does not have this problem.` }));
     const tbl = (rows, cols) => h('div', { class: 'tscroll' }, h('table', { class: 'data' }, h('tr', null, cols.map((c) => h('th', { text: c[0] }))), rows.map((x) => h('tr', { class: 'click', onclick: () => openStock(x.t, 'tech') }, cols.map((c) => c[1](x))))));
     if (open.length) {
       card.append(h('h3', { text: 'Open trades' }), tbl(open.slice(0, 40), [
-        ['Stock', (x) => h('td', { text: x.t })], ['Setup', (x) => h('td', { text: SETUP_NAME[x.setup] || x.setup })],
+        ['Stock', (x) => h('td', { text: x.t })], ['Setup', (x) => h('td', { text: (SETUP_NAME[x.setup] || x.setup) + (isNum(x.riskPct) && x.riskPct > 0.10 ? ' (legacy: stop over 10%)' : '') })],
         ['Bought', (x) => h('td', { text: niceDates(x.fill) })], ['So far', (x) => { const v = isNum(x.R) ? netRc(x.R, x.riskPct, cost) : null; return h('td', { class: v > 0 ? 'up' : v < 0 ? 'down' : '', text: fmtR(v, 1) }); }]]));
     }
     if (closed.length) {
       card.append(h('h3', { text: 'Latest closed trades' }), tbl(closed.slice(0, 20), [
-        ['Stock', (x) => h('td', { text: x.t })], ['Setup', (x) => h('td', { text: SETUP_NAME[x.setup] || x.setup })],
+        ['Stock', (x) => h('td', { text: x.t })], ['Setup', (x) => h('td', { text: (SETUP_NAME[x.setup] || x.setup) + (isNum(x.riskPct) && x.riskPct > 0.10 ? ' (legacy: stop over 10%)' : '') })],
         ['Sold', (x) => h('td', { text: niceDates(x.exit) })], ['Result', (x) => { const v = netRc(x.R, x.riskPct, cost); return h('td', { class: v > 0 ? 'up' : v < 0 ? 'down' : '', text: fmtR(v, 1) }); }]]));
     }
     if (isNum(log.lapsed) && log.lapsed > 0) card.append(h('p', { class: 'note', text: `${log.lapsed.toLocaleString()} orders (all stocks) lapsed without filling. That is normal: many signals never trigger.` }));

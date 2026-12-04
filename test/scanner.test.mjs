@@ -38,7 +38,7 @@ test('the weights add up to 100 and the rules are frozen', () => {
 
 test('the rules and weights are pinned: changing one fails this test until SCAN_VERSION and the docs change with it', () => {
   const h = crypto.createHash('sha256').update(JSON.stringify({ v: S.SCAN_VERSION, rules: S.SCAN_RULES, weights: S.SCAN_WEIGHTS })).digest('hex');
-  assert.equal(h, '16a7bd4716d8d356386b6eb9c461733eeddd78959cb9f5bbf771cc15f9507a8a', 'PIN: ' + h);
+  assert.equal(h, '956830150ad49b764878af7653bae053a7d8535e5997d34db14c3fd3f551b6df', 'PIN: ' + h);
 });
 
 // ---------------------------------------------------------------- Bollinger Bands
@@ -203,12 +203,13 @@ test('every critical piece of missing, old or unreliable data keeps a stock off 
   assert.match(blockedFor({ earningsCal: 'unavailable' }), /earnings calendar could not be read/);
   assert.match(blockedFor({ earnDays: 5, earn: { date: '2026-11-12', time: '' } }), /earnings in 5 weekdays \(2026-11-12\)/);
   assert.match(blockedFor({ earnDays: 7, earn: { date: '2026-11-16', time: '' } }), /earnings in 7 weekdays/);
+  assert.match(blockedFor({ earnDays: 10, earn: { date: '2026-11-19', time: '' } }), /earnings in 10 weekdays/);
 });
 test('earnings just outside the block window are listed, but not given the event check', () => {
-  const r = S.scanStock(inp({ earnDays: 8, earn: { date: '2026-11-17', time: 'after close' } })).listed;
+  const r = S.scanStock(inp({ earnDays: 11, earn: { date: '2026-11-20', time: 'after close' } })).listed;
   assert.ok(r);
   assert.equal(r.checks.find((c) => c.key === 'events').met, false);
-  assert.ok(r.invalid.some((x) => /Earnings on 2026-11-17/.test(x)));
+  assert.ok(r.invalid.some((x) => /Earnings on 2026-11-20/.test(x)));
 });
 test('a partly failed earnings calendar lists the stock with a warning and no event credit', () => {
   const r = S.scanStock(inp({ earningsCal: 'partial' })).listed;
@@ -228,7 +229,7 @@ test('a candidate that meets every check scores 100; one that meets none scores 
   assert.equal(full.metN, 11);
   for (const c of full.checks) assert.equal(c.weight, S.SCAN_WEIGHTS.find((w) => w.key === c.key).weight);
   const weak = S.scanStock(inp({
-    wk: wk({ trend: 'down' }), rs: 40, rsPrev: 60, regime: 'down', earnDays: 10, earn: { date: '2026-11-19', time: '' },
+    wk: wk({ trend: 'down' }), rs: 40, rsPrev: 60, regime: 'down', earnDays: 11, earn: { date: '2026-11-20', time: '' },
     tech: tech({ trend: 'sideways', trendLabel: 'Sideways', setup: { ...tech().setup, rr1: 1.6 }, indicators: { ...tech().indicators, rsi: 30, upDownVolume: 0.8, relVolume: 0.9, ema21: 45, atr: 1.2 } }),
     feats: feats({ pctB: 0.95, macdHist: -0.2, macdHistPrev: -0.1 }),
   })).listed;
@@ -251,7 +252,7 @@ test('each check moves the score by exactly its weight', () => {
   drop({ tech: tech({ close: 53 }) }, 'notExtended');
   drop({ tech: tech({ indicators: { ...tech().indicators, rsi: 72 } }) }, 'momentum');
   drop({ feats: feats({ pctB: 0.9 }) }, 'bands');
-  drop({ earnDays: 9, earn: { date: '2026-11-18', time: '' } }, 'events');
+  drop({ earnDays: 12, earn: { date: '2026-11-23', time: '' } }, 'events');
   drop({ regime: 'mixed' }, 'regime');
 });
 test('unknown data is not credit: a missing RS change or market trend scores nothing and says so', () => {

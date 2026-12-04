@@ -514,6 +514,26 @@ async def main():
         check('NOT PROVEN, PAPER TRADING ONLY' in swt and 'Approximately 4 in 10 trades win. Losing streaks are normal.' in swt and ('chart resistance' in swt or 'standard 2R' in swt), f'Technical tab: proof banner, win-rate line and target source shown: {swt[:300]!r}')
         check(not errs, f'no page errors on the Technical tab {errs}')
         await pg.close()
+        # owner-approved rules: a setup that needed a stop wider than 10% is shown as no trade, with the stop left as it was
+        tech_nt = json.loads(json.dumps(tech_ok)); tech_nt['setup'].update({'status': 'none', 'noTrade': 'NO TRADE: required stop exceeds 10%.', 'blocked': {'rule': 'stop', 'was': 'active'}, 'riskPct': 0.13})
+        pg, errs = await page_with(ctx, base, fresh, None, '', 'stock-ok', {'data/tech/KO.json': tech_nt})
+        await pg.goto(base + '?selftest=1&t=KO')
+        await pg.wait_for_timeout(1500)
+        await pg.locator('button:has-text("Technical")').first.click()
+        await pg.wait_for_timeout(1200)
+        nt = await pg.inner_text('#page-stock section[aria-label="Swing trade plan"]')
+        check('NO TRADE: required stop exceeds 10%.' in nt and 'Log it as a paper trade' not in nt and 'Buy-stop trigger' not in nt, f'Technical tab: a stop wider than 10% shows no trade and no plan: {nt[:300]!r}')
+        check(not errs, f'no page errors on the no-trade plan {errs}')
+        await pg.close()
+        tech_uv = json.loads(json.dumps(tech_ok)); tech_uv['setup'].update({'status': 'active', 'setup': 'pullback', 'earningsUnverified': True})
+        pg, errs = await page_with(ctx, base, fresh, None, '', 'stock-ok', {'data/tech/KO.json': tech_uv})
+        await pg.goto(base + '?selftest=1&t=KO')
+        await pg.wait_for_timeout(1500)
+        await pg.locator('button:has-text("Technical")').first.click()
+        await pg.wait_for_timeout(1200)
+        uv = await pg.inner_text('#page-stock section[aria-label="Swing trade plan"]')
+        check('Earnings unverified' in uv, f'Technical tab: unreadable earnings data shows an unverified warning: {uv[:200]!r}')
+        await pg.close()
 
         # stage 10: the trade calculator used to share the storage key "portfolio" with the Portfolio ledger, and opening the
         # Technical tab overwrote the whole ledger with a number. The ledger must come through untouched.

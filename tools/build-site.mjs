@@ -26,7 +26,7 @@ const { getTickerIndex, getSubmissions, getCompanyFacts, getNasdaqScreener, getN
 const { analyze } = await import('../lib/engine.js');
 const { redflagMetrics, redflagCard } = await import('../lib/redflags.js');
 const { parseTreasuryCsv, TREASURY_URL } = await import('../lib/rates.js');
-const { prepare, analyzeTechnical, techContextFrom, TECH_VERSION } = await import('../lib/technical.js');
+const { prepare, analyzeTechnical, techContextFrom, applyTradeRules, TECH_VERSION } = await import('../lib/technical.js');
 const BT = await import('../lib/backtest.js');
 const SG = await import('../lib/signals.js');
 const SC = await import('../lib/scanner.js');
@@ -294,6 +294,8 @@ async function one(u) {
         tech.earnings = { ...earn, tradingDays: away, soon: away <= 10 };
       }
       tech.market = { regime: regimeAt(tech.asOf) };
+      // owner-approved rules (2026-12-04): bad candles, a stop wider than 10% and earnings within 10 trading days turn the setup into "no trade"
+      applyTradeRules(tech, { candles: P.dq, earnings: tech.earnings || null, earningsKnown: earnings.byTicker.size > 0 && earnings.failures <= 3 });
     }
     fs.writeFileSync(path.join(dataDir, 'tech', `${u.t}.json`), JSON.stringify(tech));
     // stage 8: weekly candles and Bollinger Bands for the chart, in their own file so the chart analysis above is unchanged
