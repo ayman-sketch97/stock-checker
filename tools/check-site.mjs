@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkScreenInvariants } from '../lib/gate.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REQUIRED_FILES = [
@@ -100,6 +101,8 @@ export function checkSite(dir, { commit, pins, ignoreHidden = false } = {}) {
   }
   const screen = json['data/screen.json'];
   if (screen && !(Array.isArray(screen.rows) && screen.rows.length > 0 && Array.isArray(screen.fields))) bad('data/screen.json: no companies');
+  // 6b. dataset invariants on what the pages will SHOW: no Buy above its buy price, no Buy without a clear halal pass, no verdict where the fair value is not reliable
+  if (screen && Array.isArray(screen.rows) && Array.isArray(screen.fields)) for (const v of checkScreenInvariants(screen)) bad(`data/screen.json invariant: ${v}`);
   const index = json['data/index.json'];
   if (index && screen && Array.isArray(screen.rows)) {
     const n = Array.isArray(index) ? index.length : Array.isArray(index.rows) ? index.rows.length : Array.isArray(index.companies) ? index.companies.length : null;

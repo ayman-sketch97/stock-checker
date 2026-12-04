@@ -4897,6 +4897,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
   }
   // VERDICT GATE (display only): a Buy needs the price at or below the buy price, and a fair value far from the price is not trusted.
   // The nightly engine and the permanent records keep their own verdict; this only changes what the pages show.
+  // GATE:BEGIN (pure display rules; the same text is in lib/gate.js and the build fails if a published row breaks them; tested in test/invariants.test.mjs)
   // A swing signal is listed only when its stop is within 10% of the entry (a wider stop breaks the 10% position and risk limits). No stop figure, no listing.
   const SWING_MAX_STOP = 0.1;
   const stopOk = (r) => typeof r.riskPct === 'number' && Number.isFinite(r.riskPct) && r.riskPct <= SWING_MAX_STOP + 1e-9;
@@ -4912,6 +4913,7 @@ html .stamp, html .src, html .tag, html .badge, html .pill, html .score, html .z
     if (GATE_BUY.has(code) && shariah !== undefined && shariah !== 'pass' && shariah !== 'fail') return { code: 'WATCH', why: 'halal' };
     return { code, why: null };
   }
+  // GATE:END
   const gateMoney = (x) => '$' + Number(x).toFixed(2);
   const gateModelText = (px, fair) => `The tool’s fair-value estimate (${gateMoney(fair)}) is ${fair < px ? 'less than a quarter of' : 'more than two and a half times'} the price (${gateMoney(px)}). That is too far apart for the model to be reliable here, so it gives no Buy or Avoid. Judge the business itself.`;
   function gateRow(r) {

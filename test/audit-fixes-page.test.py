@@ -83,6 +83,14 @@ async def main():
                 check(len(boxes) > 0 and not bad, f'ladder labels do not overlap ({len(boxes)} labels, {len(bad)} overlaps)')
             check(not errs, f'no page errors {errs}')
             await pg.close()
+        # one reference price: a pre-market quote never replaces the close the rules use
+        q = {'v': 1, 'asOf': fresh + 'T10:40:00Z', 'session': fresh, 'time': 'Pre Market', 'status': 'Pre Market', 'n': 1, 'q': {'KO': [150.0, 0.5, 90.0]}}
+        v = json.loads(json.dumps(stk)); v['price'] = 92.0
+        pg, errs = await page_with(ctx, base, fresh, {}, '&t=KO', extra={'quotes/quotes.json': q, 'data/KO.json': v})
+        await pg.wait_for_timeout(1800)
+        t = (await pg.inner_text('#result'))[:900]
+        check('$92.00' in t and '$150' not in t and 'delayed last sale' not in t.lower(), f'a pre-market quote is not used as the price; the close is: {t[:200]!r}')
+        await pg.close()
         # bell, Home card and Alert Centre say the same number, and open alerts are not hidden
         pg, errs = await page_with(ctx, base, fresh, {}, '#')
         await pg.wait_for_timeout(3000)

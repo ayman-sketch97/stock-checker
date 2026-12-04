@@ -30,7 +30,7 @@ function goodSite(commit = SHA, extra = '') {
   put(d, 'vendor/lightweight-charts.js', VENDOR);
   put(d, 'data/health.json', JSON.stringify({ commit, builtAt: '2026-11-06T09:00:00Z', priceDate: '2026-11-05', worst: 'ok', checks: [{ id: 'coverage' }] }));
   put(d, 'data/index.json', JSON.stringify([{ t: 'AAA' }]));
-  put(d, 'data/screen.json', JSON.stringify({ fields: ['ticker'], rows: [['AAA']] }));
+  put(d, 'data/screen.json', JSON.stringify({ fields: ['ticker', 'price', 'verdict', 'fair', 'buyBelow', 'shariah'], rows: [['AAA', 10, 'WATCH', 12, 9, 'pass']] }));
   put(d, 'data/record-summary.json', '{"days":1}');
   return d; // note: no .nojekyll, like a published Pages artifact
 }
