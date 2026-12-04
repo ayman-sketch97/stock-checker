@@ -50,7 +50,13 @@ function githubApi(repo, token) {
       return (await r.json()).artifacts;
     },
     async fetchArtifact(id, dir) {
-      const r = await fetch(`https://api.github.com/repos/${repo}/actions/artifacts/${id}/zip`, { headers: h });
+      // GitHub sometimes answers 5xx for a few minutes: try up to 5 times, waiting longer each time, before giving up
+      let r;
+      for (let k = 0; k < 5; k++) {
+        r = await fetch(`https://api.github.com/repos/${repo}/actions/artifacts/${id}/zip`, { headers: h });
+        if (r.status < 500) break;
+        await new Promise((ok) => setTimeout(ok, 5000 * (k + 1)));
+      }
       if (r.status !== 200) throw new Error(`GitHub answered ${r.status}`);
       const zip = path.join(dir, '.download.zip');
       fs.writeFileSync(zip, Buffer.from(await r.arrayBuffer()));
