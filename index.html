@@ -3299,7 +3299,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     // the Fundamental/Technical switch and a row of shortcuts to the sections sit right under the
     // company header, and the bar stays in reach while you scroll
     const jumps = h('nav', { class: 'jumps', 'aria-label': 'Sections on this page' });
-    result.insertBefore(h('div', { class: 'jumpbar' }, tabs, jumps), caseC);
+    result.insertBefore(h('div', { class: 'jumpbar' }, tabs, jumps), result.children[1] || caseC);
     result.append(fund, techPanel);
     new MutationObserver(() => { clearTimeout(buildJumps.t); buildJumps.t = setTimeout(buildJumps, 120); }).observe(result, { childList: true, subtree: true });
 
