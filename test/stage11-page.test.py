@@ -135,8 +135,9 @@ async def main():
         check(len(jumps) >= 4, f'company page: the jump bar lists the sections: {jumps}')
         pos = await pg.evaluate("getComputedStyle(document.querySelector('#result .jumpbar')).position")
         check(pos == 'sticky', 'company page: the jump bar stays in reach while scrolling')
-        order = await pg.evaluate("(() => { const r = document.getElementById('result'); const kids = [...r.children]; const bar = kids.findIndex((e) => e.classList && e.classList.contains('jumpbar')); const co = kids.findIndex((e) => e.classList && e.classList.contains('co')); const db = kids.findIndex((e) => e.classList && e.classList.contains('dbanner')); const sum = kids.findIndex((e) => e.getAttribute && e.getAttribute('aria-label') === 'At a glance summary'); return { bar, co, db, sum }; })()")
-        check(order['co'] == 0 and order['bar'] == 1 and order['db'] == -1 and order['sum'] == -1, f'company page: the hero leads, the jump bar follows, and the old banner and summary card are folded into the hero: {order}')
+        order = await pg.evaluate("(() => { const r = document.getElementById('result'); const kids = [...r.children]; const bar = kids.findIndex((e) => e.classList && e.classList.contains('jumpbar')); const co = kids.findIndex((e) => e.classList && e.classList.contains('co')); const db = kids.findIndex((e) => e.classList && e.classList.contains('dbanner')); const strip = kids.findIndex((e) => e.classList && e.classList.contains('dstrip')); const sum = kids.findIndex((e) => e.getAttribute && e.getAttribute('aria-label') === 'At a glance summary'); return { bar, co, db, sum, strip }; })()")
+        # concept match (Dec 5): the header leads and the jump bar now follows the data strip (it was straight after the header), still sticky
+        check(order['co'] == 0 and order['strip'] > 0 and order['bar'] == order['strip'] + 1 and order['db'] == -1 and order['sum'] == -1, f'company page: the header leads, the jump bar follows the data strip, and the old banner and summary card are folded into the hero: {order}')
         chips = await pg.locator('#result .vh-chips .tag').all_inner_texts()
         check(len(chips) >= 2 and any('halal' in c.lower() for c in chips), f'company page: the hero shows the verdict and halal chips: {chips}')
         bars = await pg.locator('#result .vh-bars .vh-bar .bl').all_inner_texts()
