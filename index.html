@@ -11818,7 +11818,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     if (!list.length) sec.append(h('p', { class: 'empty', text: 'No event in the official calendars falls in the next 14 days.' }));
     const rows = list.map((e) => h('li', { class: 'mk-ev' },
       h('div', { class: 'mk-when' }, h('b', { text: e.uae ? e.uae.date : (e.dateLabel || niceDates(e.date)) }), h('span', { text: e.uae ? e.uae.time + ' UAE' : 'time not published' }), e.us ? h('small', { text: `${e.us.date}, ${e.us.time} ${e.us.zone} (${e.usPlace || 'New York'})` }) : null),
-      h('div', { class: 'mk-what' }, h('b', { text: e.name }), h('small', { text: `${e.agency} · Forecast: Not available` }), e.timeNote ? h('small', { text: e.timeNote }) : null,
+      h('div', { class: 'mk-what' }, h('b', { text: e.name }), e.explain ? h('small', { text: e.explain }) : null, h('small', { text: `${e.agency} · Forecast: Not available` }), e.timeNote ? h('small', { text: e.timeNote }) : null,
         h('span', null, mkTag('scheduled'), ' ', h('a', { href: e.sourceUrl, target: '_blank', rel: 'noopener', text: 'Source' })))));
     if (rows.length) sec.append(h('ul', { class: 'mk-evs' }, ...rows));
     const cov = E.coverage || {};

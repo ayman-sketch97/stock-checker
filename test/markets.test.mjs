@@ -177,3 +177,9 @@ test('build: the retail feed alone does not hide a missing reading', async () =>
   const r = m.readings.list.find((x) => x.id === 'retail');
   assert.ok(r); assert.equal(r.status, 'unavailable'); assert.equal(r.latest, null); assert.match(r.reason, /readable|503|Denied/i);
 });
+
+test('explainer: every event kind in the calendar explains itself in plain words', () => {
+  for (const e of buildEvents(SCHEDULE)) assert.ok(e.explain && e.explain.length > 30, `${e.kind} has an explainer`);
+  const a = auctionsToSchedule(TD, '2026-12-05');
+  assert.ok(buildEvents(a)[0].explain); // auctions explain too
+});
