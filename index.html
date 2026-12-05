@@ -2039,6 +2039,40 @@ html .brand { display: inline-flex; align-items: center; gap: 10px; }
 @media (max-width: 820px) { .cc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .cc-big { font-size: 22px; } .cc-cols { grid-template-columns: 1fr; } .cc-row { grid-template-columns: 1fr auto; } .cc-mid { grid-column: 1 / -1; order: 3; } .cc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cc-card .cc-card-h h2 { font-size: 22px !important; font-family: var(--serif, Georgia, serif); }
 .dash-card .src, .dash .src { background: none; border: 0; padding: 0; border-radius: 0; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: var(--muted); display: block; margin: 0 0 4px; }
+/* ---- stock page, approved concept ---- */
+html #page-stock .co.cc-head { background: transparent !important; border: 0 !important; color: var(--ink); padding: 0; margin-top: 14px; border-radius: 0; box-shadow: none !important; align-items: flex-start; }
+html #page-stock .co.cc-head::before { display: none; }
+html #page-stock .co.cc-head h1 { font-family: var(--serif); color: var(--ink); font-weight: 500; font-size: 34px; letter-spacing: -.01em; }
+html #page-stock .co.cc-head .meta { color: var(--muted); font-size: 14px; margin-top: 6px; }
+html #page-stock .co.cc-head .px { text-align: right; } html #page-stock .co.cc-head .px .p { font-family: var(--serif); color: var(--ink); font-size: 34px; font-weight: 500; }
+html #page-stock .co.cc-head .px .m { color: var(--muted); }
+html #page-stock .co.cc-head .px .m.up { background: #e2f1e8; color: #1f5a3c; } html #page-stock .co.cc-head .px .m.down { background: #f7dfe3; color: #8f2438; }
+html #page-stock .co.cc-head .star, html #page-stock .co.cc-head .co-name button { color: #8a6a1f; }
+html #page-stock .co.cc-head .tag { background: #efe6cf; color: #6e5415; border: 0; }
+.cc-crumb { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+html #page-stock .search { margin-top: 0; } html #page-stock #recent { display: none; } html #page-stock #hint { display: none; }
+.cc-band { display: grid; grid-template-columns: 220px 1fr; background: #23221f; color: #f4efe6; border-radius: 8px; overflow: hidden; margin: 18px 0 20px; }
+.cc-bl { background: #2b2a26; padding: 22px 20px; display: flex; flex-direction: column; gap: 8px; }
+.cc-bk { font-size: 12px; letter-spacing: .12em; color: #d6b972; font-weight: 700; }
+.cc-bw { font-family: var(--serif); font-size: 40px; line-height: 1.1; color: #f1deac; }
+.cc-bt { font-size: 13px; background: #3a3832; color: #f4efe6; border-radius: 6px; padding: 6px 10px; align-self: flex-start; }
+.cc-br { padding: 22px 26px 24px; min-width: 0; } .cc-bh { font-family: var(--serif); font-size: 21px; margin: 0 0 8px; color: #fff; } .cc-bp { margin: 0 0 8px; color: #e3dccb; font-size: 15px; }
+.cc-bar { position: relative; height: 84px; margin: 14px 8px 0; }
+.cc-track { position: absolute; left: 0; right: 0; top: 36px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #2b6e4c, #9a8a2f 45%, #b8661f 70%, #a3283f); }
+.cc-mk { position: absolute; top: 0; width: 0; } .cc-mk i { position: absolute; left: -2px; top: 30px; width: 4px; height: 20px; background: #f4efe6; border-radius: 2px; }
+.cc-mk span { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; text-align: center; font-size: 12px; color: #d9d2c0; line-height: 1.25; top: -2px; } .cc-mk b { color: #fff; font-size: 13px; }
+.cc-mk.dn span { top: 54px; }
+.cc-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.cc-fc { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid #8a6a1f; border-radius: 8px; padding: 18px; min-width: 0; }
+.cc-fc.c-q { border-top-color: #2b6e4c; } .cc-fc.c-v { border-top-color: #9a5b0c; } .cc-fc.c-t { border-top-color: #b8913f; } .cc-fc.c-s { border-top-color: #2b6e4c; }
+.cc-fc h3 { margin: 0 0 10px; font: 700 12px/1.2 "Inter Var", system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.cc-fbig { font-family: var(--serif); font-size: 32px; line-height: 1.15; margin: 2px 0 8px; } .cc-fbig small { font-size: 16px; color: var(--muted); margin-left: 2px; } .cc-fbig.warn { color: #9a5b0c; }
+.cc-serif-good { color: #2b6e4c; } .cc-serif-bad { color: #a3283f; } .cc-serif-warn { color: #9a5b0c; }
+.cc-fr { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14.5px; } .cc-fr span { color: var(--ink-2); } .cc-fr:first-of-type { margin-top: 10px; }
+.cc-fp { font-size: 14px; color: var(--ink-2); margin: 10px 0 0; border-top: 1px solid var(--border); padding-top: 10px; }
+.cc-fc .tag { margin: 0 6px 6px 0; }
+html #page-stock .cc-trend .spark-range { border-color: var(--border); background: transparent; } html #page-stock .cc-trend .spark-range button { color: var(--ink); } html #page-stock .cc-trend .spark-range button:hover { background: #f1e9d6; } html #page-stock .cc-trend .spark-range button[aria-pressed="true"] { background: #23221f; color: #f1deac; box-shadow: none; }
+@media (max-width: 820px) { .cc-band { grid-template-columns: 1fr; } .cc-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } html #page-stock .co.cc-head h1 { font-size: 26px; } html #page-stock .co.cc-head .px .p { font-size: 26px; } .cc-mk span { font-size: 11px; } }
 </style>
 </head>
 <body>
@@ -2882,7 +2916,7 @@ html .brand { display: inline-flex; align-items: center; gap: 10px; }
       h('ul', { class: 'clean rv-rules' }, RV.rules.map((x) => h('li', { class: 'rv-' + x.state, text: x.text }))),
       h('p', { class: 'note', text: RV.note + ' It does not use the ranking score, and it is not advice to trade. Your own limits are checked separately.' }));
   }
-  function assessmentCard(d, px, stale) {
+  function assessmentCard(d, px, stale, skipA) {
     const unrel = isUnreliable(d);
     const code = d.verdict && d.verdict.code;
     const halalFail = false;
@@ -2893,7 +2927,7 @@ html .brand { display: inline-flex; align-items: center; gap: 10px; }
     const range = !unrel && f && isNum(f.bear) && isNum(f.base) && isNum(f.bull) && isNum(px)
       ? h('p', { class: 'ac-range', text: `Estimated fair value ${price(f.base)} (range ${price(f.bear)} to ${price(f.bull)}); the price is ${price(px)}, ${px <= f.base ? pct(1 - px / f.base, 0) + ' below' : pct(px / f.base - 1, 0) + ' above'} the base estimate. An estimate, not a promise.` }) : null;
     return h('section', { class: 'card assess', 'aria-label': 'Assessment and eligibility' },
-      h('div', { class: 'ac-row a-' + aTone },
+      skipA ? null : h('div', { class: 'ac-row a-' + aTone },
         h('div', { class: 'ac-k', text: 'A. Investment assessment' }),
         h('div', { class: 'ac-t', text: A.title }),
         h('p', { class: 'ac-p', text: A.text }), range),
@@ -3220,7 +3254,7 @@ html .brand { display: inline-flex; align-items: center; gap: 10px; }
     }).catch(() => { sec.append(h('p', { class: 'empty', text: 'Could not load the peer data. Try again later.' })); });
     return sec;
   }
-  function firstView(d) {
+  function firstView(d, onlyUnknown) {
     const box = (title, ...kids) => h('div', { class: 'fv-box' }, h('h2', { text: title }), ...kids);
     const sh = d.shariah && typeof d.shariah === 'object' ? d.shariah : null;
     const SH = { pass: ['good', 'Passes the tool’s screen'], fail: ['bad', 'Fails the tool’s screen'], review: ['warn', 'Needs checking'] };
@@ -3234,11 +3268,11 @@ html .brand { display: inline-flex; align-items: center; gap: 10px; }
     if (Array.isArray(d.dataGaps)) for (const g of d.dataGaps.slice(0, 3)) if (typeof g === 'string' && g) unknown.push(g.charAt(0).toUpperCase() + g.slice(1) + (/[.!?]$/.test(g) ? '' : '.'));
     const pt = typeof d.priceTime === 'string' && d.priceTime ? d.priceTime.charAt(0).toUpperCase() + d.priceTime.slice(1) : 'Price date unknown';
     return h('section', { class: 'fv', 'aria-label': 'First view' },
-      box('Analysis price', h('div', { class: 'fv-big', text: price(d.price) }), h('p', { class: 'fv-sub', text: `${pt} · ${d.priceSource || 'source unknown'} · end-of-day close, not real time` })),
+      ...(onlyUnknown ? [] : [box('Analysis price', h('div', { class: 'fv-big', text: price(d.price) }), h('p', { class: 'fv-sub', text: `${pt} · ${d.priceSource || 'source unknown'} · end-of-day close, not real time` })),
       box('Shariah status', h('span', { class: 'fv-pill fv-' + shp[0], text: shp[1] }),
         h('p', { class: 'fv-sub', text: `AAOIFI-style ratios from SEC filings${sh && sh.dataDate ? ', data as of ' + sh.dataDate : ''}. Preliminary, not certification: confirm on Zoya or Musaffa.` })),
       box('Quality', h('span', { class: 'fv-pill fv-' + (ql ? 'good' : 'na'), text: ql ? `${ql.label}${isNum(ql.score) ? ' (' + ql.score + ')' : ''}` : 'Unknown' }),
-        h('p', { class: 'fv-sub', text: `${dq ? 'Data quality: ' + dq + '. ' : 'Data quality unknown. '}The checker’s own score, not a proven edge.` })),
+        h('p', { class: 'fv-sub', text: `${dq ? 'Data quality: ' + dq + '. ' : 'Data quality unknown. '}The checker’s own score, not a proven edge.` }))]),
       h('div', { class: 'fv-box fv-unk' }, h('h2', { text: 'What the tool does not know' }), h('ul', null, unknown.map((t) => h('li', { text: t })))));
   }
   // redesign: one plain strip with the data status (freshness, quality, risk limit, real-money status). Display only:
@@ -3275,32 +3309,95 @@ html .brand { display: inline-flex; align-items: center; gap: 10px; }
       f.base > 0 ? h('div', { class: 'lad-sum' }, h('b', { text: d.price <= f.base ? `${pct(1 - d.price / f.base, 0)} under` : `${pct(d.price / f.base - 1, 0)} above` }), h('span', { text: ` the tool's base fair value estimate of ${price(f.base)}. The range runs from ${price(f.bear)} (bear) to ${price(f.bull)} (bull).` })) : null);
   }
 
+  // ---- approved concept layout for a company: dark assessment band with the buy / fair / now bar, then four coloured-top cards.
+  // Display only: every value comes from fields the page already shows (verdict, labels, pricePlan, fairValue, shariah, the chart analysis).
+  function ccBand(d) {
+    const unrel = isUnreliable(d);
+    const code = d.verdict && d.verdict.code;
+    const A = assessmentOf(code, unrel, d.dataQuality && d.dataQuality.level, d.labels && d.labels.valuation && d.labels.valuation.label, d.labels && d.labels.quality && isNum(d.labels.quality.score) ? d.labels.quality.score : null);
+    const f = d.fairValue, bb = d.pricePlan && d.pricePlan.buyBelow;
+    const word = unrel ? 'No view' : ({ BUY_STRONG: 'Strong buy', BUY: 'Buy', CONTRARIAN: 'Bargain?', WATCH: 'Watch', LOOK: 'Look', PASS: 'Pass', AVOID_WEAK: 'Avoid', AVOID_SHARIAH: 'Avoid', SPECULATIVE: 'Risky' }[code] || 'No view');
+    const dq = d.dataQuality && d.dataQuality.label ? d.dataQuality.label : 'Data confidence unknown';
+    const head = (d.verdict && d.verdict.summary && !unrel) ? d.verdict.summary : A.title;
+    const fvOk = !unrel && f && isNum(f.bear) && isNum(f.base) && isNum(f.bull) && isNum(d.price);
+    const kids = [h('p', { class: 'cc-bh', text: A.title }), h('p', { class: 'cc-bp', text: A.text })];
+    if (fvOk) kids.push(h('p', { class: 'cc-bp', text: `Estimated fair value ${price(f.base)} (range ${price(f.bear)} to ${price(f.bull)}); the price is ${price(d.price)}, ${d.price <= f.base ? pct(1 - d.price / f.base, 0) + ' below' : pct(d.price / f.base - 1, 0) + ' above'} the base estimate. An estimate from the filings, not a price target.` }));
+    if (fvOk) {
+      const lo = Math.min(f.bear, d.price, isNum(bb) ? bb : f.bear), hi = Math.max(f.bull, d.price);
+      const x = (v) => Math.max(2, Math.min(98, ((v - lo) / ((hi - lo) || 1)) * 100));
+      const mk = (cls, label, v) => h('div', { class: 'cc-mk ' + cls, style: `left:${x(v)}%` }, h('i'), h('span', null, label, h('br'), h('b', { text: price(v) })));
+      kids.push(h('div', { class: 'cc-bar', role: 'img', 'aria-label': `Buy below ${price(bb)}, fair value ${price(f.base)}, price now ${price(d.price)}` },
+        h('div', { class: 'cc-track' }), isNum(bb) ? mk('up', 'Buy below', bb) : null, mk('up', 'Fair value', f.base), mk('dn', 'Now', d.price)));
+    }
+    return h('section', { class: 'cc-band', 'aria-label': 'Assessment' },
+      h('div', { class: 'cc-bl' }, h('span', { class: 'cc-bk', text: 'ASSESSMENT' }), h('div', { class: 'cc-bw', text: word }), h('span', { class: 'cc-bt', text: dq })),
+      h('div', { class: 'cc-br' }, ...kids));
+  }
+  function ccFour(d) {
+    const L = d.labels || {}, unrel = isUnreliable(d), f = d.fairValue, last = Array.isArray(d.history) && d.history.length ? d.history[d.history.length - 1] : null;
+    const row = (k, v) => h('div', { class: 'cc-fr' }, h('span', { text: k }), h('b', { text: v }));
+    const card = (cls, k, ...kids) => h('article', { class: 'cc-fc ' + cls }, h('h3', { text: k }), ...kids);
+    const big = (v, small, tone) => h('div', { class: 'cc-fbig ' + (tone || '') }, v, small ? h('small', { text: small }) : null);
+    const q = L.quality && isNum(L.quality.score) && !unrel ? L.quality : null, hl = L.health && isNum(L.health.score) && !unrel ? L.health : null;
+    const gr = L.growth && isNum(L.growth.score) && !unrel ? L.growth : null;
+    const fcfM = last && isNum(last.fcf) && isNum(last.revenue) && last.revenue > 0 ? last.fcf / last.revenue : null;
+    const quality = card('c-q', 'Fundamental quality', q ? big(String(q.score), '/100') : big('Unknown'), q ? tagEl(q.label, 'good') : null,
+      row('Health', hl ? `${hl.score}/100` : 'Unknown'), row('Growth', gr ? `${gr.score}/100` : 'Unknown'), row('Return on capital', last && isNum(last.roic) ? pct(last.roic, 0) : 'Unknown'), row('Free cash flow margin', fcfM !== null ? pct(fcfM, 1) : 'Unknown'));
+    const vl = L.valuation && L.valuation.label && !unrel ? L.valuation.label : null;
+    const gap = !unrel && f && isNum(f.base) && f.base > 0 && isNum(d.price) ? (d.price <= f.base ? `${pct(1 - d.price / f.base, 0)} under fair value` : `${pct(d.price / f.base - 1, 0)} above fair value`) : null;
+    const val = card('c-v', 'Valuation', big(vl || 'Unknown', '', vl === 'Overvalued' ? 'warn' : ''), gap ? tagEl(gap, 'warn') : null,
+      row('Fair value', !unrel && f ? price(f.base) : 'Unknown'), row('Buy below', !unrel && d.pricePlan ? price(d.pricePlan.buyBelow) : 'Unknown'), row('Bear case', !unrel && f ? price(f.bear) : 'Unknown'), row('Bull case', !unrel && f ? price(f.bull) : 'Unknown'));
+    const techBody = h('div', { class: 'cc-tb' }, big('Loading…'));
+    tech.ccTech = techBody;
+    const technical = card('c-t', 'Technical setup', techBody);
+    const sh = d.shariah && typeof d.shariah === 'object' ? d.shariah : null;
+    const SH = { pass: ['Likely halal', 'good', 'Tool screen: pass'], fail: ['Not halal', 'bad', 'Tool screen: fail'], review: ['Needs checking', 'warn', 'Tool screen: review'] };
+    const sp = sh && SH[sh.status] ? SH[sh.status] : ['Unknown', 'warn', 'Tool screen: unknown'];
+    const shariah = card('c-s', 'Shariah eligibility', h('div', { class: 'cc-fbig cc-serif-' + sp[1], text: sp[0] }), tagEl(sp[2], sp[1]),
+      h('p', { class: 'cc-fp', text: `AAOIFI-style ratios from SEC filings${sh && sh.dataDate ? ', data as of ' + sh.dataDate : ''}. An early warning, not certification.` }), h('p', { class: 'cc-fp', text: 'Zoya is the final authority.' }),
+      h('button', { class: 'cc-link', type: 'button', onclick: () => navigate('shariah'), text: 'Record a Zoya check' }));
+    return h('section', { class: 'cc-four', 'aria-label': 'Quality, valuation, technical and Shariah' }, quality, val, technical, shariah);
+  }
+  function paintCcTech() {
+    const t = tech; if (!t || !t.ccTech || !t.ccTech.isConnected) return;
+    const T = t.data && t.data.ok ? t.data : null;
+    const row = (k, v) => h('div', { class: 'cc-fr' }, h('span', { text: k }), h('b', { text: v }));
+    if (!T) { t.ccTech.replaceChildren(h('div', { class: 'cc-fbig', text: t.data ? 'Not available' : 'Loading…' })); return; }
+    const p = T.setup && typeof T.setup === 'object' ? T.setup : null;
+    const st = p && p.status;
+    const paper = st === 'active' && !swingProven();
+    const sn = p ? (SETUP_NAME[p.setup] || p.setup) : '';
+    const kids = [h('div', { class: 'cc-fbig' }, String(T.score), h('small', { text: '/100' })), tagEl(T.label || '', 'neutral')];
+    if (p && st === 'active') kids.push(tagEl(`${sn} setup active`, 'neutral'), paper ? tagEl('Paper only', 'warn') : null,
+      row('Buy above', price(p.entry)), row('Stop', `${price(p.stop)} (−${pct(p.riskPct, 1)})`), row('Target 1', price(p.target1)), row('Target 2', price(p.target2)));
+    else kids.push(row('Setup', st === 'wait' ? 'Wait' : st === 'watch' ? 'Watch' : 'No trade'), row('Trend', T.trendLabel || 'n/a'));
+    t.ccTech.replaceChildren(...kids.filter(Boolean));
+  }
   function render(d) {
     destroyChart();
     result.replaceChildren();
     const L = d.labels, f = d.fairValue, v = d.verdict;
     tech = { d, data: d.technical && d.technical.ok !== undefined ? d.technical : null, promise: null, rendered: false, chart: null, refit: null, rebuild: null, glance: null, row: null, range: '6M', ext: null, extP: null };
 
-    // company header
-    result.append(h('div', { class: 'co' },
+    // company header: plain light title row (concept); the chart and score bars move to their own flat card below
+    result.append(h('div', { class: 'co cc-head' },
       h('div', { style: 'min-width:0' },
-        h('div', { class: 'co-name' }, h('h1', { text: d.name }), starButton(d)),
-        h('div', { class: 'meta', text: [d.ticker, d.exchange, industry(d.industry)].filter(Boolean).join(' · ') })),
+        h('div', { class: 'cc-crumb', text: 'Discover › Search' }),
+        h('div', { class: 'co-name' }, h('h1', { text: d.name }), tagEl(d.ticker, 'neutral'), starButton(d)),
+        h('div', { class: 'meta', text: [d.exchange, industry(d.industry), isNum(d.marketCap) ? `Market value ${money(d.marketCap)}` : ''].filter(Boolean).join(' · ') })),
       h('div', { class: 'px' },
         (tech.pxEl = h('div', { class: 'p', text: price(d.price) })),
         (tech.pxSub = h('div', { class: 'm' })),
         (tech.rtEl = h('div', { class: 'm rt-line', hidden: true })),
-        h('div', { class: 'm', text: isNum(d.marketCap) ? `Market value ${money(d.marketCap)}` : '' }),
-        (tech.retEl = h('div', { class: 'm vh-rets', hidden: true }))),
-      ladder(d),
-      (tech.heroChips = h('div', { class: 'vh-chips' })),
-      (tech.heroBars = h('div', { class: 'vh-bars' })),
-      (tech.spark = h('div', { class: 'spark', hidden: true }))));
-    // redesign: the assessment and the four-part first view come straight after the header (same cards, new order)
-    tech.assess = assessmentCard(d, d.price, null);
-    result.append(tech.assess);
-    result.append(firstView(d));
+        (tech.retEl = h('div', { class: 'm vh-rets', hidden: true })))));
+    tech.heroChips = h('div', { class: 'vh-chips' }); tech.heroBars = h('div', { class: 'vh-bars' }); tech.spark = h('div', { class: 'spark', hidden: true });
+    result.append(ccBand(d));
+    result.append(ccFour(d));
     result.append(dataStrip(d));
+    tech.assess = assessmentCard(d, d.price, null, true);
+    result.append(tech.assess);
+    result.append(firstView(d, true));
+    result.append(h('section', { class: 'card cc-trend', 'aria-label': 'Price and trend' }, h('h2', { text: 'Price and trend' }), tech.heroChips, tech.heroBars, tech.spark));
     const caseC = caseCard(d);
     result.append(caseC);
     { const ph = plainHistoryCard(d); if (ph) result.append(ph); }
@@ -3311,6 +3408,7 @@ html .brand { display: inline-flex; align-items: center; gap: 10px; }
     if (own) result.append(own);
     paintSpark();
     paintHero();
+    paintCcTech();
     riseIn(result);
     // at a glance: the verdict, halal status, chart signal and dates, each a shortcut to its section
     tech.glance = h('div', { class: 'glance', 'aria-label': 'At a glance' });
@@ -13351,6 +13449,7 @@ html .brand { display: inline-flex; align-items: center; gap: 10px; }
     const dvUse = dv ? (isNum(dv.payoutFcf) && dv.payoutFcf > 0 ? dv.payoutFcf : isNum(dv.payoutProfit) && dv.payoutProfit > 0 ? dv.payoutProfit : null) : null;
     const dvBar = dv ? bar('Dividend', [pct(dv.yield, 1), h('span', { text: dvUse !== null ? ` · ${Math.round(dvUse * 100)}% of cash` : '' })],
       dvUse !== null ? dvUse * 100 : 0, dvUse === null ? 'vh-fl-warn' : dvUse <= 0.6 ? 'vh-fl-good' : dvUse <= 0.9 ? 'vh-fl-warn' : 'vh-fl-bad') : null;
+    paintCcTech();
     t.heroBars.classList.toggle('vh5', !!dvBar);
     t.heroBars.replaceChildren(
       q ? bar('Quality', scoreVal(q.score), q.score, cls(q.score)) : bar('Quality', ['Unknown'], 0, 'vh-fl-warn'),
