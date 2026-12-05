@@ -80,7 +80,7 @@ export async function buildMarkets({ now = new Date(), fetchers = {} } = {}) {
       out.readings.list = (out.readings.list || []).concat([{
         id: 'retail', name: 'Retail sales', unit: 'percent', explain: 'How much people spent in shops and restaurants, compared with the month before.', agency: 'Census Bureau', sched: 'retail',
         forecast: null, sourceUrl: CENSUS_PAGE, rights: 'US government data, public domain', status: 'preliminary',
-        latest: rss.latest, previous: rss.previous, publishedAt: rss.pubDate, next: nextRelease(events, 'retail', now.getTime()),
+        latest: rss.latest, previous: rss.previous, publishedAt: rss.pubDate && !Number.isNaN(Date.parse(rss.pubDate)) ? new Date(rss.pubDate).toISOString().slice(0, 10) : null, next: nextRelease(events, 'retail', now.getTime()),
       }]);
       if (out.readings.status === 'unavailable') out.readings.status = 'confirmed';
     } else {

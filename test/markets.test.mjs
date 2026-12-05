@@ -138,6 +138,7 @@ test('Treasury auctions: the upcoming feed becomes calendar entries with dates o
   const ev = buildEvents(SCHEDULE.concat(es));
   const a = ev.find((x) => x.id === es[0].id);
   assert.equal(a.uae, null); assert.equal(a.us, null); // no hour published: no time is invented
+  assert.equal(a.dateLabel, 'Mon 7 Dec'); // but the date still shows the weekday style
   assert.equal(auctionsToSchedule('not json array', '2026-12-05').length, 0);
 });
 
