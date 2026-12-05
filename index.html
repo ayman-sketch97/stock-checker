@@ -2081,7 +2081,10 @@ html #page-markets .card { padding: 20px; } html #page-markets .card h2 { font-s
 html #page-markets .mk-tag { background: #efe6cf; color: #6e5415; border: 0; font-weight: 700; }
 html #page-markets .mk-tag.mk-confirmed { background: #e2f1e8; color: #1f5a3c; } html #page-markets .mk-tag.mk-preliminary { background: #f6e6cc; color: #8a4f08; }
 html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; font-size: 17px; }
-.cc-fc .tag { white-space: normal; } @media (max-width: 520px) { .cc-four { grid-template-columns: 1fr; } .cc-kpis { grid-template-columns: 1fr 1fr; } html #page-stock .co.cc-head { flex-wrap: wrap; } html #page-stock .co.cc-head .px { text-align: left; } }
+.cc-fc .tag { white-space: normal; } @media (max-width: 520px) { .cc-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cc-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cc-fc, .cc-kpi { padding: 12px; } .cc-fc h3, .cc-kpi h3 { font-size: 11px; } .cc-fbig { font-size: 26px; } .cc-big { font-size: 20px; } .cc-kpi p, .cc-fr, .cc-fp { font-size: 13px; } .cc-fr { padding: 7px 0; gap: 6px; }
+  .cc-card { padding: 14px; } .cc-bl { padding: 14px; } .cc-bw { font-size: 30px; } .cc-br { padding: 14px; } .cc-bh { font-size: 18px; } .cc-bp { font-size: 14px; }
+  html #page-stock .co.cc-head .co-name { flex-wrap: wrap; } html #page-stock .co.cc-head .px { width: 100%; margin-top: 8px; } html #page-stock .co.cc-head { flex-wrap: wrap; } html #page-stock .co.cc-head .px { text-align: left; } }
 </style>
 </head>
 <body>
@@ -3459,7 +3462,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     // the Fundamental/Technical switch and a row of shortcuts to the sections sit right under the
     // company header, and the bar stays in reach while you scroll
     const jumps = h('nav', { class: 'jumps', 'aria-label': 'Sections on this page' });
-    result.insertBefore(h('div', { class: 'jumpbar' }, tabs, jumps), result.children[1] || caseC);
+    result.insertBefore(h('div', { class: 'jumpbar' }, tabs, jumps), tech.assess || caseC); // concept match: the bar sits below the data strip, so the title, band and four cards lead
     result.append(fund, techPanel);
     new MutationObserver(() => { clearTimeout(buildJumps.t); buildJumps.t = setTimeout(buildJumps, 120); }).observe(result, { childList: true, subtree: true });
 
