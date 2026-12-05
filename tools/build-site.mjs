@@ -640,6 +640,14 @@ try {
   if (rates) fs.writeFileSync(path.join(dataDir, 'rates.json'), JSON.stringify({ v: 1, fetchedAt: started.toISOString(), source: 'US Treasury, daily par yield curve', url: 'https://home.treasury.gov/resource-center/data-chart-center/interest-rates', ...rates }));
   else console.log('rates skipped: no readable Treasury file');
 } catch (e) { console.log('rates skipped: ' + String(e && e.message || e).slice(0, 80)); }
+// Markets tab (lib/markets.js, tools/build-markets.mjs): its own file, every block checked on its own. A failure here leaves the Markets tab
+// without data and nothing else.
+try {
+  const { buildMarkets } = await import('./build-markets.mjs');
+  const mk = await buildMarkets({ now: started });
+  fs.writeFileSync(path.join(dataDir, 'markets.json'), JSON.stringify(mk));
+  console.log('markets:', ['yields', 'vix', 'readings'].map((k) => `${k}=${mk[k].status}`).join(' '));
+} catch (e) { console.log('markets skipped: ' + String(e && e.message || e).slice(0, 80)); }
 fs.writeFileSync(path.join(dataDir, 'index.json'), JSON.stringify(index));
 fs.writeFileSync(path.join(dataDir, 'screen.json'), JSON.stringify({ asOf: started.toISOString(), priceDate, techVersion: TECH_VERSION, market, fields: SCREEN_FIELDS, rows: screen }));
 if (scannerFile) fs.writeFileSync(path.join(dataDir, 'scanner.json'), JSON.stringify(scannerFile));

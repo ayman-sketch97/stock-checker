@@ -1990,6 +1990,22 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
   html .wrap { padding-left: 16px; padding-right: 16px; }
   html .dstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* ------------------------------------------------------------------ Markets tab (new page, same design layer) */
+#page-markets .mk-built { margin: 8px 0 12px; }
+.mk-tag { font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--border); white-space: nowrap; }
+.mk-tag.mk-confirmed { color: var(--good-ink); } .mk-tag.mk-preliminary { color: var(--warn-ink); } .mk-tag.mk-licence { color: var(--ink-2); font-style: normal; }
+.mk-src { margin-top: 10px; }
+.mk-evs, .mk-rds { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.mk-ev { display: grid; grid-template-columns: minmax(130px, 190px) 1fr; gap: 6px 16px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.mk-when { display: grid; gap: 2px; align-content: start; } .mk-when b { font-size: 15px; } .mk-when small, .mk-what small { color: var(--muted); font-size: 12.5px; display: block; }
+.mk-what { display: grid; gap: 4px; min-width: 0; } .mk-what > span { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; }
+.mk-rd { padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; display: grid; gap: 4px; }
+.mk-rd-h { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.mk-rd-v .big { font-family: var(--serif, Georgia, serif); font-size: 22px; font-weight: 700; margin-right: 8px; } .mk-rd-v small, .mk-rd > small { color: var(--muted); }
+.mk-rd-p { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); }
+.mk-chart { margin-top: 12px; } .mk-chart-t { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
+.mk-line { width: 100%; height: 110px; display: block; color: var(--accent); background: var(--surface-2); border-radius: 8px; }
+@media (max-width: 520px) { .mk-ev { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -2006,6 +2022,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
       <button type="button" data-page="dashboard" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v8H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 14h7v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Home</span></button>
       <button type="button" data-page="watchlist" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Watchlist</span><i class="dot" hidden></i></button>
       <button type="button" data-page="stock" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Discover</span></button>
+      <button type="button" data-page="markets" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7.5 15l3.5-4.5 3 2.5 5-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Markets</span></button>
       <button type="button" data-page="advisor" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 3.9A8.5 8.5 0 0 1 20.1 9H15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Portfolio</span></button>
       <button type="button" data-page="journal" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6zM6 3.5v17M9.5 8h5M9.5 12h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Journal</span></button>
     </nav>
@@ -2042,6 +2059,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     <section id="status" aria-live="polite"></section>
     <div id="result" hidden></div>
   </div>
+  <section id="page-markets" role="main" tabindex="-1" aria-label="Markets" hidden></section>
   <section id="page-terminal" role="main" tabindex="-1" aria-label="Terminal" hidden></section>
   <section id="page-shortlist" role="main" tabindex="-1" aria-label="Shortlist" hidden></section>
   <section id="page-scanner" role="main" tabindex="-1" aria-label="Swing scanner" hidden></section>
@@ -11217,7 +11235,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
   // Every card on the listed pages opens and closes from its title (a button with aria-expanded). Closed is the default; the title, the
   // source tag and the first line of text stay visible, and a closed card with problems in it shows a count on its title. Open or closed is
   // remembered on this device. This only hides and shows what the page already built: it never changes or removes content.
-  const CX_PAGES = ['dashboard', 'advisor', 'journal', 'watchlist', 'stock', 'scanner', 'record', 'strategies', 'shariah', 'thesis', 'pfledger', 'builder', 'ask', 'alerts', 'terminal', 'shortlist'];
+  const CX_PAGES = ['markets', 'dashboard', 'advisor', 'journal', 'watchlist', 'stock', 'scanner', 'record', 'strategies', 'shariah', 'thesis', 'pfledger', 'builder', 'ask', 'alerts', 'terminal', 'shortlist'];
   const CX = {
     get() { const m = store.get('cx', {}); return m && typeof m === 'object' ? m : {}; },
     set(k, v) { const m = CX.get(); m[k] = v ? 1 : 0; store.set('cx', m); },
@@ -11295,7 +11313,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
       new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; try { cxPage(pg); } catch { /* never break the page */ } }); }).observe(el, { childList: true, subtree: true });
     });
   }
-  const PAGES = ['dashboard', 'alerts', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'tradecheck', 'advisor', 'shariah', 'thesis', 'pfledger', 'strategies', 'builder', 'ask'];
+  const PAGES = ['dashboard', 'alerts', 'markets', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'tradecheck', 'advisor', 'shariah', 'thesis', 'pfledger', 'strategies', 'builder', 'ask'];
   // Secondary pages are reached through a parent section: the parent's tab stays highlighted and a sub-navigation strip
   // above the page links the pages of the group. Page ids and ?p= addresses are unchanged.
   const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', tradecheck: 'journal', strategies: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor', builder: 'advisor', ask: 'dashboard' };
@@ -11327,6 +11345,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     hideTip();
     if (p === 'dashboard') renderDashboard();
     else if (p === 'alerts') renderAlerts();
+    else if (p === 'markets') renderMarkets();
     else if (p === 'terminal') renderTerminal();
     else if (p === 'shortlist') renderShortlist();
     else if (p === 'watchlist') renderWatchlist();
@@ -11348,7 +11367,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
   }
   // Stage 11 (accessibility): each page has its own browser title, and moving to a page with the tabs or a button moves the keyboard and
   // screen-reader position to that page (the page container, which stays in place while its content loads).
-  const PAGE_TITLE = { dashboard: 'Dashboard', alerts: 'Alert Centre', stock: 'Search', shortlist: 'Shortlist', terminal: 'Terminal', scanner: 'Swing scanner', watchlist: 'Watchlist', record: 'Track record', strategies: 'Tested ideas', journal: 'Journal', advisor: 'Portfolio', shariah: 'Shariah ledger', thesis: 'Thesis and decisions', pfledger: 'Portfolio ledger', builder: 'Portfolio builder', ask: 'Ask the tool' };
+  const PAGE_TITLE = { markets: 'Markets', dashboard: 'Dashboard', alerts: 'Alert Centre', stock: 'Search', shortlist: 'Shortlist', terminal: 'Terminal', scanner: 'Swing scanner', watchlist: 'Watchlist', record: 'Track record', strategies: 'Tested ideas', journal: 'Journal', advisor: 'Portfolio', shariah: 'Shariah ledger', thesis: 'Thesis and decisions', pfledger: 'Portfolio ledger', builder: 'Portfolio builder', ask: 'Ask the tool' };
   function setTitle(p) {
     const co = p === 'stock' && current && !result.hidden ? `${current.ticker} ${current.name || ''}`.trim() : '';
     document.title = `${co || PAGE_TITLE[p] || 'Stock Checker'} · Stock Checker`;
@@ -11764,6 +11783,130 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
       sec.append(h('p', { class: 'note', text: `Source: US Treasury, daily yield curve, for ${niceDates(R.asOf)}.${days > 6 ? ` This is ${days} days old, so it may be out of date.` : ''} Context only, not a call to buy or sell.` }));
     }).catch(() => { sec.append(h('p', { class: 'empty', text: 'Treasury rates could not be loaded.' })); });
     return sec;
+  }
+  // ------------------------------------------------------------------ Markets: official calendar, readings, yields, VIX, SPY trend, breadth
+  // Reads data/markets.json (built nightly from official sources by tools/build-markets.mjs) and the market block of data/screen.json.
+  // Every figure carries its source and the date it is for. A block that could not be read says so and nothing is filled in.
+  // It describes the market and says nothing about what to buy or sell.
+  const mkTag = (kind) => {
+    const t = { confirmed: 'Published figure', calculated: 'Calculated from price data', preliminary: 'Official, may be revised', scheduled: 'Scheduled', unavailable: 'Not available', licence: 'Needs licence before selling' }[kind] || kind;
+    return h('span', { class: 'tag mk-tag mk-' + kind, text: t });
+  };
+  const mkSrc = (src, url, when, kind, extra) => h('p', { class: 'note mk-src' }, 'Source: ', url ? h('a', { href: url, target: '_blank', rel: 'noopener', text: src }) : src, when ? ` · for ${when}` : '', ' ', mkTag(kind), extra ? ' ' : '', extra || null);
+  const mkMissing = (what, reason) => h('p', { class: 'empty', text: `${what} is not available right now.${reason ? ' ' + reason : ''}` });
+  function mkLine(points, key, w, hgt) {
+    const vals = points.map((p) => p[key]).filter(isNum);
+    if (vals.length < 2) return null;
+    const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+    const pts = points.map((p, i) => [i / (points.length - 1) * w, hgt - 4 - ((p[key] - lo) / span) * (hgt - 8)]);
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${w} ${hgt}`); svg.setAttribute('class', 'mk-line'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('role', 'img');
+    const path = document.createElementNS(SVGNS, 'polyline');
+    path.setAttribute('points', pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')); path.setAttribute('fill', 'none'); path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '2'); path.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.append(path);
+    return svg;
+  }
+  const mkSigned = (x, d = 2, unit = '') => (isNum(x) ? (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d) + unit : 'n/a');
+  const mkAge = (iso) => { const t = Date.parse(iso + 'T12:00:00Z'); return isNum(t) ? Math.round((Date.now() - t) / 86400000) : null; };
+  function mkEventsCard(M) {
+    const sec = h('section', { class: 'card mk-card', 'aria-label': 'Next 14 days' }, h('h2', { text: 'Next 14 days: economic events' }));
+    const E = M.events;
+    sec.append(h('p', { class: 'sub', text: 'Times are in UAE time first, with the original New York time underneath.' }));
+    if (!E || !Array.isArray(E.list)) { sec.append(mkMissing('The calendar')); return sec; }
+    const now = Date.now(), end = now + 14 * 86400000;
+    const list = E.list.filter((e) => { const t = e.utc ? Date.parse(e.utc) : Date.parse(e.date + 'T23:59:00Z'); return t >= now && t <= end; });
+    if (!list.length) sec.append(h('p', { class: 'empty', text: 'No event in the official calendars falls in the next 14 days.' }));
+    const rows = list.map((e) => h('li', { class: 'mk-ev' },
+      h('div', { class: 'mk-when' }, h('b', { text: e.uae ? e.uae.date : e.date }), h('span', { text: e.uae ? e.uae.time + ' UAE' : 'time not published' }), e.us ? h('small', { text: `${e.us.date}, ${e.us.time} ${e.us.zone} (New York)` }) : null),
+      h('div', { class: 'mk-what' }, h('b', { text: e.name }), h('small', { text: `${e.agency} · Forecast: Not available` }), e.timeNote ? h('small', { text: e.timeNote }) : null,
+        h('span', null, mkTag('scheduled'), ' ', h('a', { href: e.sourceUrl, target: '_blank', rel: 'noopener', text: 'Source' })))));
+    if (rows.length) sec.append(h('ul', { class: 'mk-evs' }, ...rows));
+    const cov = E.coverage || {};
+    const cut = Object.entries(cov).filter(([, c]) => c.through < new Date(end).toISOString().slice(0, 10)).map(([a, c]) => `${a} (through ${niceDates(c.through)})`);
+    sec.append(h('p', { class: 'note', text: `Dates are copied from each agency’s own release calendar (read ${niceDates(Object.values(cov)[0] ? Object.values(cov)[0].retrieved : '')}). Free official sources do not publish forecasts, so none are shown or estimated.${cut.length ? ' Calendar published only up to: ' + cut.join(', ') + '. Later dates are not available yet.' : ''}` }));
+    return sec;
+  }
+  function mkReadingsCard(M) {
+    const sec = h('section', { class: 'card mk-card', 'aria-label': 'Latest economic readings' }, h('h2', { text: 'Latest economic readings' }));
+    const R = M.readings;
+    sec.append(h('p', { class: 'sub', text: 'The newest official reading and the one before it. The next release date comes from the calendar.' }));
+    if (!R || R.status === 'unavailable' || !Array.isArray(R.list)) { sec.append(mkMissing('The official readings', R && R.reason)); return sec; }
+    const rows = R.list.map((r) => {
+      if (!r.latest) return h('li', { class: 'mk-rd' }, h('b', { text: r.name }), h('p', { class: 'empty', text: 'Not available. ' + (r.reason || '') }));
+      return h('li', { class: 'mk-rd' },
+        h('div', { class: 'mk-rd-h' }, h('b', { text: r.name }), mkTag(r.status)),
+        h('div', { class: 'mk-rd-v' }, h('span', { class: 'big', text: r.latest.text }), h('small', { text: `for ${r.latest.period}` })),
+        h('div', { class: 'mk-rd-p' }, h('span', { text: 'Before: ' + (r.previous ? `${r.previous.text} (${r.previous.period})` : 'not available') }), h('span', { text: 'Forecast: Not available' }),
+          h('span', { text: r.next ? `Next: ${r.next.uae.date}, ${r.next.uae.time} UAE` : 'Next release: not in the published calendar' })),
+        h('small', { text: r.explain }));
+    });
+    for (const p of M.pending || []) rows.push(h('li', { class: 'mk-rd' }, h('div', { class: 'mk-rd-h' }, h('b', { text: p.name }), mkTag('unavailable')), h('p', { class: 'empty', text: p.reason })));
+    sec.append(h('ul', { class: 'mk-rds' }, ...rows));
+    sec.append(mkSrc(R.source, R.sourceUrl, null, 'confirmed', `Rights: ${R.rights}. Fetched ${niceDates((M.builtAt || '').slice(0, 10))}.`));
+    return sec;
+  }
+  function mkYieldsCard(M) {
+    const sec = h('section', { class: 'card mk-card', 'aria-label': 'Treasury yields and curve' }, h('h2', { text: 'Treasury yields and curve' }));
+    const Y = M.yields;
+    if (!Y || Y.status !== 'confirmed') { sec.append(mkMissing('Treasury yields', Y && Y.reason)); return sec; }
+    sec.append(h('p', { class: 'sub', text: Y.shape }));
+    const pick = (l) => Y.points.find((p) => p.label === l);
+    const cell = (l, nm) => { const p = pick(l); return h('div', null, h('div', { class: 'k', text: nm }), h('div', { class: 'v', text: p ? p.y.toFixed(2) + '%' : 'n/a' }), h('div', { class: 'k', text: p && isNum(p.prev) ? mkSigned(p.y - p.prev, 2, ' pts') : '' })); };
+    sec.append(h('div', { class: 'tm-strip', role: 'group', 'aria-label': 'Treasury yields' }, cell('3 Mo', '3-month'), cell('2 Yr', '2-year'), cell('10 Yr', '10-year'), cell('30 Yr', '30-year'),
+      h('div', null, h('div', { class: 'k', text: '10-year minus 2-year' }), h('div', { class: 'v', text: mkSigned(Y.spread10y2y, 2, ' pts') }), h('div', { class: 'k', text: isNum(Y.prevSpread) ? 'was ' + mkSigned(Y.prevSpread, 2) : '' }))));
+    const curve = h('div', { class: 'mk-chart' }, h('div', { class: 'mk-chart-t', text: 'Yield by maturity (1 month to 30 years)' }), mkLine(Y.points.map((p) => ({ y: p.y })), 'y', 600, 120) || h('p', { class: 'empty', text: 'Not enough points to draw.' }));
+    sec.append(curve);
+    const sp = mkLine(Y.history || [], 's', 600, 100);
+    if (sp) sec.append(h('div', { class: 'mk-chart' }, h('div', { class: 'mk-chart-t', text: 'The 10-year minus 2-year gap, last 12 months' }), sp));
+    const age = mkAge(Y.asOf);
+    sec.append(mkSrc(Y.source, Y.sourceUrl, niceDates(Y.asOf), 'confirmed', `Rights: ${Y.rights}.${age > 6 ? ` This is ${age} days old.` : ''}`));
+    return sec;
+  }
+  function mkVixCard(M) {
+    const sec = h('section', { class: 'card mk-card', 'aria-label': 'VIX history' }, h('h2', { text: 'VIX: how nervous the market is' }));
+    const V = M.vix;
+    if (!V || V.status !== 'confirmed') { sec.append(mkMissing('VIX history', V && V.reason)); return sec; }
+    sec.append(h('p', { class: 'sub', text: `VIX is ${V.last.toFixed(2)}, which is ${V.level} compared with its usual range. It measures expected swings in US shares over the next 30 days. It does not predict direction.` }));
+    const cell = (k, v, s) => h('div', null, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v }), s ? h('div', { class: 'k', text: s }) : null);
+    sec.append(h('div', { class: 'tm-strip', role: 'group', 'aria-label': 'VIX' }, cell('Latest close', V.last.toFixed(2), mkSigned(V.last - V.prev, 2) + ' since ' + niceDates(V.prevAsOf)), cell('12-month low', V.low1y.toFixed(2)), cell('12-month high', V.high1y.toFixed(2)), cell('Days lower than now', pct(V.pctOfYearBelow, 0), 'of the last year')));
+    const ln = mkLine(V.history || [], 'c', 600, 120);
+    if (ln) sec.append(h('div', { class: 'mk-chart' }, h('div', { class: 'mk-chart-t', text: 'VIX close, last 12 months' }), ln));
+    sec.append(mkSrc(V.source, V.sourceUrl, niceDates(V.asOf), 'confirmed', null));
+    sec.append(h('p', { class: 'note' }, mkTag('licence'), ' ', V.rights + '.'));
+    return sec;
+  }
+  function mkTrendCard(scr) {
+    const sec = h('section', { class: 'card mk-card', 'aria-label': 'S&P 500 trend' }, h('h2', { text: 'S&P 500 trend (SPY)' }));
+    const m = scr && scr.market, sp = m && m.spy;
+    if (!sp || !isNum(sp.close)) { sec.append(mkMissing('The S&P 500 trend')); return sec; }
+    const words = { up: 'rising', down: 'falling', mixed: 'mixed' }[m.regime] || 'unclear';
+    sec.append(h('p', { class: 'sub', text: `The market trend is ${words}. SPY closed at $${sp.close.toFixed(2)}, ${isNum(sp.sma200) ? (sp.close >= sp.sma200 ? 'above' : 'below') + ' its 200-day average' : 'with no 200-day average available'}.` }));
+    const cell = (k, v) => h('div', null, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v }));
+    sec.append(h('div', { class: 'tm-strip', role: 'group', 'aria-label': 'SPY' }, cell('Close', '$' + sp.close.toFixed(2)), cell('50-day average', isNum(sp.sma50) ? '$' + sp.sma50.toFixed(2) : 'n/a'), cell('200-day average', isNum(sp.sma200) ? '$' + sp.sma200.toFixed(2) : 'n/a'), cell('1 month', pctS(sp.r1m, 1)), cell('3 months', pctS(sp.r3m, 1)), cell('12 months', pctS(sp.r12m, 1))));
+    sec.append(mkSrc('Nightly build of this site, price history of the SPY fund (an S&P 500 tracker)', null, niceDates(sp.date), 'calculated', null));
+    sec.append(h('p', { class: 'note' }, mkTag('licence'), ' Price history comes from a personal-use source.'));
+    return sec;
+  }
+  function mkBreadthCard(scr) {
+    const sec = h('section', { class: 'card mk-card', 'aria-label': 'Market breadth' }, h('h2', { text: 'Market breadth: how many stocks join the move' }));
+    const b = scr && scr.market && scr.market.breadth;
+    if (!b || !isNum(b.n) || !b.n) { sec.append(mkMissing('Market breadth')); return sec; }
+    sec.append(h('p', { class: 'sub', text: `${pct(b.above50, 0)} of the ${b.n.toLocaleString('en-US')} stocks this site follows are above their 50-day average, and ${pct(b.above200, 0)} are above their 200-day average. A rise led by few stocks is weaker than one most stocks share.` }));
+    const cell = (k, v, s) => h('div', null, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v }), s ? h('div', { class: 'k', text: s }) : null);
+    sec.append(h('div', { class: 'tm-strip', role: 'group', 'aria-label': 'Breadth' }, cell('Above 50-day line', pct(b.above50, 0)), cell('Above 200-day line', pct(b.above200, 0)), cell('Near 52-week high', String(b.highs), 'within 2%'), cell('Near 52-week low', String(b.lows), 'within 2%')));
+    sec.append(mkSrc(`This site’s own stocks (${b.n.toLocaleString('en-US')} with a price chart), not the whole market`, null, niceDates(scr.market.asOf || scr.priceDate), 'calculated', null));
+    sec.append(h('p', { class: 'note' }, mkTag('licence'), ' Price history comes from a personal-use source.'));
+    return sec;
+  }
+  async function renderMarkets() {
+    const el = $('#page-markets');
+    const head = pageHead('Markets', 'What is happening in the economy and the market, from official sources. It describes; it does not tell you what to buy or sell.');
+    el.replaceChildren(head, loadingBox('Loading…'));
+    const [M, scr] = await Promise.all([HAS_SITE ? getJson('data/markets.json') : Promise.resolve(null), loadScreen()]);
+    if (page !== 'markets') return;
+    if (!M || !M.events) { el.replaceChildren(head, loadErrCard('Could not load the Markets data.', ['data/markets.json'])); return; }
+    const stamp = h('p', { class: 'note mk-built', text: `Markets data built ${niceDates((M.builtAt || '').slice(0, 10))}. Every block names its source and the date it is for. Nothing is estimated; a missing figure says “not available”.` });
+    el.replaceChildren(head, stamp, mkEventsCard(M), mkReadingsCard(M), mkYieldsCard(M), mkVixCard(M), mkTrendCard(scr), mkBreadthCard(scr));
   }
   // ------------------------------------------------------------------ Terminal: your watchlist as a dense table, with a detail pane
   // Reads the nightly screen plus the delayed quotes already loaded for every page, and the list kept on this device. Nothing is
