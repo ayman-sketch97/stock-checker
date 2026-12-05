@@ -14986,7 +14986,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     const note = (tag, tone, ...body) => h('div', { class: 'cc-note' }, tagEl(tag, tone), h('span', null, ...body));
     const proven = swingProven();
     const corr = B && B.corr && B.corr[0];
-    const attn = h('section', { class: 'card cc-card', 'aria-label': 'Needs attention' },
+    const attn = h('section', { class: 'card cc-card', 'aria-label': 'Needs attention tonight' },
       h('div', { class: 'cc-card-h' }, h('h2', { text: 'Needs attention' }), link('All alerts', 'alerts')),
       note(proven ? 'Gate passed' : 'Paper only', proven ? 'good' : 'warn', proven ? 'The live record has passed its gate. A setup still needs a current Zoya check before real money. ' : 'The live record is NOT PROVEN. Swing signals stay paper trades. ', link('See the checklist', 'record')),
       corr ? note('Risk', 'warn', `${corr[1]} ready setups are in ${corr[0]} and move together.`) : null,
