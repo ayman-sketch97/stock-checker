@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { zonedToUtcMs, formatIn, buildEvents, upcoming, coverage, parseTreasuryCurve, curveSummary, parseVixCsv, vixSummary, seriesOf, buildReadings, nextRelease, TZ_US, TZ_UAE } from '../lib/markets.js';
+import { zonedToUtcMs, formatIn, buildEvents, upcoming, coverage, parseTreasuryCurve, curveSummary, parseVixCsv, vixSummary, seriesOf, buildReadings, nextRelease, auctionsToSchedule, parseCensusRss, retailFromRss, TZ_US, TZ_UAE } from '../lib/markets.js';
 import { SCHEDULE } from '../lib/markets-schedule.js';
 import { buildMarkets } from '../tools/build-markets.mjs';
 
@@ -32,7 +32,7 @@ test('calendar: every entry has a source and a retrieved day, is a weekday, and 
   const ev = buildEvents(SCHEDULE);
   assert.equal(ev.length, SCHEDULE.length);
   for (const s of SCHEDULE) {
-    assert.match(s.sourceUrl, /^https:\/\/(www\.)?(bls\.gov|bea\.gov|federalreserve\.gov)\//, s.id);
+    assert.match(s.sourceUrl, /^https:\/\/(www\.)?(bls\.gov|bea\.gov|federalreserve\.gov|census\.gov|ecb\.europa\.eu|bankofengland\.co\.uk)\//, s.id);
     assert.match(s.retrieved, /^\d{4}-\d{2}-\d{2}$/);
     const wd = new Date(s.date + 'T12:00:00Z').getUTCDay();
     assert.ok(wd >= 1 && wd <= 5, `${s.id} ${s.date} is a weekday`);
@@ -50,10 +50,10 @@ test('next 14 days: only events inside the window, and coverage says where each 
   const ev = buildEvents(SCHEDULE);
   const now = Date.parse('2026-12-05T08:00:00Z');
   const u = upcoming(ev, now, 14).map((e) => e.id);
-  assert.deepEqual(u, ['fed-fomc-2026-12', 'bls-cpi-2026-12', 'bls-ppi-2026-12']);
+  assert.deepEqual(u, ['fed-fomc-2026-12', 'bls-cpi-2026-12', 'bls-ppi-2026-12', 'census-retail-2026-12', 'boe-rate-2026-12', 'ecb-rate-2026-12']);
   assert.ok(!upcoming(ev, now, 14).some((e) => e.date < '2026-12-05'));
   const c = coverage(SCHEDULE);
-  assert.equal(c.BLS.through, '2027-01-14'); assert.equal(c.BEA.through, '2026-12-23');
+  assert.equal(c.BLS.through, '2027-01-14'); assert.equal(c.BEA.through, '2026-12-23'); assert.equal(c['Census Bureau'].through, '2027-02-17'); assert.equal(c.ECB.through, '2027-12-16'); assert.equal(c['Bank of England'].through, '2027-12-16');
 });
 
 const CSV = (rows) => 'Date,"1 Mo","3 Mo","2 Yr","10 Yr","30 Yr"\n' + rows.join('\n');
@@ -106,4 +106,80 @@ test('build: unreadable data (an HTML error page with HTTP 200) is unavailable, 
 });
 test('seriesOf ignores annual rows and non-numbers', () => {
   assert.equal(seriesOf({ Results: { series: [{ seriesID: 'A', data: [{ year: '2026', period: 'M13', value: '1' }, { year: '2026', period: 'M01', value: '-' }] }] } }, 'A'), null);
+});
+
+test('ECB and BoE: Frankfurt and London times convert to UAE, daylight saving handled in both', () => {
+  const ev = buildEvents(SCHEDULE);
+  const ecb = ev.find((x) => x.id === 'ecb-rate-2026-12'); // winter: Frankfurt UTC+1, so 2:15 PM is 5:15 PM in the UAE
+  assert.equal(new Date(Date.parse(ecb.utc)).toISOString(), '2026-12-17T13:15:00.000Z');
+  assert.equal(ecb.uae.time, '5:15 PM'); assert.equal(ecb.us.zone, 'GMT+1'); assert.equal(ecb.usPlace, 'Frankfurt');
+  const ecbS = ev.find((x) => x.id === 'ecb-rate-2027-06'); // summer: Frankfurt UTC+2
+  assert.equal(new Date(Date.parse(ecbS.utc)).toISOString(), '2027-06-10T12:15:00.000Z');
+  assert.equal(ecbS.uae.time, '4:15 PM'); assert.equal(ecbS.us.zone, 'GMT+2');
+  const boe = ev.find((x) => x.id === 'boe-rate-2026-12'); // winter: London UTC+0
+  assert.equal(new Date(Date.parse(boe.utc)).toISOString(), '2026-12-17T12:00:00.000Z');
+  assert.equal(boe.uae.time, '4:00 PM'); assert.equal(boe.us.zone, 'GMT'); assert.equal(boe.usPlace, 'London');
+  const boeS = ev.find((x) => x.id === 'boe-rate-2027-07'); // summer: London UTC+1
+  assert.equal(new Date(Date.parse(boeS.utc)).toISOString(), '2027-07-29T11:00:00.000Z');
+  assert.equal(boeS.uae.time, '3:00 PM'); assert.equal(boeS.us.zone, 'GMT+1');
+});
+
+const TD = [
+  { securityType: 'Bill', securityTerm: '13-Week', cusip: 'A1', competitiveAuctionCloseDate: '2026-12-07T00:00:00', issueDate: '2026-12-10T00:00:00' },
+  { securityType: 'Note', securityTerm: '3-Year', cusip: 'A2', auctionDate: '2026-12-08T00:00:00' },
+  { securityType: 'Bill', securityTerm: '13-Week', cusip: 'A3', competitiveAuctionCloseDate: '2026-12-07T00:00:00' }, // duplicate of the first
+  { securityType: '', securityTerm: '', competitiveAuctionCloseDate: '' }, // an empty row is skipped
+];
+test('Treasury auctions: the upcoming feed becomes calendar entries with dates only, duplicates and bad rows dropped', () => {
+  const es = auctionsToSchedule(TD, '2026-12-05');
+  assert.equal(es.length, 2);
+  assert.equal(es[0].date, '2026-12-07'); assert.equal(es[0].name, 'US Treasury auction: 13-Week Bill');
+  assert.equal(es[0].time, null); assert.equal(es[0].agency, 'US Treasury'); assert.ok(es[0].sourceUrl); assert.ok(es[0].timeNote);
+  const ev = buildEvents(SCHEDULE.concat(es));
+  const a = ev.find((x) => x.id === es[0].id);
+  assert.equal(a.uae, null); assert.equal(a.us, null); // no hour published: no time is invented
+  assert.equal(a.dateLabel, 'Mon 7 Dec'); // but the date still shows the weekday style
+  assert.equal(auctionsToSchedule('not json array', '2026-12-05').length, 0);
+});
+
+const RSS = `<?xml version="1.0"?><rss><channel>
+<item><title>Advance Monthly Sales for Retail and Food Services</title><description><![CDATA[U.S. retail and food services sales for October 2026 were $748.2 billion, up 0.2 percent (+/-0.4 percent)* from the previous month.<p><br>October 2026: +0.2* % Change<br>September 2026 (r): +0.8 % Change<br></p>]]></description><guid isPermaLink="false">retail_sales</guid><pubDate>Tue, 17 Nov 2026 08:30:00 -0500</pubDate></item>
+<item><title>Other</title><description><![CDATA[nothing]]></description><guid>other</guid></item>
+</channel></rss>`;
+test('Census retail sales: latest and previous month changes, a star says the change could be zero, (r) says revised', () => {
+  const items = parseCensusRss(RSS);
+  assert.ok(items.retail_sales);
+  const r = retailFromRss(items);
+  assert.equal(r.latest.text, '+0.2% on the month'); assert.equal(r.latest.period, 'October 2026'); assert.ok(r.latest.note);
+  assert.equal(r.previous.text, '+0.8% on the month'); assert.equal(r.previous.period, 'September 2026 (revised)'); assert.equal(r.previous.note, null);
+  assert.equal(r.pubDate, 'Tue, 17 Nov 2026 08:30:00 -0500');
+  assert.equal(retailFromRss({}), null);
+  assert.equal(retailFromRss(parseCensusRss('<html>denied</html>')), null);
+});
+
+test('build: auctions join the calendar and retail sales joins the readings when the feeds answer', async () => {
+  const m = await buildMarkets({ now: new Date('2026-12-05T08:00:00Z'), fetchers: { text: async (url) => {
+    if (String(url).includes('treasurydirect.gov')) return JSON.stringify(TD);
+    if (String(url).includes('census.gov')) return RSS;
+    throw new Error('HTTP 503');
+  } } });
+  assert.equal(m.events.auctions.status, 'confirmed'); assert.equal(m.events.auctions.count, 2);
+  assert.ok(m.events.list.some((e) => e.kind === 'auction' && e.date === '2026-12-07'));
+  const r = m.readings.list.find((x) => x.id === 'retail');
+  assert.ok(r); assert.equal(r.status, 'preliminary'); assert.equal(r.latest.text, '+0.2% on the month');
+  assert.equal(r.next.date, '2026-12-16'); assert.equal(r.next.uae.time, '5:30 PM');
+});
+test('build: the retail feed alone does not hide a missing reading', async () => {
+  const m = await buildMarkets({ now: new Date('2026-12-05T08:00:00Z'), fetchers: { text: async (url) => {
+    if (String(url).includes('census.gov')) return '<html>Access Denied</html>';
+    throw new Error('HTTP 503');
+  } } });
+  const r = m.readings.list.find((x) => x.id === 'retail');
+  assert.ok(r); assert.equal(r.status, 'unavailable'); assert.equal(r.latest, null); assert.match(r.reason, /readable|503|Denied/i);
+});
+
+test('explainer: every event kind in the calendar explains itself in plain words', () => {
+  for (const e of buildEvents(SCHEDULE)) assert.ok(e.explain && e.explain.length > 30, `${e.kind} has an explainer`);
+  const a = auctionsToSchedule(TD, '2026-12-05');
+  assert.ok(buildEvents(a)[0].explain); // auctions explain too
 });
