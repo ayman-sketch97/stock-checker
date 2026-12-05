@@ -2062,6 +2062,7 @@ html #page-stock .search { margin-top: 0; } html #page-stock:has(#result .co) #r
 .cc-mk { position: absolute; top: 0; width: 0; } .cc-mk i { position: absolute; left: -2px; top: 30px; width: 4px; height: 20px; background: #f4efe6; border-radius: 2px; }
 .cc-mk span { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; text-align: center; font-size: 12px; color: #d9d2c0; line-height: 1.25; top: -2px; } .cc-mk b { color: #fff; font-size: 13px; }
 .cc-mk.dn span { top: 54px; }
+.cc-mk.pl span { transform: translateX(-100%); text-align: right; padding-right: 6px; } .cc-mk.pr span { transform: none; text-align: left; padding-left: 6px; }
 .cc-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 .cc-fc { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid #8a6a1f; border-radius: 8px; padding: 18px; min-width: 0; }
 .cc-fc.c-q { border-top-color: #2b6e4c; } .cc-fc.c-v { border-top-color: #9a5b0c; } .cc-fc.c-t { border-top-color: #b8913f; } .cc-fc.c-s { border-top-color: #2b6e4c; }
@@ -3333,7 +3334,9 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     if (fvOk) {
       const lo = Math.min(f.bear, d.price, isNum(bb) ? bb : f.bear), hi = Math.max(f.bull, d.price);
       const x = (v) => Math.max(2, Math.min(98, ((v - lo) / ((hi - lo) || 1)) * 100));
-      const mk = (cls, label, v) => h('div', { class: 'cc-mk ' + cls, style: `left:${x(v)}%` }, h('i'), h('span', null, label, h('br'), h('b', { text: price(v) })));
+      // labels closer than 22% of the bar are pushed apart (buy-below to the left, fair value to the right); each tick stays at its true level
+      const tight = isNum(bb) && Math.abs(x(f.base) - x(bb)) < 22;
+      const mk = (cls, label, v) => h('div', { class: 'cc-mk ' + cls + (tight && label === 'Buy below' ? ' pl' : tight && label === 'Fair value' ? ' pr' : ''), style: `left:${x(v)}%` }, h('i'), h('span', null, label, h('br'), h('b', { text: price(v) })));
       kids.push(h('div', { class: 'cc-bar', role: 'img', 'aria-label': `Buy below ${price(bb)}, fair value ${price(f.base)}, price now ${price(d.price)}` },
         h('div', { class: 'cc-track' }), isNum(bb) ? mk('up', 'Buy below', bb) : null, mk('up', 'Fair value', f.base), mk('dn', 'Now', d.price)));
     }
