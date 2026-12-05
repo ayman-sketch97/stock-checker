@@ -1,0 +1,5 @@
+{"v":2,"date":"2026-12-04","built":"2026-12-05T11:12:57.184Z","prev":"93049f45c7be2fb27ecb1a91e698e57b53e873e102bd11db3040a7df89f61d26","n":4,"baseline":false}
+{"k":"verdict","t":"AMZN","px":660.72,"v":"PASS","s":"pass","fair":null,"bb":null,"tr":null,"from":"LOOK"}
+{"k":"verdict","t":"VMC","px":36.78,"v":"AVOID_SHARIAH","s":"fail","fair":72.3,"bb":61.45,"tr":113.32,"from":"PASS"}
+{"k":"halal","t":"VMC","px":36.78,"v":"AVOID_SHARIAH","s":"fail","fair":72.3,"bb":61.45,"tr":113.32,"from":"pass"}
+{"k":"trim_out","t":"VMC","px":36.78,"v":"AVOID_SHARIAH","s":"fail","fair":72.3,"bb":61.45,"tr":113.32}
