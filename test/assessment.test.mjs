@@ -59,6 +59,7 @@ test('no text calls an unverified stock halal', () => {
   assert.doesNotMatch(eligibilityOf(noLedger, false, false, null).text, /is halal|are halal/i);
 });
 test('the page paints the card and replaces it with the live one', () => {
-  assert.match(html, /tech\.assess = assessmentCard\(d, d\.price, null\)/);
+  // concept match (Dec 5): row A now lives in the dark assessment band (ccBand), so the card is built without it (skipA = true)
+  assert.match(html, /tech\.assess = assessmentCard\(d, d\.price, null, true\)/);
   assert.match(html, /t\.assess\.replaceWith\(na\)/);
 });

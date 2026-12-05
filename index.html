@@ -2006,6 +2006,82 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
 .mk-chart { margin-top: 12px; } .mk-chart-t { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
 .mk-line { width: 100%; height: 110px; display: block; color: var(--accent); background: var(--surface-2); border-radius: 8px; }
 @media (max-width: 520px) { .mk-ev { grid-template-columns: 1fr; } }
+/* ---- concept match (approved concept, "Maintain this design"): flat open pages, no extra rows or pills, plain header and links */
+html .page-head h1::before { display: none; }
+html .page-head { margin: 22px 0 10px; }
+html body .subnav { gap: 4px 18px; margin: 10px 0 0; }
+html body .subnav button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; padding: 0 2px; }
+html body .subnav button:hover { color: var(--ink); background: none; }
+html body .subnav button[aria-current="page"], html body .subnav button.on { color: var(--ink); background: none; border-bottom-color: #c4a55c; box-shadow: none; }
+html body .subnav button:focus-visible { outline: 2px solid #b8913f; outline-offset: 2px; border-radius: 4px; }
+html #howBtn { border: 0; background: none; box-shadow: none; color: var(--muted); font-weight: 600; min-height: 44px; }
+html .brand svg { display: none; }
+html .brand::before { content: ""; width: 30px; height: 30px; border-radius: 8px; flex: none; background: linear-gradient(135deg, #23221f, #4a4030); box-shadow: inset 0 0 0 2px #c9a45c; }
+html .brand { display: inline-flex; align-items: center; gap: 10px; }
+.cc-top { margin-top: 6px; }
+.cc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 20px; }
+.cc-kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px; min-width: 0; }
+.cc-kpi h3 { font: 700 12px/1.2 "Inter Var", system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.cc-big { font-family: var(--serif, Georgia, serif); font-size: 28px; font-weight: 500; line-height: 1.2; margin: 2px 0 6px; }
+.cc-big.good { color: var(--good-ink, #2b6e4c); } .cc-big.warn { color: var(--warn-ink, #9a5b0c); } .cc-big.bad { color: var(--bad-ink, #a3283f); } .cc-big.muted { color: var(--muted); }
+.cc-kpi p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.cc-link { all: unset; cursor: pointer; color: #8a6a1f; font-weight: 650; } .cc-link:hover { text-decoration: underline; } .cc-link:focus-visible { outline: 2px solid #b8913f; outline-offset: 2px; border-radius: 4px; }
+.cc-cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; margin-bottom: 20px; }
+.cc-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; min-width: 0; margin: 0; }
+.cc-card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; } .cc-card-h h2 { margin: 0; }
+.cc-card .sub { color: var(--muted); font-size: 14px; margin: 6px 0 12px; }
+.cc-row { display: grid; grid-template-columns: 1.2fr 1.2fr 1fr; gap: 12px; align-items: center; padding: 14px 0; border-top: 1px solid var(--border); }
+.cc-tk { font-weight: 700; font-size: 17px; margin-right: 10px; } .cc-nm { color: var(--muted); font-size: 14px; }
+.cc-mid { display: flex; gap: 6px; flex-wrap: wrap; } .cc-end { text-align: right; font-size: 14.5px; }
+.cc-note { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--border); font-size: 15px; }
+.cc-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin-top: 10px; }
+.cc-stats span { display: block; font-size: 13px; color: var(--muted); } .cc-stats b { font-size: 20px; font-weight: 600; }
+@media (max-width: 820px) { .cc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .cc-big { font-size: 22px; } .cc-cols { grid-template-columns: 1fr; } .cc-row { grid-template-columns: 1fr auto; } .cc-mid { grid-column: 1 / -1; order: 3; } .cc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cc-card .cc-card-h h2 { font-size: 22px !important; font-family: var(--serif, Georgia, serif); }
+.dash-card .src, .dash .src { background: none; border: 0; padding: 0; border-radius: 0; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: var(--muted); display: block; margin: 0 0 4px; }
+/* ---- stock page, approved concept ---- */
+html #page-stock .co.cc-head { background: transparent !important; border: 0 !important; color: var(--ink); padding: 0; margin-top: 14px; border-radius: 0; box-shadow: none !important; align-items: flex-start; }
+html #page-stock .co.cc-head::before { display: none; }
+html #page-stock .co.cc-head h1 { font-family: var(--serif); color: var(--ink); font-weight: 500; font-size: 34px; letter-spacing: -.01em; }
+html #page-stock .co.cc-head .meta { color: var(--muted); font-size: 14px; margin-top: 6px; }
+html #page-stock .co.cc-head .px { text-align: right; } html #page-stock .co.cc-head .px .p { font-family: var(--serif); color: var(--ink); font-size: 34px; font-weight: 500; }
+html #page-stock .co.cc-head .px .m { color: var(--muted); }
+html #page-stock .co.cc-head .px .m.up { background: #e2f1e8; color: #1f5a3c; } html #page-stock .co.cc-head .px .m.down { background: #f7dfe3; color: #8f2438; }
+html #page-stock .co.cc-head .star, html #page-stock .co.cc-head .co-name button { color: #8a6a1f; }
+html #page-stock .co.cc-head .tag { background: #efe6cf; color: #6e5415; border: 0; }
+.cc-crumb { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+html #page-stock .search { margin-top: 0; } html #page-stock:has(#result .co) #recent, html #page-stock:has(#result .co) #hint { display: none; }
+.cc-band { display: grid; grid-template-columns: 220px 1fr; background: #23221f; color: #f4efe6; border-radius: 8px; overflow: hidden; margin: 18px 0 20px; }
+.cc-bl { background: #2b2a26; padding: 22px 20px; display: flex; flex-direction: column; gap: 8px; }
+.cc-bk { font-size: 12px; letter-spacing: .12em; color: #d6b972; font-weight: 700; }
+.cc-bw { font-family: var(--serif); font-size: 40px; line-height: 1.1; color: #f1deac; }
+.cc-bt { font-size: 13px; background: #3a3832; color: #f4efe6; border-radius: 6px; padding: 6px 10px; align-self: flex-start; }
+.cc-br { padding: 22px 26px 24px; min-width: 0; } .cc-bh { font-family: var(--serif); font-size: 21px; margin: 0 0 8px; color: #fff; } .cc-bp { margin: 0 0 8px; color: #e3dccb; font-size: 15px; }
+.cc-bar { position: relative; height: 84px; margin: 14px 8px 0; }
+.cc-track { position: absolute; left: 0; right: 0; top: 36px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #2b6e4c, #9a8a2f 45%, #b8661f 70%, #a3283f); }
+.cc-mk { position: absolute; top: 0; width: 0; } .cc-mk i { position: absolute; left: -2px; top: 30px; width: 4px; height: 20px; background: #f4efe6; border-radius: 2px; }
+.cc-mk span { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; text-align: center; font-size: 12px; color: #d9d2c0; line-height: 1.25; top: -2px; } .cc-mk b { color: #fff; font-size: 13px; }
+.cc-mk.dn span { top: 54px; }
+.cc-mk.pl span { transform: translateX(-100%); text-align: right; padding-right: 6px; } .cc-mk.pr span { transform: none; text-align: left; padding-left: 6px; }
+.cc-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.cc-fc { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid #8a6a1f; border-radius: 8px; padding: 18px; min-width: 0; }
+.cc-fc.c-q { border-top-color: #2b6e4c; } .cc-fc.c-v { border-top-color: #9a5b0c; } .cc-fc.c-t { border-top-color: #b8913f; } .cc-fc.c-s { border-top-color: #2b6e4c; }
+.cc-fc h3 { margin: 0 0 10px; font: 700 12px/1.2 "Inter Var", system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.cc-fbig { font-family: var(--serif); font-size: 32px; line-height: 1.15; margin: 2px 0 8px; } .cc-fbig small { font-size: 16px; color: var(--muted); margin-left: 2px; } .cc-fbig.warn { color: #9a5b0c; }
+.cc-serif-good { color: #2b6e4c; } .cc-serif-bad { color: #a3283f; } .cc-serif-warn { color: #9a5b0c; }
+.cc-fr { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14.5px; } .cc-fr span { color: var(--ink-2); } .cc-fr:first-of-type { margin-top: 10px; }
+.cc-fp { font-size: 14px; color: var(--ink-2); margin: 10px 0 0; border-top: 1px solid var(--border); padding-top: 10px; }
+.cc-fc .tag { margin: 0 6px 6px 0; }
+html #page-stock .cc-trend .spark-range { border-color: var(--border); background: transparent; } html #page-stock .cc-trend .spark-range button { color: var(--ink); } html #page-stock .cc-trend .spark-range button:hover { background: #f1e9d6; } html #page-stock .cc-trend .spark-range button[aria-pressed="true"] { background: #23221f; color: #f1deac; box-shadow: none; }
+@media (max-width: 820px) { .cc-band { grid-template-columns: 1fr; } .cc-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } html #page-stock .co.cc-head h1 { font-size: 26px; } html #page-stock .co.cc-head .px .p { font-size: 26px; } .cc-mk span { font-size: 11px; } }
+/* markets, same open style as the concept: flat rows, serif headings, plain page title */
+html #page-markets .mk-evs, html #page-markets .mk-rds { gap: 0; }
+html #page-markets .mk-ev, html #page-markets .mk-rd { background: transparent; border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 14px 0; }
+html #page-markets .card { padding: 20px; } html #page-markets .card h2 { font-size: 22px; font-family: var(--serif); font-weight: 500; }
+html #page-markets .mk-tag { background: #efe6cf; color: #6e5415; border: 0; font-weight: 700; }
+html #page-markets .mk-tag.mk-confirmed { background: #e2f1e8; color: #1f5a3c; } html #page-markets .mk-tag.mk-preliminary { background: #f6e6cc; color: #8a4f08; }
+html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; font-size: 17px; }
+.cc-fc .tag { white-space: normal; } @media (max-width: 520px) { .cc-four { grid-template-columns: 1fr; } .cc-kpis { grid-template-columns: 1fr 1fr; } html #page-stock .co.cc-head { flex-wrap: wrap; } html #page-stock .co.cc-head .px { text-align: left; } }
 </style>
 </head>
 <body>
@@ -2849,7 +2925,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
       h('ul', { class: 'clean rv-rules' }, RV.rules.map((x) => h('li', { class: 'rv-' + x.state, text: x.text }))),
       h('p', { class: 'note', text: RV.note + ' It does not use the ranking score, and it is not advice to trade. Your own limits are checked separately.' }));
   }
-  function assessmentCard(d, px, stale) {
+  function assessmentCard(d, px, stale, skipA) {
     const unrel = isUnreliable(d);
     const code = d.verdict && d.verdict.code;
     const halalFail = false;
@@ -2860,7 +2936,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     const range = !unrel && f && isNum(f.bear) && isNum(f.base) && isNum(f.bull) && isNum(px)
       ? h('p', { class: 'ac-range', text: `Estimated fair value ${price(f.base)} (range ${price(f.bear)} to ${price(f.bull)}); the price is ${price(px)}, ${px <= f.base ? pct(1 - px / f.base, 0) + ' below' : pct(px / f.base - 1, 0) + ' above'} the base estimate. An estimate, not a promise.` }) : null;
     return h('section', { class: 'card assess', 'aria-label': 'Assessment and eligibility' },
-      h('div', { class: 'ac-row a-' + aTone },
+      skipA ? null : h('div', { class: 'ac-row a-' + aTone },
         h('div', { class: 'ac-k', text: 'A. Investment assessment' }),
         h('div', { class: 'ac-t', text: A.title }),
         h('p', { class: 'ac-p', text: A.text }), range),
@@ -3187,7 +3263,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     }).catch(() => { sec.append(h('p', { class: 'empty', text: 'Could not load the peer data. Try again later.' })); });
     return sec;
   }
-  function firstView(d) {
+  function firstView(d, onlyUnknown) {
     const box = (title, ...kids) => h('div', { class: 'fv-box' }, h('h2', { text: title }), ...kids);
     const sh = d.shariah && typeof d.shariah === 'object' ? d.shariah : null;
     const SH = { pass: ['good', 'Passes the tool’s screen'], fail: ['bad', 'Fails the tool’s screen'], review: ['warn', 'Needs checking'] };
@@ -3201,11 +3277,11 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     if (Array.isArray(d.dataGaps)) for (const g of d.dataGaps.slice(0, 3)) if (typeof g === 'string' && g) unknown.push(g.charAt(0).toUpperCase() + g.slice(1) + (/[.!?]$/.test(g) ? '' : '.'));
     const pt = typeof d.priceTime === 'string' && d.priceTime ? d.priceTime.charAt(0).toUpperCase() + d.priceTime.slice(1) : 'Price date unknown';
     return h('section', { class: 'fv', 'aria-label': 'First view' },
-      box('Analysis price', h('div', { class: 'fv-big', text: price(d.price) }), h('p', { class: 'fv-sub', text: `${pt} · ${d.priceSource || 'source unknown'} · end-of-day close, not real time` })),
+      ...(onlyUnknown ? [] : [box('Analysis price', h('div', { class: 'fv-big', text: price(d.price) }), h('p', { class: 'fv-sub', text: `${pt} · ${d.priceSource || 'source unknown'} · end-of-day close, not real time` })),
       box('Shariah status', h('span', { class: 'fv-pill fv-' + shp[0], text: shp[1] }),
         h('p', { class: 'fv-sub', text: `AAOIFI-style ratios from SEC filings${sh && sh.dataDate ? ', data as of ' + sh.dataDate : ''}. Preliminary, not certification: confirm on Zoya or Musaffa.` })),
       box('Quality', h('span', { class: 'fv-pill fv-' + (ql ? 'good' : 'na'), text: ql ? `${ql.label}${isNum(ql.score) ? ' (' + ql.score + ')' : ''}` : 'Unknown' }),
-        h('p', { class: 'fv-sub', text: `${dq ? 'Data quality: ' + dq + '. ' : 'Data quality unknown. '}The checker’s own score, not a proven edge.` })),
+        h('p', { class: 'fv-sub', text: `${dq ? 'Data quality: ' + dq + '. ' : 'Data quality unknown. '}The checker’s own score, not a proven edge.` }))]),
       h('div', { class: 'fv-box fv-unk' }, h('h2', { text: 'What the tool does not know' }), h('ul', null, unknown.map((t) => h('li', { text: t })))));
   }
   // redesign: one plain strip with the data status (freshness, quality, risk limit, real-money status). Display only:
@@ -3242,32 +3318,97 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
       f.base > 0 ? h('div', { class: 'lad-sum' }, h('b', { text: d.price <= f.base ? `${pct(1 - d.price / f.base, 0)} under` : `${pct(d.price / f.base - 1, 0)} above` }), h('span', { text: ` the tool's base fair value estimate of ${price(f.base)}. The range runs from ${price(f.bear)} (bear) to ${price(f.bull)} (bull).` })) : null);
   }
 
+  // ---- approved concept layout for a company: dark assessment band with the buy / fair / now bar, then four coloured-top cards.
+  // Display only: every value comes from fields the page already shows (verdict, labels, pricePlan, fairValue, shariah, the chart analysis).
+  function ccBand(d) {
+    const unrel = isUnreliable(d);
+    const code = d.verdict && d.verdict.code;
+    const A = assessmentOf(code, unrel, d.dataQuality && d.dataQuality.level, d.labels && d.labels.valuation && d.labels.valuation.label, d.labels && d.labels.quality && isNum(d.labels.quality.score) ? d.labels.quality.score : null);
+    const f = d.fairValue, bb = d.pricePlan && d.pricePlan.buyBelow;
+    const word = unrel ? 'No view' : ({ BUY_STRONG: 'Strong buy', BUY: 'Buy', CONTRARIAN: 'Bargain?', WATCH: 'Watch', LOOK: 'Look', PASS: 'Pass', AVOID_WEAK: 'Avoid', AVOID_SHARIAH: 'Avoid', SPECULATIVE: 'Risky' }[code] || 'No view');
+    const dq = d.dataQuality && d.dataQuality.label ? d.dataQuality.label : 'Data confidence unknown';
+    const head = (d.verdict && d.verdict.summary && !unrel) ? d.verdict.summary : A.title;
+    const fvOk = !unrel && f && isNum(f.bear) && isNum(f.base) && isNum(f.bull) && isNum(d.price);
+    const kids = [h('p', { class: 'cc-bh', text: A.title }), h('p', { class: 'cc-bp', text: A.text })];
+    if (fvOk) kids.push(h('p', { class: 'cc-bp', text: `Estimated fair value ${price(f.base)} (range ${price(f.bear)} to ${price(f.bull)}); the price is ${price(d.price)}, ${d.price <= f.base ? pct(1 - d.price / f.base, 0) + ' below' : pct(d.price / f.base - 1, 0) + ' above'} the base estimate. An estimate from the filings, not a price target.` }));
+    if (fvOk) {
+      const lo = Math.min(f.bear, d.price, isNum(bb) ? bb : f.bear), hi = Math.max(f.bull, d.price);
+      const x = (v) => Math.max(2, Math.min(98, ((v - lo) / ((hi - lo) || 1)) * 100));
+      // labels closer than 22% of the bar are pushed apart (buy-below to the left, fair value to the right); each tick stays at its true level
+      const tight = isNum(bb) && Math.abs(x(f.base) - x(bb)) < 22;
+      const mk = (cls, label, v) => h('div', { class: 'cc-mk ' + cls + (tight && label === 'Buy below' ? ' pl' : tight && label === 'Fair value' ? ' pr' : ''), style: `left:${x(v)}%` }, h('i'), h('span', null, label, h('br'), h('b', { text: price(v) })));
+      kids.push(h('div', { class: 'cc-bar', role: 'img', 'aria-label': `Buy below ${price(bb)}, fair value ${price(f.base)}, price now ${price(d.price)}` },
+        h('div', { class: 'cc-track' }), isNum(bb) ? mk('up', 'Buy below', bb) : null, mk('up', 'Fair value', f.base), mk('dn', 'Now', d.price)));
+    }
+    return h('section', { class: 'cc-band', 'aria-label': 'Assessment' },
+      h('div', { class: 'cc-bl' }, h('span', { class: 'cc-bk', text: 'ASSESSMENT' }), h('div', { class: 'cc-bw', text: word }), h('span', { class: 'cc-bt', text: dq })),
+      h('div', { class: 'cc-br' }, ...kids));
+  }
+  function ccFour(d) {
+    const L = d.labels || {}, unrel = isUnreliable(d), f = d.fairValue, last = Array.isArray(d.history) && d.history.length ? d.history[d.history.length - 1] : null;
+    const row = (k, v) => h('div', { class: 'cc-fr' }, h('span', { text: k }), h('b', { text: v }));
+    const card = (cls, k, ...kids) => h('article', { class: 'cc-fc ' + cls }, h('h3', { text: k }), ...kids);
+    const big = (v, small, tone) => h('div', { class: 'cc-fbig ' + (tone || '') }, v, small ? h('small', { text: small }) : null);
+    const q = L.quality && isNum(L.quality.score) && !unrel ? L.quality : null, hl = L.health && isNum(L.health.score) && !unrel ? L.health : null;
+    const gr = L.growth && isNum(L.growth.score) && !unrel ? L.growth : null;
+    const fcfM = last && isNum(last.fcf) && isNum(last.revenue) && last.revenue > 0 ? last.fcf / last.revenue : null;
+    const quality = card('c-q', 'Fundamental quality', q ? big(String(q.score), '/100') : big('Unknown'), q ? tagEl(q.label, 'good') : null,
+      row('Health', hl ? `${hl.score}/100` : 'Unknown'), row('Growth', gr ? `${gr.score}/100` : 'Unknown'), row('Return on capital', last && isNum(last.roic) ? pct(last.roic, 0) : 'Unknown'), row('Free cash flow margin', fcfM !== null ? pct(fcfM, 1) : 'Unknown'));
+    const vl = L.valuation && L.valuation.label && !unrel ? L.valuation.label : null;
+    const gap = !unrel && f && isNum(f.base) && f.base > 0 && isNum(d.price) ? (d.price <= f.base ? `${pct(1 - d.price / f.base, 0)} under fair value` : `${pct(d.price / f.base - 1, 0)} above fair value`) : null;
+    const val = card('c-v', 'Valuation', big(vl || 'Unknown', '', vl === 'Overvalued' ? 'warn' : ''), gap ? tagEl(gap, 'warn') : null,
+      row('Fair value', !unrel && f ? price(f.base) : 'Unknown'), row('Buy below', !unrel && d.pricePlan ? price(d.pricePlan.buyBelow) : 'Unknown'), row('Bear case', !unrel && f ? price(f.bear) : 'Unknown'), row('Bull case', !unrel && f ? price(f.bull) : 'Unknown'));
+    const techBody = h('div', { class: 'cc-tb' }, big('Loading…'));
+    tech.ccTech = techBody;
+    const technical = card('c-t', 'Technical setup', techBody);
+    const sh = d.shariah && typeof d.shariah === 'object' ? d.shariah : null;
+    const SH = { pass: ['Likely halal', 'good', 'Tool screen: pass'], fail: ['Not halal', 'bad', 'Tool screen: fail'], review: ['Needs checking', 'warn', 'Tool screen: review'] };
+    const sp = sh && SH[sh.status] ? SH[sh.status] : ['Unknown', 'warn', 'Tool screen: unknown'];
+    const shariah = card('c-s', 'Shariah eligibility', h('div', { class: 'cc-fbig cc-serif-' + sp[1], text: sp[0] }), tagEl(sp[2], sp[1]),
+      h('p', { class: 'cc-fp', text: `AAOIFI-style ratios from SEC filings${sh && sh.dataDate ? ', data as of ' + sh.dataDate : ''}. An early warning, not certification.` }), h('p', { class: 'cc-fp', text: 'Zoya is the final authority.' }),
+      h('button', { class: 'cc-link', type: 'button', onclick: () => navigate('shariah'), text: 'Record a Zoya check' }));
+    return h('section', { class: 'cc-four', 'aria-label': 'Quality, valuation, technical and Shariah' }, quality, val, technical, shariah);
+  }
+  function paintCcTech() {
+    const t = tech; if (!t || !t.ccTech || !t.ccTech.isConnected) return;
+    const T = t.data && t.data.ok ? t.data : null;
+    const row = (k, v) => h('div', { class: 'cc-fr' }, h('span', { text: k }), h('b', { text: v }));
+    if (!T) { t.ccTech.replaceChildren(h('div', { class: 'cc-fbig', text: t.data ? 'Not available' : 'Loading…' })); return; }
+    const p = T.setup && typeof T.setup === 'object' ? T.setup : null;
+    const st = p && p.status;
+    const paper = st === 'active' && !swingProven();
+    const sn = p ? (SETUP_NAME[p.setup] || p.setup) : '';
+    const kids = [h('div', { class: 'cc-fbig' }, String(T.score), h('small', { text: '/100' })), tagEl(T.label || '', 'neutral')];
+    if (p && st === 'active') kids.push(tagEl(`${sn} setup active`, 'neutral'), paper ? tagEl('Paper only', 'warn') : null,
+      row('Buy above', price(p.entry)), row('Stop', `${price(p.stop)} (−${pct(p.riskPct, 1)})`), row('Target 1', price(p.target1)), row('Target 2', price(p.target2)));
+    else kids.push(row('Setup', st === 'wait' ? 'Wait' : st === 'watch' ? 'Watch' : 'No trade'), row('Trend', T.trendLabel || 'n/a'));
+    t.ccTech.replaceChildren(...kids.filter(Boolean));
+  }
   function render(d) {
     destroyChart();
     result.replaceChildren();
     const L = d.labels, f = d.fairValue, v = d.verdict;
     tech = { d, data: d.technical && d.technical.ok !== undefined ? d.technical : null, promise: null, rendered: false, chart: null, refit: null, rebuild: null, glance: null, row: null, range: '6M', ext: null, extP: null };
 
-    // company header
-    result.append(h('div', { class: 'co' },
+    // company header: plain light title row (concept); the chart and score bars move to their own flat card below
+    result.append(h('div', { class: 'co cc-head' },
       h('div', { style: 'min-width:0' },
-        h('div', { class: 'co-name' }, h('h1', { text: d.name }), starButton(d)),
-        h('div', { class: 'meta', text: [d.ticker, d.exchange, industry(d.industry)].filter(Boolean).join(' · ') })),
+        h('div', { class: 'cc-crumb', text: 'Discover › Search' }),
+        h('div', { class: 'co-name' }, h('h1', { text: d.name }), tagEl(d.ticker, 'neutral'), starButton(d)),
+        h('div', { class: 'meta', text: [d.exchange, industry(d.industry), isNum(d.marketCap) ? `Market value ${money(d.marketCap)}` : ''].filter(Boolean).join(' · ') })),
       h('div', { class: 'px' },
         (tech.pxEl = h('div', { class: 'p', text: price(d.price) })),
         (tech.pxSub = h('div', { class: 'm' })),
         (tech.rtEl = h('div', { class: 'm rt-line', hidden: true })),
-        h('div', { class: 'm', text: isNum(d.marketCap) ? `Market value ${money(d.marketCap)}` : '' }),
-        (tech.retEl = h('div', { class: 'm vh-rets', hidden: true }))),
-      ladder(d),
-      (tech.heroChips = h('div', { class: 'vh-chips' })),
-      (tech.heroBars = h('div', { class: 'vh-bars' })),
-      (tech.spark = h('div', { class: 'spark', hidden: true }))));
-    // redesign: the assessment and the four-part first view come straight after the header (same cards, new order)
-    tech.assess = assessmentCard(d, d.price, null);
-    result.append(tech.assess);
-    result.append(firstView(d));
+        (tech.retEl = h('div', { class: 'm vh-rets', hidden: true })))));
+    tech.heroChips = h('div', { class: 'vh-chips' }); tech.heroBars = h('div', { class: 'vh-bars' }); tech.spark = h('div', { class: 'spark', hidden: true });
+    result.append(ccBand(d));
+    result.append(ccFour(d));
     result.append(dataStrip(d));
+    tech.assess = assessmentCard(d, d.price, null, true);
+    result.append(tech.assess);
+    result.append(firstView(d, true));
+    result.append(h('section', { class: 'card cc-trend', 'aria-label': 'Price and trend' }, h('h2', { text: 'Price and trend' }), tech.heroChips, tech.heroBars, tech.spark));
     const caseC = caseCard(d);
     result.append(caseC);
     { const ph = plainHistoryCard(d); if (ph) result.append(ph); }
@@ -3278,6 +3419,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     if (own) result.append(own);
     paintSpark();
     paintHero();
+    paintCcTech();
     riseIn(result);
     // at a glance: the verdict, halal status, chart signal and dates, each a shortcut to its section
     tech.glance = h('div', { class: 'glance', 'aria-label': 'At a glance' });
@@ -8039,7 +8181,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     if (HAS_SITE && !swingProofDone) loadSwingProof().then(() => paintAction());
     if (HAS_SITE && !SCR_NOW) loadScreen().then((s) => { if (s) paintAction(); });
     if (t.banner && t.banner.isConnected) { const nb = decisionBanner(d, px, staleOf(SCR_NOW)); t.banner.replaceWith(nb); t.banner = nb; paintStripTech(t, t.data && t.data.ok ? t.data : null); }
-    if (t.assess && t.assess.isConnected) { const na = assessmentCard(d, px, staleOf(SCR_NOW)); t.assess.replaceWith(na); t.assess = na; }
+    if (t.assess && t.assess.isConnected) { const na = assessmentCard(d, px, staleOf(SCR_NOW), true); t.assess.replaceWith(na); t.assess = na; }
     const rows = [actionRow('Long term (years)', guardBuy(longTermNow(d, px), d, SCR_NOW), () => selectTab('fund', true))];
     const sw = T ? guardBuy(swingNow(T, L, halalFail), d, SCR_NOW) : null;
     if (sw) rows.push(actionRow('Swing trade (weeks)', sw, () => selectTab('tech', true)));
@@ -11293,7 +11435,11 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     b.hidden = !(closed && n > 0);
     if (!b.hidden) { b.textContent = n + (n === 1 ? ' needs attention' : ' need attention'); }
   }
+  // Collapsing is off: the approved concept shows every section open with its key numbers visible. The collapse code stays so it can come
+  // back; window.__cxCollapse is a test hook that switches it on so its tests keep running.
+  const CX_COLLAPSE = window.__cxCollapse === true;
   function cxPage(pg) {
+    if (!CX_COLLAPSE) return;
     const el = document.getElementById('page-' + pg); if (!el) return;
     const cards = [...el.querySelectorAll('section.card, section.rec-box')].filter((c) => !c.parentElement.closest('section.card, section.rec-box'));
     cards.forEach((c) => cxCard(c, pg));
@@ -13315,6 +13461,7 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     const dvUse = dv ? (isNum(dv.payoutFcf) && dv.payoutFcf > 0 ? dv.payoutFcf : isNum(dv.payoutProfit) && dv.payoutProfit > 0 ? dv.payoutProfit : null) : null;
     const dvBar = dv ? bar('Dividend', [pct(dv.yield, 1), h('span', { text: dvUse !== null ? ` · ${Math.round(dvUse * 100)}% of cash` : '' })],
       dvUse !== null ? dvUse * 100 : 0, dvUse === null ? 'vh-fl-warn' : dvUse <= 0.6 ? 'vh-fl-good' : dvUse <= 0.9 ? 'vh-fl-warn' : 'vh-fl-bad') : null;
+    paintCcTech();
     t.heroBars.classList.toggle('vh5', !!dvBar);
     t.heroBars.replaceChildren(
       q ? bar('Quality', scoreVal(q.score), q.score, cls(q.score)) : bar('Quality', ['Unknown'], 0, 'vh-fl-warn'),
@@ -14811,9 +14958,49 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     return card;
   }
 
+  // ---- approved concept layout for Home: four plain figures, best setups beside what needs attention, then the market strip.
+  // Display only: every number comes from a function the page already uses (riskBook, scanTopPicks, holdingsFrom, the screen's market block).
+  function dashConcept(scr, sc, H) {
+    const link = (text, pg) => h('button', { class: 'cc-link', type: 'button', onclick: () => navigate(pg), text });
+    const M = scr.market || {}, spy = M.spy || {}, br = M.breadth || {};
+    const R = REGIME[M.regime];
+    const regimeWord = R ? R[0] : 'Unclear';
+    const regimeTone = R ? (R[1] === 'good' ? 'good' : R[1] === 'bad' ? 'bad' : 'warn') : 'muted';
+    const scanOk = sc && Array.isArray(sc.rows) && sc.setups && !(sc.priceDate && weekdaysStrictlyBetween(sc.priceDate, nyISO()) >= 2);
+    const B = scanOk ? riskBook(sc.rows, limits().swingRisk) : null;
+    const { lt, sw } = holdingsFrom(W.load().items, JR.load().trades);
+    const nHold = lt.length + sw.length;
+    const bell = document.querySelector('#bellBtn .bell-n');
+    const nAl = bell && !bell.hidden ? Number(bell.textContent) || 0 : 0;
+    const kpi = (k, big, tone, body) => h('article', { class: 'cc-kpi' }, h('h3', { text: k }), h('div', { class: 'cc-big ' + tone, text: big }), h('p', null, ...body));
+    const kpis = h('section', { class: 'cc-kpis', 'aria-label': 'At a glance' },
+      kpi('Market', regimeWord, regimeTone, [R ? R[2] + ' ' : 'Market data is not available. ']),
+      kpi('Open risk tonight', B && B.ready ? pct(B.openPct, 1) : 'n/a', B && B.ready ? 'warn' : 'muted', B && B.ready ? [`if all ${B.ready.toLocaleString('en-US')} setups were taken. Suggested limit ${pct(RISK_CAP.total, 1)} (${B.maxN} setups). `, link('See the scanner', 'scanner')] : ['No setup has an entry set tonight, or the scanner is late. ', link('Open the scanner', 'scanner')]),
+      kpi('Your portfolio', nHold ? `${nHold} holding${nHold === 1 ? '' : 's'}` : 'No holdings yet', nHold ? '' : 'muted', ['Holdings are saved on this device only. ', link(nHold ? 'Open Portfolio' : 'Add one', nHold ? 'advisor' : 'watchlist')]),
+      kpi('Alerts', nAl ? `${nAl} open` : 'None open', nAl ? '' : 'muted', ['Price levels, scanner setups and Shariah changes. ', link('Open Alert Centre', 'alerts')]));
+    const picks = scanOk ? scanTopPicks(sc, 3) : [];
+    const setups = h('section', { class: 'card cc-card', 'aria-label': 'Best setups for tomorrow' },
+      h('div', { class: 'cc-card-h' }, h('h2', { text: 'Best setups for tomorrow' }), scanOk ? link(`All ${B.ready.toLocaleString('en-US')}`, 'scanner') : null),
+      h('p', { class: 'sub', text: 'The clearest setups tonight. Ideas to study. Paper trade only.' }),
+      ...(picks.length ? picks.map((c) => h('div', { class: 'cc-row' },
+        h('div', null, h('b', { class: 'cc-tk', text: c.ticker }), h('span', { class: 'cc-nm', text: c.name || '' })),
+        h('div', { class: 'cc-mid' }, tagEl((sc.setups && sc.setups[c.setup]) || c.setup, 'neutral'), tagEl('Score ' + c.score, c.score >= 75 ? 'good' : 'neutral')),
+        h('div', { class: 'cc-end' }, 'Buy above ', h('b', { text: price(c.entry) }), h('br'), h('span', { class: 'cc-nm', text: `stop ${price(c.stop)} (−${pct(c.riskPct, 1)})` })))) : [h('p', { class: 'empty', text: scanOk ? 'No setup is clean enough tonight. That is a fine answer: doing nothing is a position.' : 'The scanner data is late or missing, so no setups are shown.' })]));
+    const note = (tag, tone, ...body) => h('div', { class: 'cc-note' }, tagEl(tag, tone), h('span', null, ...body));
+    const proven = swingProven();
+    const corr = B && B.corr && B.corr[0];
+    const attn = h('section', { class: 'card cc-card', 'aria-label': 'Needs attention tonight' },
+      h('div', { class: 'cc-card-h' }, h('h2', { text: 'Needs attention' }), link('All alerts', 'alerts')),
+      note(proven ? 'Gate passed' : 'Paper only', proven ? 'good' : 'warn', proven ? 'The live record has passed its gate. A setup still needs a current Zoya check before real money. ' : 'The live record is NOT PROVEN. Swing signals stay paper trades. ', link('See the checklist', 'record')),
+      corr ? note('Risk', 'warn', `${corr[1]} ready setups are in ${corr[0]} and move together.`) : null,
+      (() => { const ck = H && Array.isArray(H.checks) ? H.checks.filter(Boolean) : null; const nb = ck ? ck.filter((c) => c.status === 'bad').length : 0, nw = ck ? ck.filter((c) => c.status === 'warn').length : 0;
+        return note('Data', !ck ? 'neutral' : nb ? 'bad' : nw ? 'warn' : 'good', !ck ? 'Nightly check status is not available. ' : nb ? `${nb} nightly check${nb === 1 ? '' : 's'} failed. ` : nw ? `Nightly checks passed with ${nw} note${nw === 1 ? '' : 's'}. ` : 'All nightly checks passed. ', `Prices are the ${niceDates(scr.priceDate)} close. `, link('Alert Centre', 'alerts')); })());
+    const cols = h('div', { class: 'cc-cols' }, setups, attn);
+    return h('div', { class: 'cc-top' }, kpis, cols);
+  }
   async function renderDashboard() {
     const el = $('#page-dashboard');
-    const head = pageHead('Dashboard', 'Your holdings first, then what needs attention today, ideas to research and the market. Each block says where its numbers come from.');
+    const head = pageHead('Dashboard', 'The four numbers that matter tonight, the best setups, and what needs attention.');
     if (!HAS_SITE) { el.replaceChildren(head); return; }
     const my = ++dashToken;
     el.replaceChildren(head, loadingBox('Loading the dashboard…'));
@@ -14841,7 +15028,8 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
     // stage 2: what he owns and what needs attention come first, then the backup card, ideas and the market; scanner and brief follow
     // stage 12: the since-yesterday block leads; it returns null when there is nothing to compare yet
     const sn = sinceCard(scr, al);
-    el.replaceChildren(head, h('div', { class: 'dash' }, ...[sn, pfCard, al, recs, id, mk, ratesCard(), dashScanner(sc), br].filter(Boolean)));
+    let cc = null; try { cc = dashConcept(scr, sc, H); } catch { cc = null; /* the cards below still show everything */ }
+    el.replaceChildren(head, ...(cc ? [cc] : []), h('div', { class: 'dash' }, ...[sn, pfCard, al, recs, id, mk, ratesCard(), dashScanner(sc), br].filter(Boolean)));
     // ask the browser to keep the data (only once there is something to keep), then redraw the card with its answer
     const before = persistState;
     checkPersist(recordCounts().n.any).then(() => { if (persistState !== before && my === dashToken && page === 'dashboard') { const cur = el.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); } });

@@ -107,6 +107,8 @@ async def main():
             check(t and f'src-{kind}' in t[0][2], f'{label}: carries its own source label ({t[0][1] if t else None!r})')
         check(len({t[1] for t in tags}) == 4, 'the four source labels are all different')
         check(tags[0][0] == 'Since your last check', f'the since block leads the Dashboard: {tags[0][0]!r}')
+        # concept match (Dec 5): the concept top block is there (the open-by-default state is not tested here: this helper turns the collapse hook on)
+        check(await pg.locator('#page-dashboard .cc-kpi').count() == 4 and await pg.locator('section[aria-label="Best setups for tomorrow"]').count() == 1 and await pg.locator('section[aria-label="Needs attention tonight"]').count() == 1, 'the Dashboard shows four stat cards, best setups and needs attention')
         pf, sc, al = await text_of(pg, 'Your portfolio'), await text_of(pg, 'Scanner candidates'), await text_of(pg, 'System alerts')
         check('Paper trade only' in sc and 'Paper trade only' not in pf and 'Paper trade only' not in al, 'the paper-trade warning is in the scanner block only')
         check('Entry set for next session' not in pf and 'Entry set for next session' not in al, 'scanner setups do not appear in the portfolio or the alerts')

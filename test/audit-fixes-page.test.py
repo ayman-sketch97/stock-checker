@@ -78,7 +78,7 @@ async def main():
             t = await pg.inner_text('#result')
             check(want in t and notwant not in t, f'{name}: shows "{want}" and not "{notwant}"')
             if name == 'fair value far off':
-                boxes = await pg.evaluate("[...document.querySelectorAll('.lad-r span, .fvf-lb')].map(e=>{const r=e.getBoundingClientRect();return [e.className, r.left, r.top, r.right, r.bottom]})")
+                boxes = await pg.evaluate("[...document.querySelectorAll('.lad-r span, .fvf-lb, .cc-mk span')].map(e=>{const r=e.getBoundingClientRect();return [e.className, r.left, r.top, r.right, r.bottom]})")
                 bad = [(x, y) for i, x in enumerate(boxes) for y in boxes[i + 1:] if x[0] == y[0] and not (x[3] <= y[1] or y[3] <= x[1] or x[4] <= y[2] or y[4] <= x[2]) and x[3] - x[1] > 0 and y[3] - y[1] > 0]
                 check(len(boxes) > 0 and not bad, f'ladder labels do not overlap ({len(boxes)} labels, {len(bad)} overlaps)')
             check(not errs, f'no page errors {errs}')
