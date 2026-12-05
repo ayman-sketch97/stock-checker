@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MARKETS_VERSION, buildEvents, coverage, parseTreasuryCurve, curveSummary, parseVixCsv, vixSummary, buildReadings, BLS_SERIES, nextRelease } from '../lib/markets.js';
+import { MARKETS_VERSION, buildEvents, coverage, parseTreasuryCurve, curveSummary, parseVixCsv, vixSummary, buildReadings, BLS_SERIES, nextRelease, auctionsToSchedule, parseCensusRss, retailFromRss } from '../lib/markets.js';
 import { SCHEDULE } from '../lib/markets-schedule.js';
 
 const TREASURY_URL = (y) => `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/${y}/all?type=daily_treasury_yield_curve&field_tdr_date_value=${y}&page&_format=csv`;
@@ -12,6 +12,10 @@ const VIX_URL = 'https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_His
 const VIX_PAGE = 'https://www.cboe.com/tradable_products/vix/vix_historical_data/';
 const BLS_URL = 'https://api.bls.gov/publicAPI/v1/timeseries/data/';
 const BLS_PAGE = 'https://www.bls.gov/developers/';
+const TD_URL = 'https://www.treasurydirect.gov/TA_WS/securities/upcoming?format=json';
+const TD_PAGE = 'https://treasurydirect.gov/auctions/upcoming/';
+const CENSUS_RSS = 'https://www.census.gov/economic-indicators/indicator.xml';
+const CENSUS_PAGE = 'https://www.census.gov/economic-indicators/';
 
 async function get(url, init = {}) {
   const ctl = new AbortController();
@@ -29,8 +33,17 @@ export async function buildMarkets({ now = new Date(), fetchers = {} } = {}) {
   const f = { text: get, ...fetchers };
   const year = now.getUTCFullYear();
   const out = { v: MARKETS_VERSION, builtAt: now.toISOString() };
-  const events = buildEvents(SCHEDULE);
-  out.events = { status: 'scheduled', list: events, coverage: coverage(SCHEDULE), note: 'Dates are copied from the agencies’ own release calendars. Forecasts are not available from a free official source, so none are shown.' };
+  const retrieved = now.toISOString().slice(0, 10);
+
+  // upcoming Treasury auctions (TreasuryDirect's published JSON feed, no key): dates only, merged into the calendar
+  let auctionEntries = [];
+  let auctionsNote = null;
+  try {
+    auctionEntries = auctionsToSchedule(JSON.parse(await f.text(TD_URL)), retrieved);
+    if (!auctionEntries.length) auctionsNote = 'The Treasury auction feed returned no upcoming auctions.';
+  } catch (e) { auctionsNote = 'Treasury auctions: ' + fail(e); }
+  const events = buildEvents(SCHEDULE.concat(auctionEntries));
+  out.events = { status: 'scheduled', list: events, coverage: coverage(SCHEDULE), auctions: auctionEntries.length ? { status: 'confirmed', count: auctionEntries.length, source: 'TreasuryDirect, upcoming auctions', sourceUrl: TD_PAGE, rights: 'US government data, public domain' } : { status: 'unavailable', reason: auctionsNote || 'No upcoming auctions in the feed.' }, note: 'Agency dates are copied from the agencies’ own release calendars; Treasury auctions come from the Treasury’s live upcoming-auctions feed. Forecasts are not available from a free official source, so none are shown.' };
 
   // yields and the curve (US government, public domain)
   try {
@@ -59,6 +72,23 @@ export async function buildMarkets({ now = new Date(), fetchers = {} } = {}) {
     const list = buildReadings(json, BLS_PAGE).map((r) => ({ ...r, next: nextRelease(events, r.sched, now.getTime()) }));
     out.readings = { status: list.some((r) => r.status !== 'unavailable') ? 'confirmed' : 'unavailable', source: 'US Bureau of Labor Statistics', sourceUrl: BLS_PAGE, rights: 'US government data, public domain', list };
   } catch (e) { out.readings = { status: 'unavailable', reason: fail(e), list: [] }; }
+
+  // retail sales (Census Bureau briefing-room feed, no key): an advance estimate, revised the next month
+  try {
+    const rss = retailFromRss(parseCensusRss(await f.text(CENSUS_RSS)));
+    if (rss) {
+      out.readings.list = (out.readings.list || []).concat([{
+        id: 'retail', name: 'Retail sales', unit: 'percent', explain: 'How much people spent in shops and restaurants, compared with the month before.', agency: 'Census Bureau', sched: 'retail',
+        forecast: null, sourceUrl: CENSUS_PAGE, rights: 'US government data, public domain', status: 'preliminary',
+        latest: rss.latest, previous: rss.previous, publishedAt: rss.pubDate, next: nextRelease(events, 'retail', now.getTime()),
+      }]);
+      if (out.readings.status === 'unavailable') out.readings.status = 'confirmed';
+    } else {
+      out.readings.list = (out.readings.list || []).concat([{ id: 'retail', name: 'Retail sales', agency: 'Census Bureau', status: 'unavailable', reason: 'The Census feed did not have a readable retail sales figure.', forecast: null, sourceUrl: CENSUS_PAGE, latest: null, previous: null, next: nextRelease(events, 'retail', now.getTime()) }]);
+    }
+  } catch (e) {
+    out.readings.list = (out.readings.list || []).concat([{ id: 'retail', name: 'Retail sales', agency: 'Census Bureau', status: 'unavailable', reason: fail(e), forecast: null, sourceUrl: CENSUS_PAGE, latest: null, previous: null, next: nextRelease(events, 'retail', now.getTime()) }]);
+  }
   // GDP and PCE come from the BEA, which needs a free key that is not set up yet: said plainly, never filled in
   out.pending = [
     { id: 'gdp', name: 'GDP growth', reason: 'Needs a free BEA key (not set up yet). Shown as not available until then.' },
@@ -72,5 +102,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const m = await buildMarkets();
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'markets.json'), JSON.stringify(m));
-  console.log('markets:', ['yields', 'vix', 'readings'].map((k) => `${k}=${m[k].status}`).join(' '));
+  console.log('markets:', ['yields', 'vix', 'readings'].map((k) => `${k}=${m[k].status}`).join(' '), 'auctions=' + m.events.auctions.status);
 }

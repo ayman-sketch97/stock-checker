@@ -11811,13 +11811,13 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
   function mkEventsCard(M) {
     const sec = h('section', { class: 'card mk-card', 'aria-label': 'Next 14 days' }, h('h2', { text: 'Next 14 days: economic events' }));
     const E = M.events;
-    sec.append(h('p', { class: 'sub', text: 'Times are in UAE time first, with the original New York time underneath.' }));
+    sec.append(h('p', { class: 'sub', text: 'Times are in UAE time first, with the original local time underneath (New York, Frankfurt or London).' }));
     if (!E || !Array.isArray(E.list)) { sec.append(mkMissing('The calendar')); return sec; }
     const now = Date.now(), end = now + 14 * 86400000;
     const list = E.list.filter((e) => { const t = e.utc ? Date.parse(e.utc) : Date.parse(e.date + 'T23:59:00Z'); return t >= now && t <= end; });
     if (!list.length) sec.append(h('p', { class: 'empty', text: 'No event in the official calendars falls in the next 14 days.' }));
     const rows = list.map((e) => h('li', { class: 'mk-ev' },
-      h('div', { class: 'mk-when' }, h('b', { text: e.uae ? e.uae.date : e.date }), h('span', { text: e.uae ? e.uae.time + ' UAE' : 'time not published' }), e.us ? h('small', { text: `${e.us.date}, ${e.us.time} ${e.us.zone} (New York)` }) : null),
+      h('div', { class: 'mk-when' }, h('b', { text: e.uae ? e.uae.date : e.date }), h('span', { text: e.uae ? e.uae.time + ' UAE' : 'time not published' }), e.us ? h('small', { text: `${e.us.date}, ${e.us.time} ${e.us.zone} (${e.usPlace || 'New York'})` }) : null),
       h('div', { class: 'mk-what' }, h('b', { text: e.name }), h('small', { text: `${e.agency} · Forecast: Not available` }), e.timeNote ? h('small', { text: e.timeNote }) : null,
         h('span', null, mkTag('scheduled'), ' ', h('a', { href: e.sourceUrl, target: '_blank', rel: 'noopener', text: 'Source' })))));
     if (rows.length) sec.append(h('ul', { class: 'mk-evs' }, ...rows));
@@ -11838,11 +11838,14 @@ html .dstrip b { font-size: 15px; font-weight: 650; }
         h('div', { class: 'mk-rd-v' }, h('span', { class: 'big', text: r.latest.text }), h('small', { text: `for ${r.latest.period}` })),
         h('div', { class: 'mk-rd-p' }, h('span', { text: 'Before: ' + (r.previous ? `${r.previous.text} (${r.previous.period})` : 'not available') }), h('span', { text: 'Forecast: Not available' }),
           h('span', { text: r.next ? `Next: ${r.next.uae.date}, ${r.next.uae.time} UAE` : 'Next release: not in the published calendar' })),
+        r.latest.note ? h('small', { text: r.latest.note }) : null,
         h('small', { text: r.explain }));
     });
     for (const p of M.pending || []) rows.push(h('li', { class: 'mk-rd' }, h('div', { class: 'mk-rd-h' }, h('b', { text: p.name }), mkTag('unavailable')), h('p', { class: 'empty', text: p.reason })));
     sec.append(h('ul', { class: 'mk-rds' }, ...rows));
     sec.append(mkSrc(R.source, R.sourceUrl, null, 'confirmed', `Rights: ${R.rights}. Fetched ${niceDates((M.builtAt || '').slice(0, 10))}.`));
+    const cen = R.list.find((x) => x.agency === 'Census Bureau' && x.latest);
+    if (cen) sec.append(mkSrc('US Census Bureau, economic briefing room', cen.sourceUrl, null, 'confirmed', `Rights: ${cen.rights}. Published ${cen.publishedAt || 'recently'}.`));
     return sec;
   }
   function mkYieldsCard(M) {
