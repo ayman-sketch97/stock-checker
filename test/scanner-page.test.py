@@ -113,6 +113,7 @@ async def page_with(ctx, base, price_date, storage=None, path='', stock=None, ex
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.text.startswith('stray child') else None)
     await pg.add_init_script(STRAY_CHILD)
+    await pg.add_init_script('window.__cxCollapse = true;')  # concept match: collapsing is off by default; this hook keeps the collapse code covered
     if not cx_closed:
         await pg.add_init_script('window.__cxOpen = true;')
     await pg.route(re.compile(r'.*(/data/|quotes\.json|vendor/).*'), route)

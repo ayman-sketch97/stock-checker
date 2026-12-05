@@ -2050,7 +2050,7 @@ html #page-stock .co.cc-head .px .m.up { background: #e2f1e8; color: #1f5a3c; } 
 html #page-stock .co.cc-head .star, html #page-stock .co.cc-head .co-name button { color: #8a6a1f; }
 html #page-stock .co.cc-head .tag { background: #efe6cf; color: #6e5415; border: 0; }
 .cc-crumb { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
-html #page-stock .search { margin-top: 0; } html #page-stock #recent { display: none; } html #page-stock #hint { display: none; }
+html #page-stock .search { margin-top: 0; } html #page-stock:has(#result .co) #recent, html #page-stock:has(#result .co) #hint { display: none; }
 .cc-band { display: grid; grid-template-columns: 220px 1fr; background: #23221f; color: #f4efe6; border-radius: 8px; overflow: hidden; margin: 18px 0 20px; }
 .cc-bl { background: #2b2a26; padding: 22px 20px; display: flex; flex-direction: column; gap: 8px; }
 .cc-bk { font-size: 12px; letter-spacing: .12em; color: #d6b972; font-weight: 700; }
@@ -8178,7 +8178,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     if (HAS_SITE && !swingProofDone) loadSwingProof().then(() => paintAction());
     if (HAS_SITE && !SCR_NOW) loadScreen().then((s) => { if (s) paintAction(); });
     if (t.banner && t.banner.isConnected) { const nb = decisionBanner(d, px, staleOf(SCR_NOW)); t.banner.replaceWith(nb); t.banner = nb; paintStripTech(t, t.data && t.data.ok ? t.data : null); }
-    if (t.assess && t.assess.isConnected) { const na = assessmentCard(d, px, staleOf(SCR_NOW)); t.assess.replaceWith(na); t.assess = na; }
+    if (t.assess && t.assess.isConnected) { const na = assessmentCard(d, px, staleOf(SCR_NOW), true); t.assess.replaceWith(na); t.assess = na; }
     const rows = [actionRow('Long term (years)', guardBuy(longTermNow(d, px), d, SCR_NOW), () => selectTab('fund', true))];
     const sw = T ? guardBuy(swingNow(T, L, halalFail), d, SCR_NOW) : null;
     if (sw) rows.push(actionRow('Swing trade (weeks)', sw, () => selectTab('tech', true)));
@@ -11432,8 +11432,9 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     b.hidden = !(closed && n > 0);
     if (!b.hidden) { b.textContent = n + (n === 1 ? ' needs attention' : ' need attention'); }
   }
-  // Collapsing is off: the approved concept shows every section open with its key numbers visible. The code stays so it can come back.
-  const CX_COLLAPSE = false;
+  // Collapsing is off: the approved concept shows every section open with its key numbers visible. The collapse code stays so it can come
+  // back; window.__cxCollapse is a test hook that switches it on so its tests keep running.
+  const CX_COLLAPSE = window.__cxCollapse === true;
   function cxPage(pg) {
     if (!CX_COLLAPSE) return;
     const el = document.getElementById('page-' + pg); if (!el) return;
@@ -15025,7 +15026,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     // stage 12: the since-yesterday block leads; it returns null when there is nothing to compare yet
     const sn = sinceCard(scr, al);
     let cc = null; try { cc = dashConcept(scr, sc, H); } catch { cc = null; /* the cards below still show everything */ }
-    el.replaceChildren(head, ...(cc ? [cc] : []), h('div', { class: 'dash' }, ...[mk, pfCard, sn, al, recs, id, ratesCard(), dashScanner(sc), br].filter(Boolean)));
+    el.replaceChildren(head, ...(cc ? [cc] : []), h('div', { class: 'dash' }, ...[sn, pfCard, al, recs, id, mk, ratesCard(), dashScanner(sc), br].filter(Boolean)));
     // ask the browser to keep the data (only once there is something to keep), then redraw the card with its answer
     const before = persistState;
     checkPersist(recordCounts().n.any).then(() => { if (persistState !== before && my === dashToken && page === 'dashboard') { const cur = el.querySelector('.rec-box'); if (cur) cur.replaceWith(recordsCard()); } });

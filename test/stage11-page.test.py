@@ -27,7 +27,7 @@ FAILPATH = re.compile(r'.*(/data/|quotes\.json|vendor/).*')
 
 async def bare_page(ctx, base, handler, storage, path):
     pg = await ctx.new_page()
-    await pg.add_init_script('window.__cxOpen = true;')
+    await pg.add_init_script('window.__cxOpen = true; window.__cxCollapse = true;')  # concept match: see page.test.py
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route(FAILPATH, handler)
@@ -137,9 +137,9 @@ async def main():
         check(pos == 'sticky', 'company page: the jump bar stays in reach while scrolling')
         order = await pg.evaluate("(() => { const r = document.getElementById('result'); const kids = [...r.children]; const bar = kids.findIndex((e) => e.classList && e.classList.contains('jumpbar')); const co = kids.findIndex((e) => e.classList && e.classList.contains('co')); const db = kids.findIndex((e) => e.classList && e.classList.contains('dbanner')); const sum = kids.findIndex((e) => e.getAttribute && e.getAttribute('aria-label') === 'At a glance summary'); return { bar, co, db, sum }; })()")
         check(order['co'] == 0 and order['bar'] == 1 and order['db'] == -1 and order['sum'] == -1, f'company page: the hero leads, the jump bar follows, and the old banner and summary card are folded into the hero: {order}')
-        chips = await pg.locator('#result .co .vh-chips .tag').all_inner_texts()
+        chips = await pg.locator('#result .vh-chips .tag').all_inner_texts()
         check(len(chips) >= 2 and any('halal' in c.lower() for c in chips), f'company page: the hero shows the verdict and halal chips: {chips}')
-        bars = await pg.locator('#result .co .vh-bars .vh-bar .bl').all_inner_texts()
+        bars = await pg.locator('#result .vh-bars .vh-bar .bl').all_inner_texts()
         check(len(bars) == 4 and [b.lower() for b in bars[:3]] == ['quality', 'financial health', 'price vs fair value'] and bars[3].lower().startswith('technical'), f'company page: the hero bars list quality, health, fair value and technical: {bars}')
         check('Halal check' in jumps and 'Red flags' in jumps and not any('Blue chip' in j for j in jumps), f'company page: short chip names, no profile fold in the bar: {jumps[:8]}')
         check(not errs, f'company page: no page errors {errs[:2]}')

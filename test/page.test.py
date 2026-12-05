@@ -99,7 +99,7 @@ async def page_with(ctx, base, price_date, storage=None, path='', stock=None, ex
     # so every test that checks for page errors also fails on one of these
     pg.on('console', lambda m: errs.append(m.text) if m.text.startswith('stray child') else None)
     await pg.add_init_script(STRAY_CHILD)
-    await pg.add_init_script('window.__cxOpen = true;')
+    await pg.add_init_script('window.__cxOpen = true; window.__cxCollapse = true;')  # concept match: collapsing is off by default; this test hook keeps the collapse code covered
     await pg.route(re.compile(r'.*(/data/|quotes\.json).*'), route)
     # the tests' default page is the Search page (?p=stock); the Dashboard, which is the real default landing, is covered by test/dashboard-page.test.py
     await pg.goto(base + '?selftest=1&p=stock')
@@ -396,7 +396,7 @@ async def main():
         check('null' not in act and 'undefined' not in act, f'"What to do now" with fresh data shows no stray "null": {act[:160]!r}')
         check('Close of Mar 14, 2025' in act, f'without chart data the date comes from "close on 2025-03-14" (it used to be blank, which also hid live prices): {act[:60]!r}')
         # the company hero: verdict and halal chips with confidence, and the four key bars (replaces the old summary card)
-        sm = await pg.inner_text('.co .vh-chips') + '\n' + await pg.inner_text('.co .vh-bars')
+        sm = await pg.inner_text('.vh-chips') + '\n' + await pg.inner_text('.vh-bars')  # concept match: chips and bars moved from the header into the flat Price and trend card
         sml = sm.lower()
         check('halal' in sml and 'tool\u2019s screen' in sml and 'quality' in sml and '88/100' in sm and 'financial health' in sml and 'under' in sm and 'high confidence' in sml, f'hero shows the verdict, halal status, quality, health, fair value and confidence: {sm[:250]!r}')
         tr = await pg.inner_text('section[aria-label="Data trail"]')
