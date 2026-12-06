@@ -2145,6 +2145,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
   <section id="page-watchlist" role="main" tabindex="-1" aria-label="Watchlist" hidden></section>
   <section id="page-record" role="main" tabindex="-1" aria-label="Track record" hidden></section>
   <section id="page-tradecheck" role="main" tabindex="-1" aria-label="Trade check" hidden></section>
+  <section id="page-paperbot" role="main" tabindex="-1" aria-label="Paper bot" hidden></section>
   <section id="page-journal" role="main" tabindex="-1" aria-label="Trading journal" hidden></section>
   <section id="page-advisor" role="main" tabindex="-1" aria-label="Portfolio advisor" hidden></section>
   <section id="page-shariah" role="main" tabindex="-1" aria-label="Shariah ledger" hidden></section>
@@ -7884,6 +7885,74 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     return { state: 'triggered', label: `Triggered on ${fillDate}, still open on paper (${R >= 0 ? '+' : ''}${R.toFixed(2)}R at the ${last[0]} close)`, sessions: after.length, fill, fillDate, R };
   }
   // ---- opportunity.js (end)
+  // ---- paperbot.js: a copy of lib/paperbot.js, checked by test/paperbot.test.mjs
+  /* paperbot.js begin */
+  const PB_RULES = Object.freeze({ start: 10000, risk: 0.005, maxOpen: 6, perSector: 2, maxWeight: 0.1, cost: 0.005 });
+  const pbNum = (x) => typeof x === 'number' && Number.isFinite(x);
+  const pbR2 = (x, d = 2) => (pbNum(x) ? Math.round(x * 10 ** d) / 10 ** d : null);
+
+  function pbRun(recs, opts = {}) {
+    const R = { ...PB_RULES, ...(opts.rules || {}) };
+    const sectorOf = opts.sectorOf || (() => null);
+    const lastPx = opts.lastPx || (() => null);
+    const filled = (Array.isArray(recs) ? recs : []).filter((r) => r && typeof r.fillDate === 'string' && pbNum(r.fillPx) && pbNum(r.stop) && r.fillPx > r.stop);
+    const days = [...new Set(filled.map((r) => r.fillDate))].sort();
+    const taken = [];
+    let skipped = 0;
+    const closedBefore = (d) => taken.filter((t) => t.exitDate && t.exitDate < d);
+    const realised = (d) => R.start + closedBefore(d).reduce((a, t) => a + t.net, 0);
+    for (const d of days) {
+      const eq = realised(d);
+      const openNow = taken.filter((t) => !t.exitDate || t.exitDate >= d);
+      const cand = filled.filter((r) => r.fillDate === d).sort((a, b) => (b.score - a.score) || (a.ticker < b.ticker ? -1 : 1));
+      for (const r of cand) {
+        const sec = sectorOf(r.ticker) || r.ticker;
+        const nOpen = openNow.length;
+        const nSec = openNow.filter((t) => t.sectorKey === sec).length;
+        if (nOpen >= R.maxOpen || nSec >= R.perSector) { skipped++; continue; }
+        const perShare = r.fillPx - r.stop;
+        let shares = Math.floor((eq * R.risk) / perShare);
+        const capped = shares * r.fillPx > eq * R.maxWeight;
+        if (capped) shares = Math.floor((eq * R.maxWeight) / r.fillPx);
+        if (shares < 1) { skipped++; continue; }
+        const closed = r.status === 'closed' && typeof r.exitDate === 'string' && pbNum(r.exitPx);
+        const exitPx = closed ? r.exitPx : pbNum(lastPx(r.ticker)) ? lastPx(r.ticker) : null;
+        const cost = R.cost * shares * r.fillPx;
+        const gross = exitPx === null ? null : shares * (exitPx - r.fillPx);
+        const t = {
+          ticker: r.ticker, setup: r.setup, shariah: r.shariah, sector: sectorOf(r.ticker) || null, sectorKey: sec, score: r.score,
+          fillDate: d, fillPx: r.fillPx, stop: r.stop, shares, capped, risk: pbR2(shares * perShare), cost: pbR2(cost),
+          exitDate: closed ? r.exitDate : null, exitPx, open: !closed, gross: pbR2(gross), net: gross === null ? 0 : gross - cost, marked: exitPx !== null,
+        };
+        t.netR = gross === null ? null : pbR2((gross - cost) / (shares * perShare));
+        taken.push(t); openNow.push(t);
+      }
+    }
+    const closedT = taken.filter((t) => !t.open).sort((a, b) => (a.exitDate < b.exitDate ? -1 : a.exitDate > b.exitDate ? 1 : 0));
+    const openT = taken.filter((t) => t.open);
+    const realisedTotal = closedT.reduce((a, t) => a + t.net, 0);
+    const unreal = openT.reduce((a, t) => a + (t.marked ? t.net : 0), 0);
+    let v = R.start, peak = R.start, maxDD = 0;
+    const curve = [[opts.start || null, R.start]];
+    for (const t of closedT) {
+      v += t.net; curve.push([t.exitDate, pbR2(v)]);
+      peak = Math.max(peak, v); maxDD = Math.max(maxDD, (peak - v) / peak);
+    }
+    const value = R.start + realisedTotal + unreal;
+    curve.push([opts.today || null, pbR2(value)]);
+    peak = Math.max(peak, value); maxDD = Math.max(maxDD, (peak - value) / peak);
+    const wins = closedT.filter((t) => t.net > 0).length;
+    const rs = closedT.map((t) => t.netR).filter(pbNum);
+    return {
+      rules: R, trades: taken, closed: closedT, open: openT, skipped,
+      start: R.start, value: pbR2(value), realised: pbR2(realisedTotal), unrealised: pbR2(unreal),
+      netReturn: pbR2((value - R.start) / R.start, 4), maxDrawdown: pbR2(maxDD, 4),
+      nClosed: closedT.length, winRate: closedT.length ? pbR2(wins / closedT.length, 3) : null,
+      avgR: rs.length ? pbR2(rs.reduce((a, b) => a + b, 0) / rs.length) : null,
+      costs: pbR2(taken.reduce((a, t) => a + t.cost, 0)), curve,
+    };
+  }
+  /* paperbot.js end */
   // drawdown: added 3 Dec 2026, an alert-only limit (never blocks a buy, never sells); the other four are the limits approved on 3 Nov 2026
   const LIMIT_DEFAULTS = { buyCap: POLICY_RULES.buyCap, trimAt: POLICY_RULES.trimAt, sectorMax: POLICY_RULES.sectorMax, swingRisk: 0.005, drawdown: 0.2 };
   const LIMIT_RANGE = { buyCap: [0.02, 0.5], trimAt: [0.03, 0.6], sectorMax: [0.1, 1], swingRisk: [0.001, 0.02], drawdown: [0.05, 0.9] };
@@ -11462,14 +11531,14 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
       new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; try { cxPage(pg); } catch { /* never break the page */ } }); }).observe(el, { childList: true, subtree: true });
     });
   }
-  const PAGES = ['dashboard', 'alerts', 'markets', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'tradecheck', 'advisor', 'shariah', 'thesis', 'pfledger', 'strategies', 'builder', 'ask'];
+  const PAGES = ['dashboard', 'alerts', 'markets', 'stock', 'terminal', 'shortlist', 'scanner', 'watchlist', 'record', 'journal', 'tradecheck', 'paperbot', 'advisor', 'shariah', 'thesis', 'pfledger', 'strategies', 'builder', 'ask'];
   // Secondary pages are reached through a parent section: the parent's tab stays highlighted and a sub-navigation strip
   // above the page links the pages of the group. Page ids and ?p= addresses are unchanged.
-  const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', tradecheck: 'journal', strategies: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor', builder: 'advisor', ask: 'dashboard' };
+  const NAV_PARENT = { alerts: 'dashboard', terminal: 'stock', shortlist: 'stock', scanner: 'stock', record: 'journal', tradecheck: 'journal', paperbot: 'journal', strategies: 'journal', shariah: 'advisor', thesis: 'advisor', pfledger: 'advisor', builder: 'advisor', ask: 'dashboard' };
   const SUBNAV = {
     dashboard: [['dashboard', 'Overview'], ['ask', 'Ask the tool'], ['alerts', 'Alert Centre']],
     stock: [['stock', 'Search'], ['terminal', 'Terminal'], ['shortlist', 'Shortlist'], ['scanner', 'Swing scanner']],
-    journal: [['journal', 'Paper trades'], ['tradecheck', 'Trade check'], ['record', 'Our track record'], ['strategies', 'Tested ideas']],
+    journal: [['journal', 'Paper trades'], ['tradecheck', 'Trade check'], ['paperbot', 'Paper bot'], ['record', 'Our track record'], ['strategies', 'Tested ideas']],
     advisor: [['advisor', 'Portfolio'], ['builder', 'Builder'], ['pfledger', 'Portfolio ledger'], ['thesis', 'Thesis and decisions'], ['shariah', 'Shariah ledger']],
   };
   function renderSubnav(p) {
@@ -11502,6 +11571,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     else if (p === 'record') renderRecord();
     else if (p === 'journal') renderJournal();
     else if (p === 'tradecheck') renderTradeCheck();
+    else if (p === 'paperbot') renderPaperBot();
     else if (p === 'advisor') renderAdvisor();
     else if (p === 'shariah') renderShariah();
     else if (p === 'thesis') renderThesis();
@@ -11516,7 +11586,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
   }
   // Stage 11 (accessibility): each page has its own browser title, and moving to a page with the tabs or a button moves the keyboard and
   // screen-reader position to that page (the page container, which stays in place while its content loads).
-  const PAGE_TITLE = { markets: 'Markets', dashboard: 'Dashboard', alerts: 'Alert Centre', stock: 'Search', shortlist: 'Shortlist', terminal: 'Terminal', scanner: 'Swing scanner', watchlist: 'Watchlist', record: 'Track record', strategies: 'Tested ideas', journal: 'Journal', advisor: 'Portfolio', shariah: 'Shariah ledger', thesis: 'Thesis and decisions', pfledger: 'Portfolio ledger', builder: 'Portfolio builder', ask: 'Ask the tool' };
+  const PAGE_TITLE = { paperbot: 'Paper bot', markets: 'Markets', dashboard: 'Dashboard', alerts: 'Alert Centre', stock: 'Search', shortlist: 'Shortlist', terminal: 'Terminal', scanner: 'Swing scanner', watchlist: 'Watchlist', record: 'Track record', strategies: 'Tested ideas', journal: 'Journal', advisor: 'Portfolio', shariah: 'Shariah ledger', thesis: 'Thesis and decisions', pfledger: 'Portfolio ledger', builder: 'Portfolio builder', ask: 'Ask the tool' };
   function setTitle(p) {
     const co = p === 'stock' && current && !result.hidden ? `${current.ticker} ${current.name || ''}`.trim() : '';
     document.title = `${co || PAGE_TITLE[p] || 'Stock Checker'} · Stock Checker`;
@@ -11548,7 +11618,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
   // One stamp for where the numbers come from and how old they are, in the same words on every page, and one notice when advice is
   // paused. It reads what the pages already use (the nightly screen's price date, the delayed quotes, the nightly health report) and
   // decides nothing: advice is paused only as staleOf() says, as before.
-  const NARROW_PAGES = new Set(['tradecheck', 'record', 'strategies', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask']);
+  const NARROW_PAGES = new Set(['tradecheck', 'paperbot', 'record', 'strategies', 'journal', 'advisor', 'shariah', 'thesis', 'pfledger', 'builder', 'ask']);
   const stampEl = (tone, k, v, extra, onclick) => h(onclick ? 'button' : 'span', { class: 'stamp' + (tone === 'late' ? ' s-late' : tone === 'warn' ? ' s-warn' : ''), type: onclick ? 'button' : null, onclick: onclick || null },
     h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: k + ': ' }), v, extra ? ` · ${extra}` : ''));
   const pausedText = (s) => `The nightly update is ${s.missed} trading days late (last full update ${niceDates(s.priceDate)}). Buy, sell and trim suggestions are hidden on every page until the next update. The numbers are shown for reference only.`;
@@ -11617,7 +11687,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     const { lt } = holdingsFrom(w.items, jr.trades);
     const heldSet = new Set(lt.map((x) => x.t));
     const card = h('section', { class: 'card brief', 'aria-label': 'Your daily brief' },
-      h('div', { class: 'tech-head' }, h('h2', { text: 'Your daily brief' }), h('span', { class: 'note', style: 'margin:0', text: `close of ${niceDates(scr.priceDate)}` })));
+      h('div', { class: 'tech-head' }, h('h2', { text: 'Your daily brief' }), h('span', { class: 'note', style: 'margin:0;white-space:normal', text: `close of ${niceDates(scr.priceDate)}` })));
     if (!w.items.length && !lt.length) {
       card.append(h('p', { class: 'sub', text: 'Add the stocks you own (“I own it” on a company’s page, or on the Portfolio page) and the ones you follow. Each day this brief then tells you what changed and what, if anything, to do.' }),
         h('div', { class: 'ai' }, h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => navigate('watchlist') }, 'Open the watchlist')));
@@ -12639,6 +12709,66 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
         h('span', { class: 'tags' }, tags), detEl),
       body);
   }
+  // ------------------------------------------------------------------ Paper bot (lib/paperbot.js)
+  // A pretend account that follows the forward signal log with fixed rules. Display only: it reads data/signals.json and the
+  // nightly screen, places no order, touches no broker and changes no signal, limit or stored record. Every figure is simulated.
+  async function renderPaperBot() {
+    const el = $('#page-paperbot');
+    const head = pageHead('Paper bot', 'A pretend account that follows every signal the site has logged, with fixed rules and costs. Simulated money only: no order is placed and no broker is connected.');
+    el.replaceChildren(head, h('p', { class: 'empty', text: 'Loading the signal log…' }));
+    const [log, scr] = await Promise.all([HAS_SITE ? getJson('data/signals.json') : null, HAS_SITE ? loadScreen() : null]);
+    if (page !== 'paperbot') return;
+    if (!log || !Array.isArray(log.records) || !Array.isArray(log.fields)) {
+      el.replaceChildren(head, h('p', { class: 'empty', text: 'The signal log could not be loaded, so nothing is shown. This page never shows example figures.' }));
+      return;
+    }
+    const recs = log.records.map((r) => Object.fromEntries(log.fields.map((k, j) => [k, r[j]])));
+    const row = (t) => (scr && scr.by ? scr.by.get(t) : null);
+    const R = pbRun(recs, { sectorOf: (t) => (row(t) && row(t).sector) || null, lastPx: (t) => (row(t) && isNum(row(t).price) ? row(t).price : null), start: log.started, today: log.updated });
+    const proven = swingProven();
+    const kpi = (k, big, tone, sub) => h('article', { class: 'cc-kpi' }, h('h3', { text: k }), h('div', { class: 'cc-big ' + (tone || ''), text: big }), h('p', { text: sub }));
+    const net = R.netReturn;
+    const kpis = h('section', { class: 'cc-kpis', 'aria-label': 'Paper account' },
+      kpi('Paper account', money0(R.value), '', `Started with ${money0(R.start)} of pretend money on ${niceDates(log.started)}.`),
+      kpi('Net return', pctS(net, 1), net > 0 ? 'good' : net < 0 ? 'bad' : 'muted', `${money0(R.value - R.start)} after ${money0(R.costs)} of costs (0.5% a round trip).`),
+      kpi('Worst drop', pct(R.maxDrawdown, 1), R.maxDrawdown > 0.1 ? 'bad' : 'warn', 'Largest fall from a peak, at each trade close and today. Not measured on daily prices.'),
+      kpi('Trades', `${R.nClosed} closed`, '', `${R.open.length} open, ${R.skipped.toLocaleString('en-US')} skipped by the limits. ${R.winRate === null ? 'No win rate yet.' : pct(R.winRate, 0) + ' of closed trades made money after costs.'}`));
+    const rules = h('section', { class: 'card', 'aria-label': 'Bot rules' }, h('h2', { text: 'The rules, all fixed' }),
+      h('ul', { class: 'alerts' },
+        h('li', null, icon('ok'), h('span', null, 'Each trade is sized so its stop loses ', h('b', { text: pct(R.rules.risk, 1) }), ' of the account, never more than ', h('b', { text: pct(R.rules.maxWeight, 0) }), ' of it in one stock.')),
+        h('li', null, icon('ok'), h('span', null, `On a fill day it takes the best checklist scores first, at most ${R.rules.maxOpen} open trades (the ${pct(R.rules.maxOpen * R.rules.risk, 0)} total risk limit) and ${R.rules.perSector} per sector. Anything past a limit is counted as skipped.`)),
+        h('li', null, icon('ok'), h('span', null, 'It uses the log\u2019s own fill and exit prices. Open trades are marked at the latest close. Costs are 0.5% of the entry value per round trip.')),
+        h('li', null, icon('ok'), h('span', null, 'The halal tag is a flag only: it is shown on every trade and does not add or remove one. Zoya is the final authority.'))));
+    const banner = h('div', { class: 'callout', style: proven ? null : 'border-left:4px solid var(--warn)' }, h('b', { text: proven ? 'The live record has passed its gate. ' : 'NOT PROVEN, PAPER ONLY. ' }),
+      proven ? 'A signal is still an idea: real money needs a current Zoya check.' : 'These signals have not passed the proof tests yet, so a good paper result here is practice, not a reason to trade real money. You place any real trade yourself.');
+    const tag = (r) => ({ pass: ['Likely halal', 'good'], fail: ['Not halal', 'bad'], review: ['Check halal', 'warn'] }[r] || ['Halal unknown', 'warn']);
+    const curve = mkLine(R.curve.map((c) => ({ v: c[1] })), 'v', 600, 110);
+    const chart = h('section', { class: 'card', 'aria-label': 'Account value' }, h('h2', { text: 'Account value' }),
+      curve || h('p', { class: 'empty', text: 'Not enough closed trades to draw a line yet.' }),
+      h('p', { class: 'note', text: `Realised value at each trade close, then today\u2019s marked value. Log updated ${niceDates(log.updated)}. End-of-day prices, not real time.` }));
+    const two = (top, sub) => h('td', null, h('div', { text: top }), h('div', { class: 'note', style: 'margin:0;white-space:normal', text: sub }));
+    const tradeRow = (t) => h('tr', null,
+      h('td', null, h('b', { text: t.ticker }), h('div', null, tagEl(tag(t.shariah)[0], tag(t.shariah)[1]))),
+      two(price(t.fillPx) + ' to ' + (isNum(t.exitPx) ? price(t.exitPx) : 'open'), niceDates(t.fillDate) + (t.exitDate ? ' to ' + niceDates(t.exitDate) : ', marked at latest close') + ', ' + t.shares.toLocaleString('en-US') + ' sh' + (t.capped ? ' (capped)' : '')),
+      h('td', null, h('div', { text: t.marked ? money0(t.net) : 'n/a', style: t.marked ? `color:var(${t.net >= 0 ? '--good-ink' : '--bad-ink'})` : '' }), h('div', { class: 'note', style: 'margin:0;white-space:normal', text: isNum(t.netR) ? fmtR(t.netR) : 'n/a' })));
+    const table = (title, list, empty) => h('section', { class: 'card', 'aria-label': title }, h('h2', { text: title }),
+      list.length ? h('div', { class: 'tscroll' }, h('table', { class: 'data wrap1 wraph' },
+        h('tr', null, ['Stock', 'Entry to exit', 'Net after costs'].map((x) => h('th', { text: x }))), list.map(tradeRow))) : h('p', { class: 'empty', text: empty }));
+    const open = [...R.open].sort((a, b) => (a.fillDate < b.fillDate ? 1 : -1));
+    const last = [...R.closed].reverse().slice(0, 25);
+    const eq = R.value;
+    const wait = recs.filter((r) => r.status === 'pending' && isNum(r.entry) && isNum(r.stop) && r.entry > r.stop).sort((a, b) => b.score - a.score).slice(0, 10);
+    const waiting = h('section', { class: 'card', 'aria-label': 'Signals waiting to fill' }, h('h2', { text: 'Signals waiting for a fill' }),
+      h('p', { class: 'sub', text: 'Tonight\u2019s orders: each fills only if the price rises above its entry. Shares are what the paper account would buy; they are not advice for your own account.' }),
+      wait.length ? h('div', { class: 'tscroll' }, h('table', { class: 'data wrap1 wraph' },
+        h('tr', null, ['Stock', 'Order', 'Paper shares'].map((x) => h('th', { text: x }))),
+        wait.map((r) => { const sh = Math.floor(Math.min(eq * R.rules.risk / (r.entry - r.stop), eq * R.rules.maxWeight / r.entry)); return h('tr', null,
+          h('td', null, h('b', { text: r.ticker }), h('div', null, tagEl(tag(r.shariah)[0], tag(r.shariah)[1]))),
+          two('Above ' + price(r.entry), 'stop ' + price(r.stop) + ', target ' + price(r.t1)),
+          h('td', null, h('div', { text: sh >= 1 ? sh.toLocaleString('en-US') : '0' }), h('div', { class: 'note', style: 'margin:0;white-space:normal', text: r.setup + ' ' + r.score }))); }))) : h('p', { class: 'empty', text: 'No order is waiting tonight.' }));
+    el.replaceChildren(head, banner, kpis, chart, h('div', { class: 'cc-cols' }, table('Open trades', open, 'No trade is open.'), rules), waiting, table('Latest closed trades', last, 'No trade has closed yet.'),
+      h('p', { class: 'note', text: 'Source: the site\u2019s own forward signal log (data/signals.json), prices as logged. A paper result ignores slippage on gaps and the fact that you may not get every fill, so it is likely to look better than real trading.' }));
+  }
   // ------------------------------------------------------------------ Trade check (lib/tradecheck.js)
   async function renderTradeCheck() {
     const el = $('#page-tradecheck');
@@ -12775,7 +12905,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
       const r = screenRow(cur);
       const halal = r && r.shariah === 'fail' ? shariahTag('fail') : null;
       const nodes = [];
-      nodes.push(h('div', { class: 'tc-who' }, h('b', { text: cur }), r && r.name ? h('span', { class: 'note', style: 'margin:0', text: r.name }) : null, halal ? h('span', { class: 'tags' }, halal) : null, halal ? h('span', { class: 'note', style: 'margin:0', text: 'A flag only: it does not stop this check.' }) : null));
+      nodes.push(h('div', { class: 'tc-who' }, h('b', { text: cur }), r && r.name ? h('span', { class: 'note', style: 'margin:0;white-space:normal', text: r.name }) : null, halal ? h('span', { class: 'tags' }, halal) : null, halal ? h('span', { class: 'note', style: 'margin:0;white-space:normal', text: 'A flag only: it does not stop this check.' }) : null));
       const read = fresh && techFile ? techRead(techFile) : [];
       if (read.length) {
         nodes.push(h('h3', { class: 'tc-h', text: `Technical read${techFile.trendLabel ? ': ' + techFile.trendLabel.toLowerCase() : ''}` }),
@@ -12838,7 +12968,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     const calMsg = { ok: null, partial: `The earnings calendar had ${sc.earningsCalendar.failures} unreadable day${sc.earningsCalendar.failures === 1 ? '' : 's'} tonight, so no candidate gets the earnings check and each says so.`,
       unavailable: 'The earnings calendar could not be read tonight, so earnings risk is unknown and no candidate is listed.' }[sc.earningsCalendar.status];
     const status = h('section', { class: 'card', 'aria-label': 'Scanner status' },
-      h('div', { class: 'tech-head' }, h('h2', { text: 'Status and data' }), h('span', { class: 'note', style: 'margin:0', text: `end-of-day closes of ${niceDates(sc.priceDate)}` })),
+      h('div', { class: 'tech-head' }, h('h2', { text: 'Status and data' }), h('span', { class: 'note', style: 'margin:0;white-space:normal', text: `end-of-day closes of ${niceDates(sc.priceDate)}` })),
       h('div', { class: 'paper-note' }, icon('ok'), h('span', null, h('b', { text: proven ? 'The live record has passed its gate. ' : 'Paper trade only. ' }),
         proven ? 'A candidate is still only an idea: it is eligible for real money only when it also has a current Zoya check in your Shariah ledger, shown on each row.' : paperWhy())),
       h('p', { class: 'note', text: `Prices: ${sc.prices} Built ${new Date(sc.asOf).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} your time. Market trend: ${sc.market.regime === 'up' ? 'rising' : sc.market.regime === 'down' ? 'falling' : sc.market.regime === 'mixed' ? 'mixed' : 'unknown'}.` }),
