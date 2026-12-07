@@ -15108,13 +15108,13 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     const kpi = (k, big, tone, body) => h('article', { class: 'cc-kpi' }, h('h3', { text: k }), h('div', { class: 'cc-big ' + tone, text: big }), h('p', null, ...body));
     const kpis = h('section', { class: 'cc-kpis', 'aria-label': 'At a glance' },
       kpi('Market', regimeWord, regimeTone, [R ? R[2] + ' ' : 'Market data is not available. ']),
-      kpi('Open risk tonight', B && B.ready ? pct(B.openPct, 1) : 'n/a', B && B.ready ? 'warn' : 'muted', B && B.ready ? [`if all ${B.ready.toLocaleString('en-US')} setups were taken. Suggested limit ${pct(RISK_CAP.total, 1)} (${B.maxN} setups). `, link('See the scanner', 'scanner')] : ['No setup has an entry set tonight, or the scanner is late. ', link('Open the scanner', 'scanner')]),
+      kpi('Open risk tonight', B && B.ready ? pct(B.keptPct, 1) : 'n/a', B && B.ready ? 'warn' : 'muted', B && B.ready ? [`if you take the top ${B.kept} setups that fit the limits (at most ${RISK_CAP.perSector} per sector). Taking all ${B.ready.toLocaleString('en-US')} would risk ${pct(B.openPct, 0)}, which is why the limit is ${pct(RISK_CAP.total, 0)}. `, link('See the scanner', 'scanner')] : ['No setup has an entry set tonight, or the scanner is late. ', link('Open the scanner', 'scanner')]),
       kpi('Your portfolio', nHold ? `${nHold} holding${nHold === 1 ? '' : 's'}` : 'No holdings yet', nHold ? '' : 'muted', ['Holdings are saved on this device only. ', link(nHold ? 'Open Portfolio' : 'Add one', nHold ? 'advisor' : 'watchlist')]),
       kpi('Alerts', nAl ? `${nAl} open` : 'None open', nAl ? '' : 'muted', ['Price levels, scanner setups and Shariah changes. ', link('Open Alert Centre', 'alerts')]));
-    const picks = scanOk ? scanTopPicks(sc, 3) : [];
+    const picks = scanOk ? scanTopPicks(sc, Math.max(3, B.maxN)) : [];
     const setups = h('section', { class: 'card cc-card', 'aria-label': 'Best setups for tomorrow' },
       h('div', { class: 'cc-card-h' }, h('h2', { text: 'Best setups for tomorrow' }), scanOk ? link(`All ${B.ready.toLocaleString('en-US')}`, 'scanner') : null),
-      h('p', { class: 'sub', text: 'The clearest setups tonight. Ideas to study. Paper trade only.' }),
+      h('p', { class: 'sub', text: picks.length ? `The ${picks.length} clearest setups that fit the ${pct(RISK_CAP.total, 0)} risk limit. Each fills only if the price rises above its buy level; if it does not, do nothing. Ideas to study. Paper trade only.` : 'The clearest setups tonight. Ideas to study. Paper trade only.' }),
       ...(picks.length ? picks.map((c) => h('div', { class: 'cc-row' },
         h('div', null, h('b', { class: 'cc-tk', text: c.ticker }), h('span', { class: 'cc-nm', text: c.name || '' })),
         h('div', { class: 'cc-mid' }, tagEl((sc.setups && sc.setups[c.setup]) || c.setup, 'neutral'), tagEl('Score ' + c.score, c.score >= 75 ? 'good' : 'neutral')),
@@ -15129,7 +15129,10 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
       (() => { const ck = H && Array.isArray(H.checks) ? H.checks.filter(Boolean) : null; const nb = ck ? ck.filter((c) => c.status === 'bad').length : 0, nw = ck ? ck.filter((c) => c.status === 'warn').length : 0;
         return note('Data', !ck ? 'neutral' : nb ? 'bad' : nw ? 'warn' : 'good', !ck ? 'Nightly check status is not available. ' : nb ? `${nb} nightly check${nb === 1 ? '' : 's'} failed. ` : nw ? `Nightly checks passed with ${nw} note${nw === 1 ? '' : 's'}. ` : 'All nightly checks passed. ', `Prices are the ${niceDates(scr.priceDate)} close. `, link('Alert Centre', 'alerts')); })());
     const cols = h('div', { class: 'cc-cols' }, setups, attn);
-    return h('div', { class: 'cc-top' }, kpis, cols);
+    const tonight = h('p', { class: 'note cc-tonight', style: 'margin:0 0 12px' }, h('b', { text: 'Tonight: ' }),
+      scanOk ? (picks.length ? `${picks.length} setup${picks.length === 1 ? '' : 's'} fit your limits (below). Place nothing unless the price rises above its buy level. ` : 'no setup is clean enough, so do nothing. ') : 'the scanner is late, so no setups are shown. ',
+      `Prices are the ${niceDates(scr.priceDate)} close and refresh Tuesday to Saturday mornings (UAE), so a weekend or Monday shows Friday\u2019s close. ${proven ? '' : 'Not proven yet: paper trade first.'}`);
+    return h('div', { class: 'cc-top' }, tonight, kpis, cols);
   }
   async function renderDashboard() {
     const el = $('#page-dashboard');
