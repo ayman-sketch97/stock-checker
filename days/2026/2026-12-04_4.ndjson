@@ -1,0 +1,4 @@
+{"v":2,"date":"2026-12-04","built":"2026-12-07T16:37:33.670Z","prev":"d616527ec09dfba7e58710049eedb974ed4f7f1d605c0f1f9605923723352ade","n":3,"baseline":false}
+{"k":"verdict","t":"HTOEU","px":51.54,"v":"AVOID_SHARIAH","s":"fail","fair":null,"bb":null,"tr":null,"from":null}
+{"k":"verdict","t":"ETON","px":72.16,"v":"AVOID_WEAK","s":"pass","fair":16.38,"bb":13.92,"tr":21.78,"from":null}
+{"k":"trim_in","t":"ETON","px":72.16,"v":"AVOID_WEAK","s":"pass","fair":16.38,"bb":13.92,"tr":21.78}
