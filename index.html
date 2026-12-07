@@ -12611,7 +12611,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
   function scanTopCard(sc) {
     const picks = scanTopPicks(sc);
     const card = h('section', { class: 'card', 'aria-label': 'Top picks for tomorrow' }, h('h2', { text: 'Top 3 for tomorrow' }),
-      h('p', { class: 'sub', text: 'The clearest setups tonight: entry set, a stop no more than 8% away, no earnings in the next 15 days, and no two from the same sector. They are the same signals as below, only sorted for you. Paper trade ideas, not advice.' }));
+      h('p', { class: 'sub', text: 'The clearest setups tonight: entry set, a stop no more than 8% away, no earnings in the next 15 days, and no two from the same sector. They are the same signals as below, only sorted for you. The dashboard lists up to 6 setups without the one-per-sector limit, so it can show more names. Paper trade ideas, not advice.' }));
     if (!picks.length) { card.append(h('p', { class: 'empty', text: 'No setup is clean enough tonight. That is a fine answer: doing nothing is a position.' })); return card; }
     const port = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'your portfolio, dollars', 'aria-label': 'Your whole portfolio, in dollars' });
     const saved = store.get('calcPortfolio', 0);
