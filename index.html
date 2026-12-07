@@ -3342,7 +3342,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
       const tight = isNum(bb) && Math.abs(x(f.base) - x(bb)) < 22;
       const mk = (cls, label, v) => h('div', { class: 'cc-mk ' + cls + (tight && label === 'Buy below' ? ' pl' : tight && label === 'Fair value' ? ' pr' : ''), style: `left:${x(v)}%` }, h('i'), h('span', null, label, h('br'), h('b', { text: price(v) })));
       kids.push(h('div', { class: 'cc-bar', role: 'img', 'aria-label': `Buy below ${price(bb)}, fair value ${price(f.base)}, price now ${price(d.price)}` },
-        h('div', { class: 'cc-track' }), isNum(bb) ? mk('up', 'Buy below', bb) : null, mk('up', 'Fair value', f.base), mk('dn', 'Now', d.price)));
+        h('div', { class: 'cc-track' }), isNum(bb) ? mk('up', 'Buy below', bb) : null, mk('up', 'Fair value', f.base), mk('dn', 'Last close', d.price)));
     }
     return h('section', { class: 'cc-band', 'aria-label': 'Assessment' },
       h('div', { class: 'cc-bl' }, h('span', { class: 'cc-bk', text: 'ASSESSMENT' }), h('div', { class: 'cc-bw', text: word }), h('span', { class: 'cc-bt', text: dq })),
@@ -12555,6 +12555,15 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
   const SCAN_POS_CAP = 0.1; // the swing limit already used on the Portfolio page (10%)
   const SCAN_TIGHT = 0.08; // a stop within 8% of the entry counts as tight for the top picks
   // Today's top picks: entry set, tight stop, earnings not close, at most one per sector, most evidence first, then most traded.
+  // Display only: two plain tags for a swing pick, read from the nightly screen. The halal flag (a flag only) and the long-term price view,
+  // so a beginner sees when a good chart setup sits on a stock the tool calls overvalued. Nothing here changes a pick, score or limit.
+  function pickViewTags(ticker) {
+    const r = typeof SCR_NOW !== 'undefined' && SCR_NOW && SCR_NOW.by ? SCR_NOW.by.get(ticker) : null;
+    if (!r) return [];
+    const sh = SHARIAH_TAG[r.shariah] || ['Halal: unknown', 'warn'];
+    const v = typeof r.valuation === 'string' && r.valuation ? r.valuation : null;
+    return [tagEl(sh[0], sh[1]), v ? tagEl('Long-term: ' + v.toLowerCase(), /^over/i.test(v) ? 'warn' : /^under/i.test(v) ? 'good' : 'neutral') : null];
+  }
   function scanTopPicks(sc, n = 3) {
     const calOk = sc.earningsCalendar && sc.earningsCalendar.status === 'ok';
     const rows = sc.rows.filter((r) => r.status === 'ready' && isNum(r.riskPct) && r.riskPct <= SCAN_TIGHT && isNum(r.entry) && isNum(r.stop)
@@ -12618,7 +12627,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
         const b = (x) => h('b', { text: x });
         return h('div', { class: 'tp-pick' },
           h('div', { class: 'tp-top' }, h('b', { class: 'tk', text: c.ticker }), h('span', { class: 'nm', text: c.name || '' }), h('span', { class: 'tp-px', text: price(c.close) })),
-          h('div', { class: 'tp-tags' }, tagEl((sc.setups && sc.setups[c.setup]) || c.setup, 'neutral'), tagEl(`Checklist score ${c.score}/100`, c.score >= 75 ? 'good' : 'neutral'), c.sector ? tagEl(c.sector, 'neutral') : null),
+          h('div', { class: 'tp-tags' }, tagEl((sc.setups && sc.setups[c.setup]) || c.setup, 'neutral'), tagEl(`Checklist score ${c.score}/100`, c.score >= 75 ? 'good' : 'neutral'), c.sector ? tagEl(c.sector, 'neutral') : null, ...pickViewTags(c.ticker)),
           h('div', { class: 'tp-plan' }, 'Buy only above ', b(price(c.entry)), ' · stop ', b(price(c.stop)), ` (−${pct(c.riskPct, 1)}) · target 1 `, b(price(c.t1)), ' · target 2 ', b(price(c.t2))),
           h('div', { class: 'tp-size' }, z && z.shares >= 1
             ? ['Size: ', b(`${z.shares.toLocaleString('en-US')} share${z.shares === 1 ? '' : 's'}`), ` (about ${money0(z.cost)}). If the stop is hit you lose about ${money0(z.loss)}, ${pct(z.loss / P, 1)} of your portfolio.${z.capped ? ' Capped at 10% of your portfolio, because the stop is very close.' : ''}`]
@@ -15117,7 +15126,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
       h('p', { class: 'sub', text: picks.length ? `The ${picks.length} clearest setups that fit the ${pct(RISK_CAP.total, 0)} risk limit. Each fills only if the price rises above its buy level; if it does not, do nothing. Ideas to study. Paper trade only.` : 'The clearest setups tonight. Ideas to study. Paper trade only.' }),
       ...(picks.length ? picks.map((c) => h('div', { class: 'cc-row' },
         h('div', null, h('b', { class: 'cc-tk', text: c.ticker }), h('span', { class: 'cc-nm', text: c.name || '' })),
-        h('div', { class: 'cc-mid' }, tagEl((sc.setups && sc.setups[c.setup]) || c.setup, 'neutral'), tagEl('Score ' + c.score, c.score >= 75 ? 'good' : 'neutral')),
+        h('div', { class: 'cc-mid' }, tagEl((sc.setups && sc.setups[c.setup]) || c.setup, 'neutral'), tagEl('Score ' + c.score, c.score >= 75 ? 'good' : 'neutral'), ...pickViewTags(c.ticker)),
         h('div', { class: 'cc-end' }, 'Buy above ', h('b', { text: price(c.entry) }), h('br'), h('span', { class: 'cc-nm', text: `stop ${price(c.stop)} (−${pct(c.riskPct, 1)})` })))) : [h('p', { class: 'empty', text: scanOk ? 'No setup is clean enough tonight. That is a fine answer: doing nothing is a position.' : 'The scanner data is late or missing, so no setups are shown.' })]));
     const note = (tag, tone, ...body) => h('div', { class: 'cc-note' }, tagEl(tag, tone), h('span', null, ...body));
     const proven = swingProven();
