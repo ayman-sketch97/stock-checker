@@ -21,7 +21,9 @@ This file is committed before any replay output exists. The git timestamp is the
 
 ## Data and its honest limits
 
-- Free daily OHLCV from Stooq (stooq.com CSV), 2000-01-01 to the latest close. Split adjustment checked against
+- Free daily OHLCV, 2000-01-01 to the latest close. Source: Yahoo Finance chart API (anonymous, free) via the
+  user's cloud browser; Stooq CSV was the first choice but blocks this network. Split-adjusted, not
+  dividend-adjusted, matching the site's own Nasdaq data (see lib/backtest.js). Split adjustment checked against
   AAPL 2020-08-31 4:1. If prices are not dividend-adjusted, benchmark SPY is used the same way, so per-trade
   comparisons are consistent; long pooled spans miss dividends on both sides except the account holds stocks.
 - Universe: the 656 stocks whose automated Shariah screen is "pass" on the live screen.json of 2026-12-08.
