@@ -1,0 +1,40 @@
+name: Update watchdog
+
+# GitHub sometimes drops scheduled runs (on 8 Dec 2026 both "Update site" crons never fired and the site stayed
+# on the 7 Dec build). This light job runs after both scheduled passes. If "Update site" has no run at all today
+# (UTC) on main, it starts one with workflow_dispatch. It never retries a run that failed: a failure is a real
+# signal and is only written to the log. It changes no code and no data, and the dispatched run goes through
+# the same checks, gate and verify-live as any other.
+on:
+  schedule:
+    - cron: '20 12 * * 2-6' # Tue-Sat 12:20 UTC, after the 03:15 and 10:45 passes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Start Update site if it has no run today
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          today=$(date -u +%Y-%m-%d)
+          echo "Checking Update site runs on main for $today (UTC)"
+          n=$(gh api "repos/$REPO/actions/workflows/update-site.yml/runs?branch=main&created=%3E%3D$today&per_page=100" --jq '.total_count')
+          echo "Runs today: $n"
+          gh api "repos/$REPO/actions/workflows/update-site.yml/runs?branch=main&created=%3E%3D$today&per_page=100" --jq '.workflow_runs[] | "\(.created_at) \(.event) \(.status) \(.conclusion)"'
+          if [ "$n" -gt 0 ]; then
+            echo "A run exists today. Nothing to do (a failed run is not retried)."
+            exit 0
+          fi
+          echo "No run today. Dispatching Update site on main."
+          gh workflow run update-site.yml --repo "$REPO" --ref main

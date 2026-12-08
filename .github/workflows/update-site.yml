@@ -93,22 +93,16 @@ jobs:
           python-version: '3.12'
       - name: Install Playwright
         run: pip install playwright==1.48.0 && python -m playwright install --with-deps chromium
-      - name: Run the page tests
-        run: python test/page.test.py
       # the scanner page tests draw the daily and weekly charts, so they need the same pinned chart library the build installs
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install the chart library
         run: npm install --no-save --no-audit --no-fund lightweight-charts@5.2.1
-      - name: Run the scanner page tests
-        run: python test/scanner-page.test.py
-      - name: Run the layout and navigation page tests
-        run: python test/layout-page.test.py
-      - name: Run the Dashboard page tests
-        run: python test/dashboard-page.test.py
-      - name: Run the Alert Centre page tests
-        run: python test/alerts-page.test.py
+      # Run every page test through the package.json test:pages list, so CI and local runs
+      # cover the same 18 files (CI used to run only 5 of them).
+      - name: Run all the page tests
+        run: npm run test:pages
 
   security:
     runs-on: ubuntu-latest

@@ -47,7 +47,7 @@ for j in ['formulas', 'page-tests', 'security', 'restore-point', 'build', 'verif
     check('if' not in jobs[j], f'{j} has no condition that could skip it')
 check(any('formulas.test.mjs' in str(s.get('run', '')) for s in steps('formulas')), 'formulas job runs the formula tests')
 check(any('deploy-safety.test.mjs' in str(s.get('run', '')) for s in steps('formulas')), 'formulas job runs the deployment safety tests')
-check(any('page.test.py' in str(s.get('run', '')) for s in steps('page-tests')), 'page-tests job runs the page tests')
+check(any('npm run test:pages' in str(s.get('run', '')) for s in steps('page-tests')), 'page-tests job runs npm run test:pages (every page test)')
 check(any('scan-repo.mjs' in str(s.get('run', '')) for s in steps('security')), 'security job scans for credentials')
 check(any('workflow.test.py' in str(s.get('run', '')) for s in steps('security')), 'security job runs this contract test')
 check(any('check-site.mjs' in str(s.get('run', '')) and '--commit' in str(s.get('run', '')) for s in steps('verify-site')), 'verify-site checks the built folder against this commit')
@@ -169,13 +169,24 @@ check(any('intel.test.mjs' in str(s_.get('run', '')) for s_ in steps('formulas')
 check(any('scanner.test.mjs' in str(s_.get('run', '')) for s_ in steps('formulas')), 'formulas job runs the swing scanner tests')
 check(any('opportunity.test.mjs' in str(s_.get('run', '')) for s_ in steps('formulas')), 'formulas job runs the opportunity tracking tests')
 check(any('stage8-untouched.test.mjs' in str(s_.get('run', '')) for s_ in steps('formulas')), 'formulas job checks the approved stage 1 to 7 libraries are untouched')
-check(any('scanner-page.test.py' in str(s_.get('run', '')) for s_ in steps('page-tests')), 'page-tests job runs the scanner page tests')
-check(any('layout-page.test.py' in str(s_.get('run', '')) for s_ in steps('page-tests')), 'page-tests job runs the layout and navigation page tests')
-check(any('dashboard-page.test.py' in str(s_.get('run', '')) for s_ in steps('page-tests')), 'page-tests job runs the Dashboard page tests')
-check(any('alerts-page.test.py' in str(s_.get('run', '')) for s_ in steps('page-tests')), 'page-tests job runs the Alert Centre page tests')
+# Approved change (Dec 8 2026 maintenance): CI ran only 5 of 18 page tests. It now runs the whole
+# package.json test:pages list; these pins check the list itself still names every page test file.
+import glob as _glob, json as _json
+_pages_cmd = _json.load(open(os.path.join(ROOT, 'package.json')))['scripts']['test:pages']
+_all_pages = sorted('test/' + os.path.basename(f) for f in _glob.glob(os.path.join(ROOT, 'test', '*-page.test.py')) + [os.path.join(ROOT, 'test', 'page.test.py')])
+_missing = [f for f in _all_pages if f not in _pages_cmd]
+check(len(_all_pages) >= 18 and not _missing, 'test:pages lists every page test file, missing: %s' % _missing)
 check(any('alerts.test.mjs' in str(s_.get('run', '')) for s_ in steps('formulas')), 'formulas job runs the Alert Centre rule tests')
 
 print()
+# Watchdog workflow: starts Update site only when it has no run today; never retries a failed one.
+_wd = open(os.path.join(ROOT, '.github', 'workflows', 'watchdog.yml'), encoding='utf-8').read()
+_wdy = yaml.safe_load(_wd)
+check(_wdy[True].get('schedule') and 'workflow_dispatch' in _wdy[True], 'watchdog is scheduled and can be run by hand')
+check(_wdy['permissions'] == {'contents': 'read'} and _wdy['jobs']['watch']['permissions'] == {'actions': 'write', 'contents': 'read'}, 'watchdog has only actions:write and contents:read')
+check('gh workflow run update-site.yml' in _wd and '--ref main' in _wd and '-gt 0' in _wd, 'watchdog dispatches Update site on main only when no run exists today')
+check('rerun' not in _wd.lower() and 'secrets.' not in _wd, 'watchdog never re-runs a failed run and uses no secrets')
+
 if failures:
     print(f'{len(failures)} workflow rule(s) broken:')
     for f in failures:
