@@ -4,6 +4,9 @@
 // lib/engine.js was re-pinned on 2026-11-26 with the owner's approval (two debt-reading fixes, METHOD_VERSION 1.4, PR #2).
 // Re-pinned again on 2026-11-26 (owner said yes to both in chat): cash/capex tag fixes, stale small debt rule, METHOD_VERSION 1.5.
 // Re-pinned 2026-11-26 (owner standing instruction to act on the audit): data-quality note when 15+ score points are estimated, METHOD_VERSION 1.6. No score or verdict change.
+// lib/signals.js was re-pinned on 2026-12-08 with the owner's approval (relayed by Main): measurement fields only
+// (5/10-day cutoffs, best/worst excursion, per-signal SPY comparison, kept lapsed signals). No signal, gate, scoring
+// or liveProof rule changed. Tested in test/signalfollow.test.mjs.
 // lib/intel.js is the one exception: stage 8 changed two strings there (a comment and a warning that called a delayed last-sale price
 // "live"). The test undoes exactly those two strings and checks the file is then identical to the commit stage 8 started from.
 // Run: node --test test/stage8-untouched.test.mjs
@@ -24,7 +27,7 @@ const PINNED = {
   'lib/health.js': 'caa4e262afc101f8fc5dd4ec4d34b9a504b37c2ed949c70c9421f71202f839f3',
   'lib/technical.js': '41b8ecad7c00eb24c099e920f0eca51b1ef4e658a1caf7557b4b1ff85b2803c1',
   'lib/backtest.js': '9a7f66f6d8af0df21390faf069274c2d4032c32fc015a4abed6f2e61565319bb',
-  'lib/signals.js': '7214bf7e4affcefcaf2c5b5b485fd22361b4123595e4719a32913632e64b2458',
+  'lib/signals.js': '103d5ecb3e5b08b0574b69ae43c9907cd9459d0754b445f1110cdf99ba2a1858',
   'lib/data.js': 'e17ce1aa7e5a108de37bb2d0081145383e3f0f370fe17cea488b2447799fd1c9',
   'lib/longterm.js': '37768115b9b7c280890997db764f763a0db0ca83c1485a72229d1f43bc01a916',
   'lib/ltstats.js': '9264e5ff366f977810c725abef1414ab46d8b3f767c1aa0852f0f87e69cbab58',

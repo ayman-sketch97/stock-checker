@@ -332,7 +332,7 @@ async function one(u) {
       verdict: res.ok ? res.verdict.code : null,
       shariah: res.ok ? res.labels.shariah.status : null,
       regime: tech.ok ? regimeAt(tech.asOf) : null,
-    });
+    }, M ? { dates: M.dates, C: M.C } : null); // SPY, only for the per-signal measurement marks (owner-approved Dec 2026)
   }
 
   const code = res.ok ? res.verdict.code : 'NA:' + (res.reason || 'error');
