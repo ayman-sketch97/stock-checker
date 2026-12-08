@@ -26,8 +26,9 @@ test('Yahoo series is read oldest first, dated in New York time, skipping empty 
 });
 test('a good fallback series passes; wrong, short or unordered ones are refused with a reason', () => {
   const d = dailyFromYahoo(mkChart(300, 100));
-  assert.equal(refuseDaily(d, 100), '');
-  assert.equal(refuseDaily(d, 110), '');
+  const fresh = { now: new Date(d[d.length - 1].date + 'T22:00:00Z') }; // same evening as the last bar: nothing is stale
+  assert.equal(refuseDaily(d, 100, fresh), '');
+  assert.equal(refuseDaily(d, 110, fresh), '');
   assert.match(refuseDaily(d, 200), /does not match/);
   assert.match(refuseDaily(d.slice(0, 50), 100), /only 50 bars/);
   assert.match(refuseDaily(d, 0), /no reference price/);
@@ -107,10 +108,11 @@ test('dates use the exchange offset, and fall back to UTC when Yahoo gives none'
   assert.equal(dailyFromYahoo(j)[0].date, '2025-01-07');
 });
 test('fallback price check: exactly 25% off passes, just over is refused, both directions', () => {
-  assert.equal(refuseDaily(bars(3, 125), 100, { minBars: 1 }), '');
-  assert.match(refuseDaily(bars(3, 125.01), 100, { minBars: 1 }), /does not match/);
-  assert.equal(refuseDaily(bars(3, 75), 100, { minBars: 1 }), '');
-  assert.match(refuseDaily(bars(3, 74.9), 100, { minBars: 1 }), /does not match/);
+  const fresh = { minBars: 1, now: new Date('2025-01-03T22:00:00Z') };
+  assert.equal(refuseDaily(bars(3, 125), 100, fresh), '');
+  assert.match(refuseDaily(bars(3, 125.01), 100, fresh), /does not match/);
+  assert.equal(refuseDaily(bars(3, 75), 100, fresh), '');
+  assert.match(refuseDaily(bars(3, 74.9), 100, fresh), /does not match/);
 });
 test('fallback is refused when it is a split-sized mismatch with the screener price (2:1, 1:10, 10:1)', () => {
   for (const c of [200, 50, 1000, 10]) assert.match(refuseDaily(bars(3, c), 100, { minBars: 1 }), /does not match/);
@@ -123,7 +125,8 @@ test('fallback is refused for a missing, empty or non-array series', () => {
 });
 test('the default minimum of 250 bars is enforced (249 refused, 250 passes)', () => {
   assert.match(refuseDaily(dailyFromYahoo(mkChart(249, 100)), 100), /only 249 bars/);
-  assert.equal(refuseDaily(dailyFromYahoo(mkChart(250, 100)), 100), '');
+  const d250 = dailyFromYahoo(mkChart(250, 100));
+  assert.equal(refuseDaily(d250, 100, { now: new Date(d250[d250.length - 1].date + 'T22:00:00Z') }), '');
 });
 test('jump report: exactly 40% is not listed, just over is; drops count the same as rises; bad input is ignored', () => {
   assert.deepEqual(jumpsSince({ A: 140 }, { A: 100 }), []);
@@ -166,4 +169,43 @@ test('getYahooDaily: a thrown network error on host one falls through to host tw
   assert.equal((await getYahooDaily('BRK.B', { fetchFn: f })).length, 4);
   await assert.rejects(getYahooDaily('X', { fetchFn: async () => { throw new Error('boom'); } }), /boom/);
   await assert.rejects(getYahooDaily('X', { fetchFn: okFetch(mkChart(0)) }), /empty/);
+});
+
+// ---- Backup-series staleness (approved Dec 8 2026): a backup series that stopped days ago must not be used,
+// even when its last close happens to sit inside the 25% tolerance. Staleness is checked last, after the input
+// checks, so a bad series is still named for its worse problem first.
+const week = (() => { // five recent weekdays ending Monday 7 Dec 2026
+  const t0 = Date.UTC(2026, 11, 1, 14, 30) / 1000; // Tue 1 Dec 2026
+  const ts = [0, 1, 2, 3, 6].map((i) => t0 + i * 86400); // Tue-Fri plus Mon 7 Dec
+  return dailyFromYahoo(rawChart(ts, [10, 10, 10, 10, 10]));
+})();
+const monEve = new Date('2026-12-07T22:00:00Z'); // Monday 5pm New York: Monday's close is final
+
+test('a backup series whose last bar is current passes the staleness check', () => {
+  assert.equal(refuseDaily(week, 10, { minBars: 1, now: monEve }), '');
+});
+test('a backup series more than 4 trading days stale is refused, however close the price', () => {
+  const r = refuseDaily(week, 10, { minBars: 1, now: new Date('2026-12-15T12:00:00Z') }); // 6 trading days later
+  assert.match(r, /last bar is from 2026-12-07/);
+  assert.match(r, /trading days old/);
+});
+test('the stale limit is a named option and defaults to the build stop limit (4 trading days)', () => {
+  const fri = new Date('2026-12-11T22:00:00Z'); // 4 trading days after Monday: still allowed
+  assert.equal(refuseDaily(week, 10, { minBars: 1, now: fri }), '');
+  const mon = new Date('2026-12-14T22:00:00Z'); // 5 trading days after: refused by default
+  assert.match(refuseDaily(week, 10, { minBars: 1, now: mon }), /trading days old/);
+  assert.equal(refuseDaily(week, 10, { minBars: 1, now: mon, maxStaleDays: 10 }), '');
+  assert.equal(refuseDaily(week, 10, { minBars: 1, now: monEve, maxStaleDays: 0 }), ''); // same day is 0 days old
+  assert.match(refuseDaily(week, 10, { minBars: 1, now: new Date('2026-12-08T22:00:00Z'), maxStaleDays: 0 }), /trading days old/); // 1 day old with a 0 limit: refused
+});
+test('a backup series whose last bar has no valid date is refused', () => {
+  const d = week.map((x) => ({ ...x }));
+  d[d.length - 1] = { c: 10, date: 'not-a-date' };
+  assert.match(refuseDaily(d, 10, { minBars: 1, now: monEve }), /no valid date|out of order/);
+});
+test('staleness never hides a worse problem: short, unordered and mismatched series are still named first', () => {
+  const stale = new Date('2026-12-15T12:00:00Z');
+  assert.match(refuseDaily(week.slice(0, 0), 10, { now: stale }), /only 0 bars/);
+  assert.match(refuseDaily([...week].reverse(), 10, { minBars: 1, now: stale }), /out of order/);
+  assert.match(refuseDaily(week, 500, { minBars: 1, now: stale }), /does not match/);
 });
