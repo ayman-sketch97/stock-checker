@@ -7,6 +7,9 @@
 // lib/signals.js was re-pinned on 2026-12-08 with the owner's approval (relayed by Main): measurement fields only
 // (5/10-day cutoffs, best/worst excursion, per-signal SPY comparison, kept lapsed signals). No signal, gate, scoring
 // or liveProof rule changed. Tested in test/signalfollow.test.mjs.
+// lib/records.js was re-pinned on 2026-12-09 with the owner's approval (relayed by Main): EXCLUDED_CALLS keeps one call made from a
+// wrong price (GIS trim_in at 364.70 on 2026-12-08) out of the results. Nothing else changed. Tested in test/records-exclusion.test.mjs;
+// explained in corrections/2026-12-09-wrong-prices.md on the records branch.
 // lib/intel.js is the one exception: stage 8 changed two strings there (a comment and a warning that called a delayed last-sale price
 // "live"). The test undoes exactly those two strings and checks the file is then identical to the commit stage 8 started from.
 // Run: node --test test/stage8-untouched.test.mjs
@@ -21,7 +24,7 @@ const PINNED = {
   'lib/policy.js': 'dd72d797ceeca0cfd60dbdedbd3d9d8d76090ee76f6b5c6839a7e7b11617b409',
   'lib/thesis.js': 'f8b243c1cf7e734d5ab6ba9174ea267895a57de696fe78d4559dd216d160b664',
   'lib/portfolio.js': 'f526d054751fdf52456e38b2fc9f15d2e6e29492424fd6c5267c3eda55071ec1',
-  'lib/records.js': '0ca57765373da7cc8475ec259a2644e9756e57352252ca429f72390523b829e5',
+  'lib/records.js': 'd60ba33cc29cab51abc8173d60980116fd3bbf7be82bec6ddc29a9c5109416d7',
   'lib/engine.js': 'a1c56b65f9696437add78f2e41030300c5a31ef3a73e59f4bcb1297d2684a1dc',
   'lib/shariah-ledger.js': 'f9ebd96c0cc049d6c63b013359f0f265755ebb51c86dee6584b71767edf5b7a8',
   'lib/health.js': 'caa4e262afc101f8fc5dd4ec4d34b9a504b37c2ed949c70c9421f71202f839f3',
