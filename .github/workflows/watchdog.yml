@@ -1,13 +1,13 @@
 name: Update watchdog
 
-# GitHub sometimes drops scheduled runs (on 8 Dec 2026 both "Update site" crons never fired and the site stayed
-# on the 7 Dec build). This light job runs after both scheduled passes. If "Update site" has no run at all today
-# (UTC) on main, it starts one with workflow_dispatch. It never retries a run that failed: a failure is a real
-# signal and is only written to the log. It changes no code and no data, and the dispatched run goes through
-# the same checks, gate and verify-live as any other.
+# GitHub sometimes drops or delays scheduled runs (8 and 9 Dec 2026), and a run can succeed on old data when the price
+# source has not published the day's close yet (the 8 Dec 22:04 UTC run published the 7 Dec close). So this job does not
+# ask "did a run succeed?". It compares the price date the live site shows with the newest bar Nasdaq publishes now, and
+# starts Update site when the source is ahead of the site. It logs a source delay plainly, never retries a failed run
+# by itself and changes no code or data. Rules: tools/watchdog.mjs, tested in test/watchdog.test.mjs.
 on:
   schedule:
-    - cron: '20 12 * * 2-6' # Tue-Sat 12:20 UTC, after the 03:15 and 10:45 passes
+    - cron: '30 5,12,18 * * 2-6' # Tue-Sat 05:30, 12:30 and 18:30 UTC (the sessions of Mon-Fri evenings, New York)
   workflow_dispatch:
 
 permissions:
@@ -21,20 +21,11 @@ jobs:
       actions: write
       contents: read
     steps:
-      - name: Start Update site if it has no run today
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare the live price date with the source and start Update site if the source is ahead
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          today=$(date -u +%Y-%m-%d)
-          echo "Checking Update site runs on main for $today (UTC)"
-          n=$(gh api "repos/$REPO/actions/workflows/update-site.yml/runs?branch=main&created=%3E%3D$today&per_page=100" --jq '.total_count')
-          echo "Runs today: $n"
-          gh api "repos/$REPO/actions/workflows/update-site.yml/runs?branch=main&created=%3E%3D$today&per_page=100" --jq '.workflow_runs[] | "\(.created_at) \(.event) \(.status) \(.conclusion)"'
-          if [ "$n" -gt 0 ]; then
-            echo "A run exists today. Nothing to do (a failed run is not retried)."
-            exit 0
-          fi
-          echo "No run today. Dispatching Update site on main."
-          gh workflow run update-site.yml --repo "$REPO" --ref main
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/watchdog.mjs

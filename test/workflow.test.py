@@ -184,8 +184,9 @@ _wd = open(os.path.join(ROOT, '.github', 'workflows', 'watchdog.yml'), encoding=
 _wdy = yaml.safe_load(_wd)
 check(_wdy[True].get('schedule') and 'workflow_dispatch' in _wdy[True], 'watchdog is scheduled and can be run by hand')
 check(_wdy['permissions'] == {'contents': 'read'} and _wdy['jobs']['watch']['permissions'] == {'actions': 'write', 'contents': 'read'}, 'watchdog has only actions:write and contents:read')
-check('gh workflow run update-site.yml' in _wd and '--ref main' in _wd and '-gt 0' in _wd, 'watchdog dispatches Update site on main only when no run exists today')
-check('rerun' not in _wd.lower() and 'secrets.' not in _wd, 'watchdog never re-runs a failed run and uses no secrets')
+_wt = open(os.path.join(ROOT, 'tools', 'watchdog.mjs'), encoding='utf-8').read()
+check('tools/watchdog.mjs' in _wd and 'dispatches' in _wt and "ref: 'main'" in _wt and 'sourceDate' in _wt and 'livePriceDate' in _wt, 'watchdog compares the live price date with the source and starts Update site on main')
+check('rerun' not in (_wd + _wt).lower() and 'secrets.' not in _wd, 'watchdog never re-runs a failed run and uses no secrets')
 
 if failures:
     print(f'{len(failures)} workflow rule(s) broken:')
