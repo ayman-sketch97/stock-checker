@@ -224,19 +224,8 @@ let historyOff = false;
 // unless its latest close matches the screener's price, and any company served by it is named in the health report.
 const fallbackUsed = new Set();
 const fallbackRefused = [];
-async function historyFor(t, refPrice = null) {
-  if (!historyOff) {
-    try {
-      const h = await getNasdaqHistory(t, 10000, 1);
-      historyFailsInARow = 0;
-      return h;
-    } catch {
-      if (++historyFailsInARow >= 40 && !historyOff) {
-        historyOff = true;
-        console.log('Nasdaq price history keeps failing; trying the backup source for each company.');
-      }
-    }
-  }
+const nasdaqMismatch = []; // companies whose Nasdaq series did not match the screener price (9 Dec 2026 fix, lib/pricesafety.js)
+async function backupHistory(t, refPrice) {
   if (!(refPrice > 0)) return null;
   try {
     const daily = await PS.getYahooDaily(t.replace(/\./g, '-'));
@@ -247,6 +236,26 @@ async function historyFor(t, refPrice = null) {
   } catch {
     return null;
   }
+}
+async function historyFor(t, refPrice = null) {
+  const primary = async () => {
+    if (historyOff) throw new Error('Nasdaq history is off for this run');
+    try {
+      const h = await getNasdaqHistory(t, 10000, 1);
+      historyFailsInARow = 0;
+      return h;
+    } catch (e) {
+      if (++historyFailsInARow >= 40 && !historyOff) {
+        historyOff = true;
+        console.log('Nasdaq price history keeps failing; trying the backup source for each company.');
+      }
+      throw e;
+    }
+  };
+  // the Nasdaq series is checked against the screener price; a series that is not this company's is never used
+  const { hist, mismatch } = await PS.historyChecked(t, refPrice, { primary, backup: () => backupHistory(t, refPrice) });
+  if (mismatch) nasdaqMismatch.push(mismatch);
+  return hist;
 }
 function monthlyOf(daily) {
   const m = new Map();
@@ -494,7 +503,7 @@ if (!ONLY.length && !LIMIT) {
   } catch (e) {
     console.log('last published prices unavailable for the jump check:', e.message);
   }
-  console.log(`price safety: ${lateDays === null ? 'no price date' : lateDays + ' trading day(s) late'}, backup source used for ${fallbackUsed.size}, refused for ${fallbackRefused.length}, ${jumps.length} price move(s) over ${PS.JUMP_FLAG * 100}%`);
+  console.log(`price safety: ${lateDays === null ? 'no price date' : lateDays + ' trading day(s) late'}, backup source used for ${fallbackUsed.size}, refused for ${fallbackRefused.length}, Nasdaq series not matching the screener ${nasdaqMismatch.length}${nasdaqMismatch.length ? ' (' + nasdaqMismatch.slice(0, 12).map((x) => x.split(':')[0]).join(', ') + ')' : ''}, ${jumps.length} price move(s) over ${PS.JUMP_FLAG * 100}%`);
   // put each price jump on the company it names: the flag used to live only in the run-wide health card, so a
   // company page gave no sign its price had leapt since the last build. Data notes now carry it too.
   for (const j of jumps) {
@@ -858,7 +867,7 @@ if (!ONLY.length && !LIMIT && priceDate && !fs.existsSync(RECORDS_DIR)) {
     policyVersion: POLICY_VERSION,
     record,
   });
-  const pdCard = PS.priceDataCheck({ lateDays, fallback: [...fallbackUsed], refused: fallbackRefused.length, jumps: jumps.slice(0, 10), jumpCount: jumps.length });
+  const pdCard = PS.priceDataCheck({ lateDays, fallback: [...fallbackUsed], refused: fallbackRefused.length, mismatched: nasdaqMismatch, jumps: jumps.slice(0, 10), jumpCount: jumps.length });
   if (pdCard) { health.checks.push(pdCard); if (pdCard.status === 'warn' && health.worst === 'ok') health.worst = 'warn'; }
   fs.writeFileSync(path.join(dataDir, 'health.json'), JSON.stringify(health));
   console.log(`health: ${health.worst}; ${health.checks.map((c) => `${c.id} ${c.status}`).join(', ')}`);

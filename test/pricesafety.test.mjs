@@ -209,3 +209,51 @@ test('staleness never hides a worse problem: short, unordered and mismatched ser
   assert.match(refuseDaily([...week].reverse(), 10, { minBars: 1, now: stale }), /out of order/);
   assert.match(refuseDaily(week, 500, { minBars: 1, now: stale }), /does not match/);
 });
+
+// ---- Nasdaq history cross-check (approved Dec 9 2026). On 9 Dec the main Nasdaq history came back with another
+// company's prices for 11 companies (GIS 364.70 instead of 32.72, AZO 10.49 instead of 3,018.95, and so on) and the
+// build published them. Now the main source gets the same 25% screener check the backup source already had.
+import { screenerMismatch, historyChecked } from '../lib/pricesafety.js';
+const nas = (c, n = 300) => ({ daily: bars(n, c), monthly: [] });
+
+test('screenerMismatch: a Nasdaq series whose last close is far from the screener price is flagged, close ones pass', () => {
+  assert.equal(screenerMismatch(bars(3, 100), 100), '');
+  assert.equal(screenerMismatch(bars(3, 125), 100), '');
+  assert.match(screenerMismatch(bars(3, 364.7), 33.7), /does not match the screener price/); // GIS on 9 Dec
+  assert.match(screenerMismatch(bars(3, 10.49), 3036.74), /does not match/); // AZO on 9 Dec
+  assert.equal(screenerMismatch(bars(3, 100), 0), ''); // no reference price: nothing to compare with, not flagged here
+  assert.equal(screenerMismatch(bars(3, 100), null), '');
+  assert.equal(screenerMismatch([], 100), ''); // no bars is a failure handled elsewhere, not a mismatch
+});
+test('historyChecked: a matching Nasdaq history is used as is, with no backup call', async () => {
+  let backupCalls = 0;
+  const r = await historyChecked('GIS', 33, { primary: async () => nas(32.7), backup: async () => { backupCalls++; return null; } });
+  assert.equal(r.hist.daily.length, 300);
+  assert.equal(r.mismatch, null);
+  assert.equal(backupCalls, 0);
+});
+test('historyChecked: a mismatching Nasdaq history is never used; the checked backup takes its place and the mismatch is named', async () => {
+  const r = await historyChecked('GIS', 33.7, { primary: async () => nas(364.7), backup: async () => ({ daily: bars(300, 33.2), fallback: 'Yahoo Finance' }) });
+  assert.equal(r.hist.fallback, 'Yahoo Finance');
+  assert.equal(r.hist.daily[299].c, 33.2);
+  assert.match(r.mismatch, /GIS: .*does not match/);
+});
+test('historyChecked: mismatch and no backup means no history at all, never the wrong one', async () => {
+  const r = await historyChecked('AZO', 3036, { primary: async () => nas(10.49), backup: async () => null });
+  assert.equal(r.hist, null);
+  assert.match(r.mismatch, /AZO/);
+});
+test('historyChecked: a Nasdaq failure still falls to the backup, and no reference price still uses Nasdaq unchecked', async () => {
+  const r = await historyChecked('X', 50, { primary: async () => { throw new Error('429'); }, backup: async () => ({ daily: bars(300, 50), fallback: 'Yahoo Finance' }) });
+  assert.equal(r.hist.fallback, 'Yahoo Finance');
+  assert.equal(r.mismatch, null);
+  const n = await historyChecked('Y', null, { primary: async () => nas(77), backup: async () => null });
+  assert.equal(n.hist.daily[0].c, 77);
+});
+test('price-data card names companies whose Nasdaq series did not match the screener', () => {
+  const c = priceDataCheck({ lateDays: 0, fallback: [], refused: 0, jumps: [], jumpCount: 0, mismatched: ['GIS: x', 'AZO: y'] });
+  assert.equal(c.status, 'warn');
+  assert.match(c.text, /2 companies?.*did not match/);
+  assert.match(c.text, /GIS, AZO/);
+  assert.equal(priceDataCheck({ lateDays: 0, fallback: [], refused: 0, jumps: [], jumpCount: 0, mismatched: [] }).status, 'ok');
+});
