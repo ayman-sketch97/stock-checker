@@ -1019,10 +1019,12 @@ async def main():
         check('https://github.com/ayman-sketch97/stock-checker/tree/records' in hrefs, 'record: links to every file on GitHub')
         check(not errs, f'no page errors on the permanent record card {errs}')
         await pg.close()
-        # problems are shown, not hidden: a missing day, a night not saved, no prices, repeats and companies left out
-        bad = {**rec_summary, 'chain': {'ok': False, 'at': '2026-11-05', 'why': 'missing', 'okBefore': True}, 'saved': False, 'prices': False, 'repeatDays': 30,
+        # A broken chain withholds results. On an intact chain, keep the existing diagnostic details.
+        broken = {**rec_summary, 'chain': {'ok': False, 'at': '2026-11-05', 'why': 'missing', 'okBefore': True}}
+        diagnostics = {**rec_summary, 'saved': False, 'prices': False, 'repeatDays': 30,
                'groups': {**rec_summary['groups'], 'buy': {**rec_summary['groups']['buy'], 'rep': 2, 'gone': 1}}}
-        for fix, want, what in [(bad, ['a day is missing (2026-11-05)', 'could not be saved to GitHub', 'Prices could not be loaded tonight', 'Not counted again: 2 repeats', 'Without prices tonight: 1 call', 'they count as wrong, never as a success'], 'problems'),
+        for fix, want, what in [(broken, ['did not pass its integrity check (2026-11-05)', 'Results are withheld', 'every file on GitHub'], 'a broken chain'),
+                                (diagnostics, ['every file intact', 'could not be saved to GitHub', 'Prices could not be loaded tonight', 'Not counted again: 2 repeats', 'Without prices tonight: 1 call', 'they count as wrong, never as a success'], 'intact-chain problems'),
                                 ({'skipped': 'not read', 'url': rec_summary['url']}, ['could not be read tonight', 'every file on GitHub'], 'a skipped night'),
                                 ({**rec_summary, 'days': 1, 'recent': [], 'groups': {k: {**g, 'n': 0, 'h': {h: {'n': 0} for h in g['h']}} for k, g in rec_summary['groups'].items()},
                                   'standing': {'buy': {**rec_summary['groups']['buy'], 'n': 41, 'h': {h: {'n': 0} for h in rec_summary['groups']['buy']['h']}},
@@ -1033,6 +1035,10 @@ async def main():
             await pg.wait_for_timeout(1500)
             rc = await pg.inner_text('section[aria-label="The permanent record"]')
             check(all(w in rc for w in want), f'record: {what} are shown on the card: {rc[:700]!r}')
+            if what == 'a broken chain':
+                card = pg.get_by_role('region', name='The permanent record', exact=True)
+                check(await card.get_by_role('table').count() == 0 and 'Latest calls' not in rc, 'record: a broken chain shows no result tables or recent calls')
+                check(await card.get_by_role('link', name='every file on GitHub').get_attribute('href') == rec_summary['url'], 'record: the original archive remains accessible on hold')
             if what == 'the first day':
                 check('Business weakened' not in rc and '0 calls' not in rc, f'record: the first day shows no empty rows: {rc[:700]!r}')
             check(not errs, f'no page errors showing {what} {errs}')
