@@ -20,6 +20,7 @@ process.on('uncaughtException', (e) => {
 });
 import path from 'node:path';
 import { checkScreenInvariants } from '../lib/gate.js';
+import { runGuardedRecord, reasons as recordHoldReasons } from '../lib/record-write-guard.js';
 
 process.env.STOCKCHECKER_BATCH = '1'; // no caches, polite pacing and retries in lib/data.js
 const { getTickerIndex, getSubmissions, getCompanyFacts, getNasdaqScreener, getNasdaqHistory, getEarningsCalendar, normalizeTicker, batchStats } =
@@ -206,6 +207,7 @@ const btStocks = [];
 const btTrades = [];
 const newLog = new Map();
 const priceDates = {};
+const recordBarDates = new Map();
 const failed = [];
 const counts = {};
 const breadth = { n: 0, above50: 0, above200: 0, highs: 0, lows: 0 };
@@ -270,6 +272,7 @@ async function one(u) {
   const lastBar = hist?.daily?.length ? hist.daily[hist.daily.length - 1] : null;
   const px = lastBar ? lastBar.c : u.price;
   if (lastBar) priceDates[lastBar.date] = (priceDates[lastBar.date] || 0) + 1;
+  recordBarDates.set(u.t, lastBar?.date || null);
   const price = {
     source: hist?.fallback || 'Nasdaq',
     price: px,
@@ -820,7 +823,7 @@ if (!ONLY.length && !LIMIT && priceDate && !fs.existsSync(RECORDS_DIR)) {
     // and the page says so. The archive and the follow-up already take them, for when a reliable source is found.
     const divNow = {};
     const spyDiv = null;
-    const summary = REC.updateRecord({
+    const guardInput = {
       dir: RECORDS_DIR,
       date: priceDate,
       built: started.toISOString(),
@@ -832,9 +835,15 @@ if (!ONLY.length && !LIMIT && priceDate && !fs.existsSync(RECORDS_DIR)) {
       tonight: { closes, div: divNow },
       divOf: (t) => divNow[t] || null,
       spyDiv,
+    };
+    const summary = runGuardedRecord({
+      recordInput: guardInput, resultPath: recordOut, update: REC.updateRecord,
+      evidence: { lateDays, marketDate: market.spy?.date, universeSize: universe.length,
+        sameDateNames: new Set(screen.filter(row => recordBarDates.get(row[0]) === priceDate).map(row => row[0])).size,
+        signalsReady: Array.isArray(finalSignalRecords) && (finalSignalRecords.length > 0 || !prevLog.started) && (!prevLog.updated || priceDate >= prevLog.updated) },
     });
-    fs.writeFileSync(recordOut, JSON.stringify(summary));
-    console.log(`permanent record: ${summary.days} day files, chain ${summary.chain.ok ? 'intact' : `BROKEN at ${summary.chain.at} (${summary.chain.why})`}, today ${JSON.stringify(summary.today)}, kinds ${JSON.stringify(summary.kinds)}, prices only for ${extra.size} of ${want.length} tracked companies not analysed tonight, archive ${JSON.stringify(summary.archive)}, dividends read for ${Object.keys(divNow).length}`);
+    if (summary.withheld) console.log(`permanent record write withheld: ${summary.withheld}`);
+    else console.log(`permanent record: ${summary.days} day files, chain ${summary.chain.ok ? 'intact' : `BROKEN at ${summary.chain.at} (${summary.chain.why})`}, today ${JSON.stringify(summary.today)}, kinds ${JSON.stringify(summary.kinds)}, prices only for ${extra.size} of ${want.length} tracked companies not analysed tonight, archive ${JSON.stringify(summary.archive)}, dividends read for ${Object.keys(divNow).length}`);
   } catch (e) {
     fs.writeFileSync(recordOut, JSON.stringify({ skipped: 'error', url: RECORDS_URL }));
     console.log('permanent record not updated:', e.message);
@@ -867,6 +876,11 @@ if (!ONLY.length && !LIMIT && priceDate && !fs.existsSync(RECORDS_DIR)) {
     policyVersion: POLICY_VERSION,
     record,
   });
+  if (record?.withheld && record.chain?.ok !== false) {
+    const check = health.checks.find(c => c.id === 'record');
+    if (check) { check.status = 'warn'; check.text = `Record update and results withheld. ${recordHoldReasons[record.withheld] || 'The input could not be verified.'}`; }
+    if (health.worst === 'ok') health.worst = 'warn';
+  }
   const pdCard = PS.priceDataCheck({ lateDays, fallback: [...fallbackUsed], refused: fallbackRefused.length, mismatched: nasdaqMismatch, jumps: jumps.slice(0, 10), jumpCount: jumps.length });
   if (pdCard) { health.checks.push(pdCard); if (pdCard.status === 'warn' && health.worst === 'ok') health.worst = 'warn'; }
   fs.writeFileSync(path.join(dataDir, 'health.json'), JSON.stringify(health));

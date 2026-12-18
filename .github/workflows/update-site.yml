@@ -50,6 +50,8 @@ jobs:
         run: node --test test/formulas.test.mjs
       - name: Test the deployment safety tools
         run: node --test test/deploy-safety.test.mjs
+      - name: Test permanent record write admission
+        run: node --test test/record-write-guard.test.mjs
       - name: Test restore protection and the deploy log
         run: node --test test/restore-and-log.test.mjs
       - name: Test the Shariah ledger
@@ -214,11 +216,16 @@ jobs:
         continue-on-error: true
         env:
           PUSH_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
-        run: bash tools/save-record.sh records
+        run: |
+          if ! jq -e '.chain.ok == true and .withheld == null and .skipped == null' site/data/record-summary.json >/dev/null 2>&1; then
+            echo "Permanent record write withheld by the build."
+            exit 0
+          fi
+          bash tools/save-record.sh records
       # for the deploy log: was tonight's advice recorded, and which record files (with hashes) did this run add?
       - name: Note what happened to the permanent record
         id: recstate
-        run: bash tools/record-state.sh records "${{ steps.recbefore.outputs.head }}" "${{ github.ref == 'refs/heads/main' }}" "${{ steps.record.outcome }}" | tee -a "$GITHUB_OUTPUT"
+        run: bash tools/record-state.sh records "${{ steps.recbefore.outputs.head }}" "${{ github.ref == 'refs/heads/main' }}" "${{ steps.record.outcome }}" site/data/record-summary.json | tee -a "$GITHUB_OUTPUT"
       - name: Note when the data was built
         id: facts
         run: |
