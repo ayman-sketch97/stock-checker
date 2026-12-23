@@ -157,6 +157,29 @@ export function composeDrillEntry(env, { used, result, liveCommit }) {
   };
 }
 
+export function composeDisplayEntry(env) {
+  const needHash = (v, pattern = HASH_RE) => { if (!pattern.test(String(v || ''))) throw new Error('Missing release fingerprint'); return v; };
+  const dataCommit = needHash(env.DATA_COMMIT, /^[0-9a-f]{40}$/);
+  const preflight = env.KIND === 'display_candidate';
+  const published = !preflight && env.RELEASE_RESULT === 'success';
+  const codeCommit = needHash(env.SHA, /^[0-9a-f]{40}$/);
+  const used = { commit: dataCommit, digest: needHash(env.ROLLBACK_DIGEST), runId: Number(env.ROLLBACK_RUN) };
+  const candidate = { commit: dataCommit, digest: needHash(env.CANDIDATE_DIGEST), runId: Number(env.RUN_ID), artifact: 'restore-point', manifestFiles: Number(env.CANDIDATE_FILES) };
+  if (!Number.isSafeInteger(used.runId) || !Number.isSafeInteger(candidate.runId) || !Number.isSafeInteger(candidate.manifestFiles) || candidate.manifestFiles < 1) throw new Error('Invalid restore witness');
+  return {
+    kind: env.KIND,
+    run: { id: Number(env.RUN_ID), attempt: Number(env.RUN_ATTEMPT || 1), event: env.EVENT, ref: env.REF, url: `${env.SERVER_URL || 'https://github.com'}/${env.REPO}/actions/runs/${env.RUN_ID}` },
+    analysisCommit: dataCommit,
+    displayRelease: { codeCommit, beforeHtml: needHash(env.PREVIOUS_HTML), afterHtml: needHash(env.CANDIDATE_HTML) },
+    record: { state: 'unchanged', files: [] },
+    restorePoint: { used, created: preflight ? candidate : null },
+    deploy: { result: preflight ? 'not_started' : env.RELEASE_RESULT },
+    live: { result: published ? 'success' : 'not_verified', commit: published ? dataCommit : null },
+    rollback: { result: preflight ? 'not_started' : env.ROLLBACK_RESULT },
+    status: published ? 'not_recorded_deployed' : 'neither',
+  };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const [cmd, a, b] = process.argv.slice(2);
   const opt = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -176,7 +199,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     const needs = JSON.parse(process.env.NEEDS_JSON || '{}');
     const partial = process.env.KIND === 'drill'
       ? composeDrillEntry(process.env, { used: JSON.parse(process.env.USED_JSON), result: process.env.DRILL_RESULT, liveCommit: process.env.LIVE_COMMIT })
-      : composeRunEntry(needs, process.env);
+      : ['display_candidate', 'display_result'].includes(process.env.KIND)
+        ? composeDisplayEntry(process.env)
+        : composeRunEntry(needs, process.env);
     const { entry, file } = appendEntry(path.resolve(a), partial);
     console.log(`Appended entry ${entry.seq}: ${entry.status} (${path.basename(file)})`);
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n**Deploy log entry ${entry.seq}: ${entry.status}**\n`);

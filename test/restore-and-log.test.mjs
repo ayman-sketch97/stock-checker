@@ -237,6 +237,18 @@ test('finder: the live version has a witnessed, intact restore point -> found', 
   assert.equal(r.witness.runId, 7);
 });
 
+test('finder: the same data commit can have multiple HTML releases; only live bytes count', async () => {
+  const current = goodRestorePoint();
+  const nextDir = tmp('display-rp-');
+  const next = createRestorePoint(goodSite(SHA, '<!-- display-only release -->'), nextDir, { commit: SHA });
+  const led = ledgerWith(current, 7);
+  appendEntry(led, { kind: 'display_candidate', run: { id: 8, attempt: 1 }, status: 'neither', restorePoint: { created: { commit: SHA, digest: next.digest, runId: 8 } } });
+  const find = (m) => findRestorePoint({ ledgerDir: led, liveCommit: SHA, liveHashes: { 'index.html': m.hashes['index.html'], 'data/health.json': m.hashes['data/health.json'] }, outDir: tmp('out-'), listArtifacts: async (id) => [{id, name: 'restore-point'}], fetchArtifact: async (id, dir) => fs.cpSync(id === 8 ? nextDir : current.dir, dir, { recursive: true }) });
+  assert.equal((await find(current.manifest)).witness.runId, 7);
+  assert.equal((await find(next)).witness.runId, 8);
+  await assert.rejects(find({ hashes: { ...current.manifest.hashes, 'data/health.json': '0'.repeat(64) } }), /does not match the live index and health/);
+});
+
 const findCases = {
   'the artifact has expired': async (rp) => ({ led: ledgerWith(rp), gh: fakeGithub(rp, { expired: true }) }),
   'the stored copy was altered': async (rp) => ({ led: ledgerWith(rp), gh: fakeGithub(rp, { corrupt: (d) => put(d, 'site/index.html', 'evil') }) }),

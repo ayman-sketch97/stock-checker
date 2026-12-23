@@ -1,0 +1,241 @@
+name: Pages-only display release
+
+# One approved update, bound to the exact old and new HTML. No schedule or push trigger.
+# Existing data and the restore controls are preserved. This cannot run twice on the same live release.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish after checks (leave off for a read-only rehearsal)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  DATA_COMMIT: 58f56a59128305cf8bc3a85a5e739255b9c7aa6a
+  PREVIOUS_HTML: 5e5e9c2e44b7146797b01e356afecf2cb663c83abd28d94a268f2427498f6301
+  CANDIDATE_HTML: 2f284d77aa40bbd096218539d2aa995ac51476809a344233a9979fcc92ee8b04
+
+jobs:
+  prepare:
+    if: ${{ github.ref == 'refs/heads/main' && github.repository == 'ayman-sketch97/stock-checker' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      rollback_digest: ${{ steps.find.outputs.digest }}
+      rollback_run: ${{ steps.find.outputs.run }}
+      candidate_digest: ${{ steps.prepare.outputs.digest }}
+      candidate_files: ${{ steps.prepare.outputs.files }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Confirm the four data workflows are paused
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/pages-only.mjs assert-paused
+      - name: Check release code without vendor access
+        run: |
+          node --test test/pages-only.test.mjs test/restore-and-log.test.mjs test/stage8-untouched.test.mjs
+          node tools/scan-repo.mjs
+      - name: Find the exact current restore point
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --depth 1 --branch deploy-log "https://github.com/${GITHUB_REPOSITORY}.git" deploy-log
+          node tools/find-restore-point.mjs --ledger deploy-log --repo "$GITHUB_REPOSITORY" --live-url https://ayman-sketch97.github.io/stock-checker/ --out restore-found
+      - name: Apply only the approved HTML change and check every file
+        id: prepare
+        env:
+          ROLLBACK_PATH: ${{ steps.find.outputs.dir }}
+          ROLLBACK_DIGEST: ${{ steps.find.outputs.digest }}
+          ROLLBACK_COMMIT: ${{ steps.find.outputs.commit }}
+        run: |
+          test "$ROLLBACK_COMMIT" = "$DATA_COMMIT"
+          git merge-base --is-ancestor "$DATA_COMMIT" "$GITHUB_SHA"
+          staging=$(mktemp -d "$RUNNER_TEMP/display.XXXXXX")
+          cp -a "$ROLLBACK_PATH/site" "$staging/candidate"
+          git diff --binary "$DATA_COMMIT" "$GITHUB_SHA" -- index.html > "$staging/display.diff"
+          test -s "$staging/display.diff"
+          (cd "$staging/candidate" && git apply --check ../display.diff && git apply ../display.diff)
+          node tools/pages-only.mjs prepare "$ROLLBACK_PATH" "$staging/candidate" "$DATA_COMMIT" "$PREVIOUS_HTML" "$CANDIDATE_HTML"
+          node tools/pages-only.mjs verify-live "$ROLLBACK_PATH/site" 0
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.publish }}
+        with:
+          name: restore-point
+          path: display-restore
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 45
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.publish }}
+        with:
+          name: display-rollback
+          path: ${{ steps.find.outputs.dir }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  witness:
+    needs: prepare
+    if: ${{ inputs.publish && needs.prepare.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write # append the checked candidate witness to deploy-log; never records
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Record the candidate before anything can reach Pages
+        env:
+          LEDGER_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          PUSH: 'true'
+          KIND: display_candidate
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          ROLLBACK_DIGEST: ${{ needs.prepare.outputs.rollback_digest }}
+          ROLLBACK_RUN: ${{ needs.prepare.outputs.rollback_run }}
+          CANDIDATE_DIGEST: ${{ needs.prepare.outputs.candidate_digest }}
+          CANDIDATE_FILES: ${{ needs.prepare.outputs.candidate_files }}
+        run: bash tools/ledger-push.sh
+
+  release:
+    needs: [prepare, witness]
+    if: ${{ inputs.publish && needs.prepare.result == 'success' && needs.witness.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: https://ayman-sketch97.github.io/stock-checker/
+    env:
+      ROLLBACK_DIGEST: ${{ needs.prepare.outputs.rollback_digest }}
+      CANDIDATE_DIGEST: ${{ needs.prepare.outputs.candidate_digest }}
+    outputs:
+      rollback_result: ${{ steps.confirm_rollback.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: restore-point
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: display-rollback
+          path: rollback
+      - name: Recheck both artifacts from storage
+        run: node tools/pages-only.mjs verify-pair rollback candidate "$DATA_COMMIT" "$PREVIOUS_HTML" "$CANDIDATE_HTML"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: display-pages-candidate
+          path: candidate/site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: display-pages-rollback
+          path: rollback/site
+      - name: Stop if the current live release or workflow pause has changed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node tools/pages-only.mjs assert-paused
+          node tools/pages-only.mjs verify-live rollback/site 0
+      - name: Publish the checked display files
+        id: publish
+        uses: actions/deploy-pages@v4
+        continue-on-error: true # allow a checked rollback if the deploy call fails after being attempted
+        with:
+          artifact_name: display-pages-candidate
+          timeout: 360000
+      - name: Confirm the exact new HTML and unchanged data served live
+        id: confirm
+        if: ${{ steps.publish.outcome == 'success' }}
+        continue-on-error: true # allow rollback before marking the run failed
+        run: node tools/pages-only.mjs verify-live candidate/site 240
+      - name: Recheck the rollback copy before using it
+        id: check_rollback
+        if: ${{ always() && (steps.publish.outcome == 'failure' || steps.confirm.outcome == 'failure') }}
+        run: node tools/pages-only.mjs verify-pair rollback candidate "$DATA_COMMIT" "$PREVIOUS_HTML" "$CANDIDATE_HTML"
+      - name: Put the exact prior site back
+        id: restore
+        if: ${{ always() && steps.check_rollback.outcome == 'success' }}
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: display-pages-rollback
+          timeout: 360000
+      - name: Confirm that the exact old site is live again
+        id: confirm_rollback
+        if: ${{ always() && steps.restore.outcome == 'success' }}
+        run: node tools/pages-only.mjs verify-live rollback/site 240
+      - name: Fail unless the display release was confirmed live
+        if: ${{ always() && steps.confirm.outcome != 'success' }}
+        run: exit 1
+
+  log_result:
+    needs: [prepare, witness, release]
+    if: ${{ always() && inputs.publish && needs.witness.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write # append the result to deploy-log; never records
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Record the outcome without touching the Permanent Record
+        env:
+          LEDGER_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          PUSH: 'true'
+          KIND: display_result
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          ROLLBACK_DIGEST: ${{ needs.prepare.outputs.rollback_digest }}
+          ROLLBACK_RUN: ${{ needs.prepare.outputs.rollback_run }}
+          CANDIDATE_DIGEST: ${{ needs.prepare.outputs.candidate_digest }}
+          CANDIDATE_FILES: ${{ needs.prepare.outputs.candidate_files }}
+          RELEASE_RESULT: ${{ needs.release.result }}
+          ROLLBACK_RESULT: ${{ needs.release.outputs.rollback_result }}
+        run: bash tools/ledger-push.sh

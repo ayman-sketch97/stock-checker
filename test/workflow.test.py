@@ -188,6 +188,23 @@ _wt = open(os.path.join(ROOT, 'tools', 'watchdog.mjs'), encoding='utf-8').read()
 check('tools/watchdog.mjs' in _wd and 'dispatches' in _wt and "ref: 'main'" in _wt and 'sourceDate' in _wt and 'livePriceDate' in _wt, 'watchdog compares the live price date with the source and starts Update site on main')
 check('rerun' not in (_wd + _wt).lower() and 'secrets.' not in _wd, 'watchdog never re-runs a failed run and uses no secrets')
 
+# The narrowly scoped display release can never start a pricing build or send data to a different destination.
+_display_raw = open(os.path.join(ROOT, '.github', 'workflows', 'pages-display-release.yml'), encoding='utf-8').read()
+_display = yaml.safe_load(_display_raw)
+_d = _display['jobs']
+check(list(_display[True]) == ['workflow_dispatch'] and _display[True]['workflow_dispatch']['inputs']['publish']['default'] is False, 'display release starts only by hand and defaults to a no-write rehearsal')
+check(_display['concurrency']['group'] == wf['concurrency']['group'], 'display release shares the Pages publish lock')
+check(all('refs/heads/main' in j['if'] for j in _d.values()), 'all display jobs run from main only')
+check(_d['release']['needs'] == ['prepare', 'witness'] and 'inputs.publish' in _d['release']['if'], 'publishing waits for the checks, the rollback witness and explicit publish mode')
+check({name for name,j in _d.items() if j['permissions'].get('pages') == 'write'} == {'release'}, 'only the release job can publish Pages')
+check(_d['release']['environment']['name'] == 'github-pages' and _d['release']['environment']['url'] == 'https://ayman-sketch97.github.io/stock-checker/', 'the release uses the existing Pages environment only')
+check(not any(s in _display_raw for s in ['build-site.mjs', 'tools/watchdog.mjs', 'getNasdaqHistory', 'getYahooDaily', 'actions: write']), 'there is no provider build, price call or ability to start another workflow')
+_release_steps = _d['release']['steps']
+_release_ids = [s.get('id') for s in _release_steps if s.get('id')]
+check(_release_ids == ['publish', 'confirm', 'check_rollback', 'restore', 'confirm_rollback'], 'the release verifies display and restore separately')
+check(any('verify-live rollback/site 0' in s.get('run','') and 'assert-paused' in s.get('run','') for s in _release_steps), 'the last pre-publish guard confirms exact current bytes and the data workflow pause')
+check(any('verify-live candidate/site' in s.get('run','') for s in _release_steps) and any('verify-live rollback/site 240' in s.get('run','') for s in _release_steps), 'publication and rollback each require exact live byte verification')
+
 if failures:
     print(f'{len(failures)} workflow rule(s) broken:')
     for f in failures:
