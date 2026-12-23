@@ -136,6 +136,16 @@ async def main():
         check(all(h_.startswith('127.0.0.1') or h_ == 'raw.githubusercontent.com' for h_ in hosts), f'nothing outside the site and its existing quotes file was requested: {hosts}')
         await pg.close()
 
+        # The bell's visual cap is not the number of open alerts. Home should show the exact count.
+        many = [entry(f'price:r{i}', 'price', 'AAPL', 'Fixture price alert') for i in range(103)]
+        late = weekday_back(5)  # an unchecked price alert retains its existing open state while closes are stale
+        pg, errs = await page_with(ctx, base, late, storage=alerts_store(hist=many), path='&p=dashboard')
+        check(await pg.locator('#bellBtn .bell-n').inner_text() == '99+', 'the bell visually caps large counts')
+        check(await pg.locator('#page-dashboard .cc-kpi').last.locator('.cc-big').inner_text() == '103 open', 'the Dashboard reads the exact count, not the abbreviated badge')
+        check((await pg.locator('#page-dashboard .al-count').inner_text()).startswith('103 open alerts:'), 'both Dashboard counts agree')
+        check(not errs, f'no page errors with many open alerts {errs[:2]}')
+        await pg.close()
+
         # ---- custom price alerts: add, validate, trigger, pause, delete
         pg, errs = await ac(ctx, base, fresh, {})
         await add_rule(pg, 'aapl', 'above', '$300')
@@ -241,14 +251,22 @@ async def main():
         await pg.wait_for_timeout(700)
         check(len(await rows(pg, 'open')) == 2 and len(await rows(pg, 'dismissed')) == 1, 'dismissing moves one alert to the history')
         check(await pg.evaluate("document.querySelector('#subnav button[data-page=alerts]').innerText.includes('(2)')"), 'the count in the sub-navigation follows')
+        check(await pg.locator('#bellBtn').get_attribute('aria-label') == 'Alert Centre, 2 open alerts', 'the bell updates immediately after dismissal')
+        await pg.locator('#subnav button[data-page=dashboard]').click()
+        await pg.locator('#toAlertCentre').wait_for()
+        check(await pg.locator('#page-dashboard .cc-kpi').last.locator('.cc-big').inner_text() == '2 open', 'the dashboard matches the current alert count without a reload')
+        await pg.locator('#toAlertCentre').click()
+        await pg.locator('#page-alerts li[data-state=dismissed]').wait_for()
         await reload(pg)
         check(len(await rows(pg, 'open')) == 2 and len(await rows(pg, 'dismissed')) == 1, 'a dismissed alert stays dismissed after a reload')
         await pg.click('#page-alerts li[data-state=dismissed] button[data-act=restore]')
         await pg.wait_for_timeout(700)
         check(len(await rows(pg, 'open')) == 3 and not await rows(pg, 'dismissed'), 'restore brings it back')
+        check(await pg.locator('#bellBtn').get_attribute('aria-label') == 'Alert Centre, 3 open alerts', 'the bell updates immediately after restore')
         await pg.click('#dismissAll')
         await pg.wait_for_timeout(700)
         check(not await rows(pg, 'open') and len(await rows(pg, 'dismissed')) == 3, 'dismiss all clears the open list')
+        check(await pg.locator('#bellBtn .bell-n').is_hidden(), 'dismiss all also clears the bell badge')
         await pg.click('#clearHist')
         await pg.wait_for_timeout(700)
         await reload(pg)

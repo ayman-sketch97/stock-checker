@@ -192,6 +192,13 @@ async def main():
         pg, errs = await dash(ctx, base, late, storage=held)
         check('Scanner paused' in await text_of(pg, 'Scanner candidates') and not await pg.locator('#page-dashboard .scan-row').count(), 'a late nightly update pauses the scanner block and lists no candidates')
         check('Advice paused' in await text_of(pg, 'Your portfolio') and 'Advice paused' in await text_of(pg, 'System alerts'), 'a late nightly update is flagged in the portfolio and the alerts')
+        check('refresh Tuesday to Saturday mornings' not in await pg.locator('.cc-tonight').inner_text(), 'snapshot does not promise the scheduled refresh is running')
+        await pg.close()
+
+        pg, errs = await dash(ctx, base, late, storage={}, extra={'data/health.json': HEALTH_BAD})
+        banner = await pg.locator('#healthBanner').inner_text()
+        check('1 check of the nightly update failed.' in banner and 'Advice paused' in banner and 'Advice is not paused' not in banner, 'the build warning and price freshness agree when both checks fail')
+        check(not errs, f'no page errors with stale data and failed health checks {errs[:2]}')
         await pg.close()
 
         # ---- system alerts
