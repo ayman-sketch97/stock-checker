@@ -20,8 +20,9 @@ concurrency:
 
 env:
   DATA_COMMIT: 58f56a59128305cf8bc3a85a5e739255b9c7aa6a
-  PREVIOUS_HTML: 5e5e9c2e44b7146797b01e356afecf2cb663c83abd28d94a268f2427498f6301
-  CANDIDATE_HTML: 2f284d77aa40bbd096218539d2aa995ac51476809a344233a9979fcc92ee8b04
+  DISPLAY_BASE_COMMIT: 61ba4087e7fdbc3266ecdd73b5d4487fa6656d68
+  PREVIOUS_HTML: 2f284d77aa40bbd096218539d2aa995ac51476809a344233a9979fcc92ee8b04
+  CANDIDATE_HTML: b65e924c2bc93ed04c5f3b4d84a5f45db0c1b3912bc765b9bef4099416138488
 
 jobs:
   prepare:
@@ -69,9 +70,10 @@ jobs:
         run: |
           test "$ROLLBACK_COMMIT" = "$DATA_COMMIT"
           git merge-base --is-ancestor "$DATA_COMMIT" "$GITHUB_SHA"
+          git merge-base --is-ancestor "$DISPLAY_BASE_COMMIT" "$GITHUB_SHA"
           staging=$(mktemp -d "$RUNNER_TEMP/display.XXXXXX")
           cp -a "$ROLLBACK_PATH/site" "$staging/candidate"
-          git diff --binary "$DATA_COMMIT" "$GITHUB_SHA" -- index.html > "$staging/display.diff"
+          git diff --binary "$DISPLAY_BASE_COMMIT" "$GITHUB_SHA" -- index.html > "$staging/display.diff"
           test -s "$staging/display.diff"
           (cd "$staging/candidate" && git apply --check ../display.diff && git apply ../display.diff)
           node tools/pages-only.mjs prepare "$ROLLBACK_PATH" "$staging/candidate" "$DATA_COMMIT" "$PREVIOUS_HTML" "$CANDIDATE_HTML"
