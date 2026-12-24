@@ -13887,20 +13887,26 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     const card = h('section', { class: 'card', 'aria-label': 'System health' }, h('h2', { text: 'System health' }));
     const rows = [];
     const st = staleOf(scr);
-    if (scr && scr.priceDate) rows.push({ status: st ? 'bad' : 'ok', label: 'Prices', text: st ? staleText(st) : `From the close of ${niceDates(scr.priceDate)}${H && H.builtAt ? `, updated ${niceDates(String(H.builtAt).slice(0, 10))} at ${String(H.builtAt).slice(11, 16)} UTC` : ''}.` });
+    const savedPause = isPausedSnapshot(scr, H);
+    const savedTitle = savedPause ? `Saved checks from ${savedCheckDate(H)}. Scheduled price updates and advice are paused. The figures below are for reference only.` : null;
+    if (scr && scr.priceDate) rows.push({ status: st ? 'bad' : 'ok', label: 'Prices', text: savedPause && st ? `Scheduled updates are paused. Last full close: ${niceDates(scr.priceDate)}.` : st ? staleText(st) : `From the close of ${niceDates(scr.priceDate)}${H && H.builtAt ? `, updated ${niceDates(String(H.builtAt).slice(0, 10))} at ${String(H.builtAt).slice(11, 16)} UTC` : ''}.` });
     if (!H || !Array.isArray(H.checks)) {
       rows.push({ status: 'warn', label: 'Nightly checks', text: 'The report of last night’s run could not be read. The rest of the site works as usual.' });
     } else {
       for (const c of H.checks) {
         // the device knows one thing the build cannot: whether the record was pushed to GitHub afterwards
         if (c.id === 'record' && R && R.saved === false) rows.push({ status: 'warn', label: c.label, text: `${c.text} But last night’s file could not be saved to GitHub; the next run adds it.` });
+        else if (savedPause && c.status === 'ok' && c.id === 'pricedata' && c.text === 'Prices are from the latest close.') rows.push({ ...c, text: `The saved prices are from the ${niceDates(scr.priceDate)} close.` });
+        else if (savedPause && c.status === 'ok' && c.id === 'market' && c.text === `Up to date (close of ${scr.priceDate}).`) rows.push({ ...c, text: `Saved reference: ${niceDates(scr.priceDate)} close.` });
+        else if (savedPause && c.id === 'earnings' && c.status === 'ok') rows.push({ ...c, text: c.text.replace(' report in the next 12 weeks.', ' were due to report within 12 weeks of this check.') });
+        else if (savedPause && c.id === 'lt') rows.push({ ...c, text: c.text.replace(/ \(\d+ days? ago\)/, '') });
         else rows.push(c);
       }
     }
     const order = { bad: 0, warn: 1, info: 2, ok: 3 };
     const worst = rows.reduce((w, c) => (order[c.status] < order[w] ? c.status : w), 'ok');
     const n = rows.filter((c) => c.status === 'bad' || c.status === 'warn').length;
-    card.append(h('p', { class: 'sub', text: worst === 'bad' ? `${n} problem${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} attention: read ${n === 1 ? 'it' : 'them'} before trusting today’s advice.` : n ? `Working, with ${n} thing${n === 1 ? '' : 's'} to know.` : 'Everything the nightly run checks is working.' }));
+    card.append(h('p', { class: 'sub', text: savedTitle || (worst === 'bad' ? `${n} problem${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} attention: read ${n === 1 ? 'it' : 'them'} before trusting today’s advice.` : n ? `Working, with ${n} thing${n === 1 ? '' : 's'} to know.` : 'Everything the nightly run checks is working.') }));
     const ICON = { ok: 'good', info: 'na', warn: 'ok', bad: 'bad' };
     card.append(h('ul', { class: 'clean health' }, rows.map((c) => h('li', { class: 'hc-' + c.status }, icon(ICON[c.status] || 'na', c.status === 'ok' ? 'OK' : c.status === 'info' ? 'Information' : c.status === 'warn' ? 'Warning' : 'Problem'), h('span', null, h('b', { text: `${c.label}. ` }), c.text)))));
     if (H && H.commit) card.append(h('p', { class: 'note', text: `Built from version ${String(H.commit).slice(0, 7)} of the code.` }));
