@@ -231,7 +231,7 @@ async def main():
         late = weekday_back(6)
         pg, errs = await page_with(ctx, base, fresh, {}, '&p=scanner', scanner=scanner_file(late))
         t = await pg.inner_text('#page-scanner')
-        check('Scanner paused' in t and await pg.locator('details.scan-row').count() == 0, 'a scanner file that is days late is paused and shows no candidates')
+        check('No fresh setups' in t and 'trading days late' in t and await pg.locator('details.scan-row').count() == 0, 'a scanner file that is days late is paused and shows no candidates')
         await pg.close()
         bad = scanner_file(fresh)
         bad['earningsCalendar'] = {'status': 'unavailable', 'days': 0, 'failures': 9, 'from': None, 'to': None}
