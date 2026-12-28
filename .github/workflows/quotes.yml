@@ -37,3 +37,5 @@ jobs:
           git add quotes.json
           git commit -q -m "Prices $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" quotes
+
+# Comment-only change on 2026-12-28: re-registers this workflow's schedule after it was re-enabled.
