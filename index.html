@@ -11641,15 +11641,15 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     const savedPause = isPausedSnapshot(scr, H);
     document.body.classList.toggle('advice-paused', Boolean(st));
     const kids = [];
-    if (st) kids.push(h('p', { class: 'pause-banner' + (savedPause ? ' calm' : ''), id: 'pauseBanner' }, icon(savedPause ? 'ok' : 'bad', savedPause ? 'Updates paused' : 'Advice paused'), h('span', null, h('b', { text: savedPause ? 'Updates paused. ' : 'Advice paused. ' }), savedPause ? `Prices are the ${niceDates(scr.priceDate)} close. Automatic updates are paused, so new buy, sell and trim suggestions are on hold until prices are current.` : pausedText(st))));
+    if (st) kids.push(h('p', { class: 'pause-banner' + (savedPause ? ' calm' : ''), id: 'pauseBanner' }, icon(savedPause ? 'ok' : 'bad', savedPause ? 'Update pending' : 'Advice paused'), h('span', null, h('b', { text: savedPause ? 'Next update pending. ' : 'Advice paused. ' }), savedPause ? `Prices are the ${niceDates(scr.priceDate)} close. Automatic updates are on again, and buy, sell and trim suggestions return with the next nightly update.` : pausedText(st))));
     const live = scr.live && scr.live.session >= scr.priceDate ? scr.live : null;
     const tm = live ? /(\d{1,2}:\d{2}\s*[AP]M)/i.exec(live.time || '') : null;
     const checks = H && Array.isArray(H.checks) ? H.checks : null;
     const bad = checks ? checks.filter((c) => c && c.status === 'bad').length : 0;
     const cwarn = checks ? checks.filter((c) => c && c.status === 'warn').length : 0;
-    const recordHold = savedPause && bad === 1 && checks.some((c) => c && c.id === 'record' && c.status === 'bad');
+    const recordHold = Boolean(checks) && bad === 1 && checks.some((c) => c && c.id === 'record' && c.status === 'bad');
     kids.push(h('div', { class: 'stampbar' },
-      stampEl(st ? 'late' : '', 'Prices', `close of ${niceDates(scr.priceDate)}`, savedPause ? 'updates paused' : st ? `${st.missed} trading days late` : 'Nasdaq, end of day'),
+      stampEl(st ? 'late' : '', 'Prices', `close of ${niceDates(scr.priceDate)}`, savedPause ? 'next update pending' : st ? `${st.missed} trading days late` : 'Nasdaq, end of day'),
       recordHold ? stampEl('', 'Record', 'results on hold', null, () => navigate('record')) : null,
       RELAY_PROBE.ok ? stampEl('', 'Live prices', 'Finnhub, about a minute behind', 'market open') : live ? (() => { const F = QUOTES && QUOTES.asOf ? quoteFreshness(QUOTES.asOf, Date.now(), /open/i.test(live.status || '') && !/pre|after|closed/i.test(live.status || '')) : null; return stampEl(F && F.stale ? 'late' : '', 'Quotes', `delayed last sale${tm ? ', ' + tm[1].toLowerCase() + ' New York' : ', ' + niceDates(live.session)}`, F ? F.text + ' · not real-time' : 'not real-time'); })() : null,
       stampEl(!checks ? 'warn' : bad && !savedPause ? 'late' : cwarn ? 'warn' : '', savedPause ? 'Last saved checks' : 'Nightly checks', !checks ? 'not checked yet' : bad ? `${bad} open check${bad === 1 ? '' : 's'}` : cwarn ? `passed, ${cwarn} note${cwarn === 1 ? '' : 's'}` : 'passed', savedPause ? savedCheckDate(H) : null, () => navigate('record'))));
@@ -12992,7 +12992,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
       h('p', { class: 'note', text: `Prices: ${sc.prices} Built ${new Date(sc.asOf).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} your time. Market trend: ${sc.market.regime === 'up' ? 'rising' : sc.market.regime === 'down' ? 'falling' : sc.market.regime === 'mixed' ? 'mixed' : 'unknown'}.` }),
       h('p', { class: 'note', text: 'The automated Shariah screen is an early warning, not approval. Zoya is the final authority; record what it shows in the Shariah ledger.' }),
       calMsg ? h('p', { class: 'hint stale', text: calMsg }) : null,
-      stale ? h('p', { class: 'hint stale', text: `Scanner paused: the nightly update is ${late} trading days late (last full update ${niceDates(sc.priceDate)}). No candidates are shown until the next update.` }) : null);
+      stale ? h('p', { class: 'hint stale', text: `No fresh setups: the nightly update is ${late} trading days late (last full update ${niceDates(sc.priceDate)}). No candidates are shown until the next update.` }) : null);
     sc.__risk = riskBook(sc.rows, limits().swingRisk);
     const saved = new Map(W.load().items.map((i) => [i.t, i]));
     const sectors = [...new Set(sc.rows.map((r) => r.sector).filter(Boolean))].sort();
@@ -13035,7 +13035,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
       const dataOut = Math.max(0, sm.blocked - hid);
       count.textContent = stale ? 'No candidates while the data is late.' : `${rows.length.toLocaleString()} candidate${rows.length === 1 ? '' : 's'} of ${sm.listed.toLocaleString()} listed${sm.listed > sm.shown ? ` (the top ${sm.shown} are kept)` : ''} · ${dataOut.toLocaleString()} setup${dataOut === 1 ? '' : 's'} left out for missing or unreliable data · ${hid.toLocaleString()} left out by the Shariah screen`;
       list.replaceChildren(...rows.slice(0, shown).map((r) => scanRow(r, sc, saved.get(r.ticker))));
-      if (!rows.length) list.append(h('p', { class: 'empty', text: stale ? 'The scanner is paused.' : 'Nothing matches these filters tonight. That is normal: most nights few stocks have a clean setup.' }));
+      if (!rows.length) list.append(h('p', { class: 'empty', text: stale ? 'No setups from current prices.' : 'Nothing matches these filters tonight. That is normal: most nights few stocks have a clean setup.' }));
       moreBtn.hidden = rows.length <= shown;
       moreBtn.textContent = `Show more (${(rows.length - shown).toLocaleString()} left)`;
     }
@@ -13892,8 +13892,8 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     const rows = [];
     const st = staleOf(scr);
     const savedPause = isPausedSnapshot(scr, H);
-    const savedTitle = savedPause ? `Saved checks from ${savedCheckDate(H)}. Scheduled price updates and advice are paused. The figures below are for reference only.` : null;
-    if (scr && scr.priceDate) rows.push({ status: st ? 'bad' : 'ok', label: 'Prices', text: savedPause && st ? `Scheduled updates are paused. Last full close: ${niceDates(scr.priceDate)}.` : st ? staleText(st) : `From the close of ${niceDates(scr.priceDate)}${H && H.builtAt ? `, updated ${niceDates(String(H.builtAt).slice(0, 10))} at ${String(H.builtAt).slice(11, 16)} UTC` : ''}.` });
+    const savedTitle = savedPause ? `Saved checks from ${savedCheckDate(H)}. Prices are from the last close, so the figures below are for reference only until the next update.` : null;
+    if (scr && scr.priceDate) rows.push({ status: st ? 'bad' : 'ok', label: 'Prices', text: savedPause && st ? `Prices are from the last full close: ${niceDates(scr.priceDate)}.` : st ? staleText(st) : `From the close of ${niceDates(scr.priceDate)}${H && H.builtAt ? `, updated ${niceDates(String(H.builtAt).slice(0, 10))} at ${String(H.builtAt).slice(11, 16)} UTC` : ''}.` });
     if (!H || !Array.isArray(H.checks)) {
       rows.push({ status: 'warn', label: 'Nightly checks', text: 'The report of last night’s run could not be read. The rest of the site works as usual.' });
     } else {
@@ -14371,7 +14371,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     const warn = checks.filter((c) => c && c.status === 'warn').length;
     const st = scr ? staleOf(scr) : null;
     const savedPause = isPausedSnapshot(scr, H);
-    const recordOnly = savedPause && bad.length === 1 && bad[0].id === 'record';
+    const recordOnly = bad.length === 1 && bad[0].id === 'record';
     hb.classList.toggle('calm', recordOnly);
     hb.append(h('h2', { text: recordOnly ? 'Record results on hold' : savedPause ? 'Saved data warning: read this before acting' : 'Data problem tonight: read this before acting' }),
       h('p', { text: savedPause ? `The saved report from ${savedCheckDate(H)} shows ${bad.length} open check${bad.length === 1 ? '' : 's'}.` : `${bad.length} check${bad.length === 1 ? '' : 's'} of the nightly update failed.` }),
@@ -14593,7 +14593,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     card.append(h('div', { class: 'paper-note' }, icon('ok'), h('span', null, h('b', { text: proven ? 'The live record has passed its gate. ' : 'Paper trade only. ' }),
       proven ? 'A candidate is still only an idea: it is eligible for real money only when it also has a current Zoya check in your Shariah ledger, shown on each row.' : paperWhy())));
     if (late >= 2) {
-      card.append(h('p', { class: 'hint stale', text: `Scanner paused: the nightly update is ${late} trading days late (last full update ${niceDates(sc.priceDate)}). No candidates are shown until the next update.` }), open);
+      card.append(h('p', { class: 'hint stale', text: `No fresh setups: the nightly update is ${late} trading days late (last full update ${niceDates(sc.priceDate)}). No candidates are shown until the next update.` }), open);
       return card;
     }
     const saved = new Map(W.load().items.map((i) => [i.t, i]));
@@ -15152,7 +15152,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
       ...(picks.length ? picks.map((c) => h('div', { class: 'cc-row' },
         h('div', null, h('b', { class: 'cc-tk', text: c.ticker }), h('span', { class: 'cc-nm', text: c.name || '' })),
         h('div', { class: 'cc-mid' }, tagEl((sc.setups && sc.setups[c.setup]) || c.setup, 'neutral'), tagEl('Score ' + c.score, c.score >= 75 ? 'good' : 'neutral'), ...pickViewTags(c.ticker)),
-        h('div', { class: 'cc-end' }, 'Buy above ', h('b', { text: price(c.entry) }), h('br'), h('span', { class: 'cc-nm', text: `stop ${price(c.stop)} (−${pct(c.riskPct, 1)})` })))) : [h('p', { class: 'empty', text: scanOk ? 'No setup is clean enough tonight. That is a fine answer: doing nothing is a position.' : savedPause ? 'The scanner is paused, so no current setups are shown.' : 'The scanner data is late or missing, so no setups are shown.' })]));
+        h('div', { class: 'cc-end' }, 'Buy above ', h('b', { text: price(c.entry) }), h('br'), h('span', { class: 'cc-nm', text: `stop ${price(c.stop)} (−${pct(c.riskPct, 1)})` })))) : [h('p', { class: 'empty', text: scanOk ? 'No setup is clean enough tonight. That is a fine answer: doing nothing is a position.' : savedPause ? 'No current setups: prices are from the last close, and the next update fills this.' : 'The scanner data is late or missing, so no setups are shown.' })]));
     const note = (tag, tone, ...body) => h('div', { class: 'cc-note' }, tagEl(tag, tone), h('span', null, ...body));
     const proven = swingProven();
     const corr = B && B.corr && B.corr[0];
@@ -15161,9 +15161,9 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
       note(proven ? 'Gate passed' : 'Paper only', proven ? 'good' : 'warn', proven ? 'The live record has passed its gate. A setup still needs a current Zoya check before real money. ' : 'The live record is NOT PROVEN. Swing signals stay paper trades. ', link('See the checklist', 'record')),
       corr ? note('Risk', 'warn', `${corr[1]} ready setups are in ${corr[0]} and move together.`) : null,
       (() => { const ck = H && Array.isArray(H.checks) ? H.checks.filter(Boolean) : null; const nb = ck ? ck.filter((c) => c.status === 'bad').length : 0, nw = ck ? ck.filter((c) => c.status === 'warn').length : 0;
-        return note('Data', !ck ? 'neutral' : nb ? (savedPause ? 'warn' : 'bad') : nw ? 'warn' : 'good', !ck ? 'Nightly check status is not available. ' : nb ? savedPause ? `${nb} open check${nb === 1 ? '' : 's'} in the saved report from ${savedCheckDate(H)}. ` : `${nb} nightly check${nb === 1 ? '' : 's'} failed. ` : nw ? `Nightly checks passed with ${nw} note${nw === 1 ? '' : 's'}. ` : 'All nightly checks passed. ', `Prices are the ${niceDates(scr.priceDate)} close. `, link('Alert Centre', 'alerts')); })());
+        return note('Data', !ck ? 'neutral' : nb ? (savedPause || nb === 1 ? 'warn' : 'bad') : nw ? 'warn' : 'good', !ck ? 'Nightly check status is not available. ' : nb ? savedPause ? `${nb} open check${nb === 1 ? '' : 's'} in the saved report from ${savedCheckDate(H)}. ` : `${nb} nightly check${nb === 1 ? ' is' : 's are'} open. ` : nw ? `Nightly checks passed with ${nw} note${nw === 1 ? '' : 's'}. ` : 'All nightly checks passed. ', `Prices are the ${niceDates(scr.priceDate)} close. `, link('Alert Centre', 'alerts')); })());
     const cols = h('div', { class: 'cc-cols' }, setups, attn);
-    const tonight = h('p', { class: 'note cc-tonight', style: 'margin:0 0 12px' }, h('b', { text: savedPause && !scanOk ? 'Scanner paused. ' : 'Tonight: ' }),
+    const tonight = h('p', { class: 'note cc-tonight', style: 'margin:0 0 12px' }, h('b', { text: savedPause && !scanOk ? 'Prices pending. ' : 'Tonight: ' }),
       scanOk ? (picks.length ? `${picks.length} setup${picks.length === 1 ? '' : 's'} fit your limits (below). Place nothing unless the price rises above its buy level. ` : 'no setup is clean enough, so do nothing. ') : savedPause ? 'No current setups are shown. ' : 'the scanner is late, so no setups are shown. ',
       `Prices are the ${niceDates(scr.priceDate)} close. ${proven ? '' : 'Not proven yet: paper trade first.'}`);
     return h('div', { class: 'cc-top' }, tonight, kpis, cols);
