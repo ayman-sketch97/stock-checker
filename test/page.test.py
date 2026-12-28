@@ -1248,7 +1248,7 @@ async def main():
             ('companies missing', {**hb_base, 'checks': with_check('coverage', 'bad', '1,500 of 2,000 (75%).')}, fresh,
              ['Companies missing tonight', 'keep yesterday', '1,500 of 2,000'], ['Price history unavailable']),
             ('record not trusted', {**hb_base, 'checks': with_check('record', 'bad', 'A file of the record does not match its fingerprint.')}, fresh,
-             ['Track record not trusted', 'worked out separately'], ['Price history unavailable']),
+             ['Record results on hold', 'worked out separately'], ['Price history unavailable']),
             ('unknown check', {**hb_base, 'checks': base_checks + [hchk('newcheck', 'bad', 'A new check', 'Something new failed.')]}, fresh,
              ['Other data problem: A new check', 'Something new failed.'], []),
             ('late prices as well', {**hb_base, 'priceDate': weekday_back(6), 'checks': with_check('history', 'bad', 'The price-history source stopped answering tonight.')}, weekday_back(6),
