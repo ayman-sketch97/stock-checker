@@ -1247,8 +1247,9 @@ async def main():
              ['Data problem tonight', 'Price history unavailable', 'swing trade idea as unconfirmed', 'stopped answering tonight', 'Prices: not late', 'not about the prices', '1 other warning'], ['Prices: late']),
             ('companies missing', {**hb_base, 'checks': with_check('coverage', 'bad', '1,500 of 2,000 (75%).')}, fresh,
              ['Companies missing tonight', 'keep yesterday', '1,500 of 2,000'], ['Price history unavailable']),
+            # A record-only hold is a calm status, not a warning banner: the status line says it, the Record page explains it.
             ('record not trusted', {**hb_base, 'checks': with_check('record', 'bad', 'A file of the record does not match its fingerprint.')}, fresh,
-             ['Record results on hold', 'worked out separately'], ['Price history unavailable']),
+             [], ['Price history unavailable']),
             ('unknown check', {**hb_base, 'checks': base_checks + [hchk('newcheck', 'bad', 'A new check', 'Something new failed.')]}, fresh,
              ['Other data problem: A new check', 'Something new failed.'], []),
             ('late prices as well', {**hb_base, 'priceDate': weekday_back(6), 'checks': with_check('history', 'bad', 'The price-history source stopped answering tonight.')}, weekday_back(6),
@@ -1267,6 +1268,11 @@ async def main():
                 vis = await pg.locator('#healthBanner').is_visible()
                 if pname == 'record':
                     check(not vis, f'health banner ({what}): not repeated on the Record page, which has the full card')
+                elif what == 'record not trusted':
+                    stamps = await pg.inner_text('#dataStatus')
+                    check(not vis, f'health banner ({what}) on {pname}: not shown, the record hold is a calm status line')
+                    check('results on hold' in stamps, f'health banner ({what}) on {pname}: the status line says the record results are on hold')
+                    check(await pg.locator('.hint.stale').count() == 0, f'health banner ({what}) on {pname}: advice is not paused by it')
                 else:
                     txt = (await pg.inner_text('#healthBanner')) if vis else ''
                     check(vis and all(w in txt for w in want) and not any(a in txt for a in absent), f'health banner ({what}) on {pname}: {txt[:300]!r}')
