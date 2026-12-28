@@ -11558,7 +11558,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
     page = p;
     PAGES.forEach((k) => { const el = document.getElementById('page-' + k); if (el) el.hidden = k !== p; });
     const hb = document.getElementById('healthBanner');
-    if (hb) hb.hidden = p === 'record' || !hb.firstChild; // the Record page shows the full System health card
+    if (hb) hb.hidden = p === 'record' || hb.classList.contains('calm') || !hb.firstChild; // the Record page shows the full health card; a record-only hold stays in the status line
     document.querySelectorAll('#nav button').forEach((b) => b.setAttribute('aria-current', b.dataset.page === (NAV_PARENT[p] || p) ? 'page' : 'false'));
     renderSubnav(p);
     $('#how').hidden = true;
