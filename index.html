@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="robots" content="noindex, nofollow">
 <!-- deploy-ping 2026-12-01 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -193,7 +192,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
-:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+/*SAFE-AREA*/
 a { color: var(--accent-ink); text-underline-offset: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
@@ -2364,7 +2363,7 @@ html #page-markets .mk-when b { font-family: var(--serif); font-weight: 500; fon
   };
 
   // ------------------------------------------------------------------ data layer
-  const MODE = 'static';
+  const MODE = 'server'; /*BUILD:MODE*/
   const BUNDLE_B64 = ''; /*BUILD:BUNDLE*/
   const REMOTE = { server: 'Composio', tool: 'COMPOSIO_REMOTE_BASH_TOOL', dir: '/mnt/files/stockchecker', file: '/mnt/files/stockchecker/cli-v1.mjs' };
   const mcpReady = MODE === 'mcp' && window.claude && typeof window.claude.use === 'function'
